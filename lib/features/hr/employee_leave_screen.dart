@@ -14,7 +14,8 @@ import 'leave_repository.dart';
 import 'leave_rules.dart';
 import 'hr_actions_screen.dart';
 import 'payroll_screen.dart';
-import '../tracking/work_hours.dart';
+import 'loans_screen.dart' show PersonLoansSection;
+import 'leave_record_dialog.dart';
 import 'leave_widgets.dart';
 import 'my_leave_screen.dart';
 
@@ -189,7 +190,7 @@ class _EmployeeLeaveScreenState extends ConsumerState<EmployeeLeaveScreen> {
                   label: Text(l10n.addPastLeave),
                   onPressed: () => showDialog<void>(
                     context: context,
-                    builder: (_) => _PastLeaveDialog(me: me, person: person),
+                    builder: (_) => LeaveRecordDialog(me: me, person: person),
                   ),
                 ),
               ),
@@ -225,6 +226,8 @@ class _EmployeeLeaveScreenState extends ConsumerState<EmployeeLeaveScreen> {
           if (requests.isEmpty) ListTile(title: Text(l10n.noLeaveRequests)),
           for (final r in requests) LeaveRequestTile(request: r),
           PersonHrActionsSection(uid: uid),
+          // Payroll viewers only (hidden for others).
+          PersonLoansSection(uid: uid),
         ],
       ),
     );
@@ -266,164 +269,6 @@ class _PastYearTile extends StatelessWidget {
                 style: TextStyle(color: e.value.remaining < 0 ? theme.colorScheme.error : null),
               ),
             ),
-      ],
-    );
-  }
-}
-
-/// HR enters leave the person already took, by date ([LeaveRepository.recordPastLeave]).
-class _PastLeaveDialog extends ConsumerStatefulWidget {
-  const _PastLeaveDialog({required this.me, required this.person});
-
-  final AppUser me;
-  final AppUser person;
-
-  @override
-  ConsumerState<_PastLeaveDialog> createState() => _PastLeaveDialogState();
-}
-
-class _PastLeaveDialogState extends ConsumerState<_PastLeaveDialog> {
-  String? _typeId;
-  DateTimeRange? _dates;
-  bool _halfDay = false;
-
-  /// Worked from home (annual leave, 2026-11-21): uses fewer days.
-  bool _wfh = false;
-  final _days = TextEditingController();
-  final _note = TextEditingController();
-
-  /// The day count the dialog last filled in; HR may type another.
-  double? _counted;
-
-  @override
-  void dispose() {
-    _days.dispose();
-    _note.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final lang = Localizations.localeOf(context).languageCode;
-    final locale = Localizations.localeOf(context).toString();
-    final types = (ref.watch(leaveTypesProvider).value ?? LeaveType.defaults).where((t) => t.isLeave).toList();
-    final type = types.where((t) => t.id == _typeId).firstOrNull ?? types.first;
-    final workDays = widget.person.scheduleOr(ref.watch(workHoursProvider).value ?? WorkHours.defaults).days;
-    final holidays = ref.watch(holidaysProvider).value ?? const <String>{};
-    final oneDay = _dates != null && _dates!.start == _dates!.end;
-    final workDaysCount = _dates == null
-        ? null
-        : leaveDays(
-            from: _dates!.start,
-            to: _dates!.end,
-            calendarDays: type.calendarDays,
-            workDays: workDays,
-            holidays: holidays,
-            halfDay: _halfDay && oneDay,
-          );
-    final ratio = ref.watch(wfhRatioProvider).value ?? defaultWfhDaysPerLeaveDay;
-    final wfh = _wfh && type.id == wfhLeaveTypeId;
-    final counted = workDaysCount == null ? null : (wfh ? wfhLeaveDays(workDaysCount, ratio) : workDaysCount);
-    // Refresh the days field when the count changes, unless HR typed their own.
-    if (counted != _counted) {
-      if (_days.text.isEmpty || double.tryParse(_days.text) == _counted) _days.text = counted == null ? '' : formatLeaveDays(counted);
-      _counted = counted;
-    }
-    final crossesYear = _dates != null &&
-        leaveYearOf(widget.person.joiningDate, _dates!.start) != leaveYearOf(widget.person.joiningDate, _dates!.end);
-    final days = double.tryParse(_days.text.trim().replaceAll(',', '.'));
-    final f = DateFormat.yMMMEd(locale);
-    final now = DateTime.now();
-    return AlertDialog(
-      title: Text(l10n.addPastLeave),
-      content: SizedBox(
-        width: 420,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.pastLeaveHelp, style: Theme.of(context).textTheme.bodySmall),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: type.id,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: l10n.pastLeaveType),
-                items: [for (final t in types) DropdownMenuItem(value: t.id, child: Text(t.name(lang)))],
-                onChanged: (v) => setState(() => _typeId = v),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.date_range),
-                label: Text(_dates == null
-                    ? l10n.pastLeavePickDates
-                    : oneDay
-                        ? f.format(_dates!.start)
-                        : '${f.format(_dates!.start)} – ${f.format(_dates!.end)}'),
-                onPressed: () async {
-                  final picked = await showDateRangePicker(
-                    context: context,
-                    initialDateRange: _dates,
-                    firstDate: DateTime(now.year - 10),
-                    // Also leave going on now or booked ahead without a request (2026-11-25, user).
-                    lastDate: DateTime(now.year + 1, 12, 31),
-                  );
-                  if (picked != null) setState(() => _dates = picked);
-                },
-              ),
-              if (crossesYear)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(l10n.pastLeaveOneYear, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                ),
-              if (oneDay)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.halfDay),
-                  value: _halfDay,
-                  onChanged: (v) => setState(() => _halfDay = v),
-                ),
-              if (type.id == wfhLeaveTypeId)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.workFromHome),
-                  subtitle: Text(l10n.wfhCounts(formatLeaveDays(ratio))),
-                  value: _wfh,
-                  onChanged: (v) => setState(() => _wfh = v),
-                ),
-              TextField(
-                controller: _days,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: l10n.pastLeaveDaysUsed, helperText: l10n.pastLeaveDaysHint, helperMaxLines: 2),
-                onChanged: (_) => setState(() {}),
-              ),
-              TextField(controller: _note, decoration: InputDecoration(labelText: l10n.adjustNote)),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(
-          onPressed: _dates == null || crossesYear || days == null || days < 0
-              ? null
-              : () async {
-                  await ref.read(leaveRepositoryProvider).recordPastLeave(
-                        me: widget.me,
-                        person: widget.person,
-                        type: type,
-                        from: leaveDayKey(_dates!.start),
-                        to: leaveDayKey(_dates!.end),
-                        halfDay: _halfDay && oneDay,
-                        days: days,
-                        workFromHome: wfh && workDaysCount != null ? (workDays: workDaysCount, ratio: ratio) : null,
-                        note: _note.text.trim(),
-                      );
-                  if (context.mounted) Navigator.pop(context);
-                },
-          child: Text(l10n.save),
-        ),
       ],
     );
   }

@@ -147,7 +147,7 @@ exports.findClientDuplicates = onCall({ maxInstances: 5 }, async (req) => {
 
 // Push texts, same wording as the in-app list (app_en.arb / app_ar.arb).
 // Leave notices that carry the approver's note in `note`.
-const LEAVE_NOTE_TYPES = ['leaveRequested', 'leaveApproved', 'leaveRejected', 'leaveStepApproved', 'leaveUpdate'];
+const LEAVE_NOTE_TYPES = ['leaveRequested', 'leaveApproved', 'leaveRejected', 'leaveStepApproved', 'leaveUpdate', 'leaveChanged'];
 
 const TEXTS = {
   en: {
@@ -167,6 +167,10 @@ const TEXTS = {
     hrActionIssued: (n, c, d, o, x) => `HR sent you ${x.hrKind}: “${x.note}” – open the app to read and accept it`,
     hrActionAccepted: (n, c, d, o, x) => `${o} accepted ${x.hrKind}: “${x.note}”`,
     hrKind: { warning: 'a warning', deduction: 'a deduction', reward: 'a reward', note: 'a note' },
+    loanRequested: (n, c, d, o, x) => `${n} asks you to approve ${o}'s ${x.loanKind} of ${c} SAR`,
+    loanApproved: (n, c, d, o, x) => `${n} approved ${o}'s ${x.loanKind} of ${c} SAR${x.note ? ` – “${x.note}”` : ''}`,
+    loanRejected: (n, c, d, o, x) => `${n} rejected ${o}'s ${x.loanKind} of ${c} SAR${x.note ? ` – “${x.note}”` : ''}`,
+    loanKind: { advance: 'salary advance', loan: 'loan', other: 'other payment' },
     clientsTransferredIn: (n, c) => `${n} moved ${c} clients to you`,
     clientsTransferredOut: (n, c, d, o) => `${n} moved ${c} of your clients to ${o || 'Unassigned'}`,
     tracking_gpsOff: (n) => `${n} turned off location (GPS)`,
@@ -180,6 +184,7 @@ const TEXTS = {
     leaveApproved: (n) => `${n} approved your request`,
     leaveRejected: (n) => `${n} rejected your request`,
     leaveStepApproved: (n) => `${n} approved your request – now waiting for the final approval`,
+    leaveChanged: (n, c, d, o, x) => x.hrCancelled ? `${n} cancelled your approved leave` : `${n} changed your approved leave`,
     leaveReminder: (n, c, d, o) => `Reminder: ${o}'s request has been waiting ${c} day(s) for your approval`,
     leaveUpdate_sent: (n, c, d, o) => `${o} sent a leave request – for your information`,
     leaveUpdate_stepApproved: (n, c, d, o) => `${n} approved ${o}'s request – now waiting for the final approval`,
@@ -208,11 +213,11 @@ const TEXTS = {
       : `${c > 0 ? 'Reminder: ' : ''}Your shift ended at ${x.time} and you're still at ${x.site || 'the work site'}. Working overtime? Open the app and tap "Start overtime" – it counts from ${x.time}.`,
     absenceReported: (n, c, d, o, x) => `${o} won't be at work on ${d} – ${x.reason}${x.note ? `: ${x.note}` : ''}`,
     status: { active: 'Active', closed: 'Closed', notWorking: 'Not working' },
-    absence: { sick: 'Sick', tired: 'Tired', cantCome: "Can't come" },
+    absence: { sick: 'Sick', tired: 'Tired', cantCome: "Can't come", weather: 'Weather / roads' },
     absenceAccepted: (n, c, d, o, x) => `${n} accepted your absence on ${d} as ${x.leave}`,
     absenceRejected: (n, c, d) => `${n} didn't accept your absence on ${d} – it counts as an absence day`,
     teamOnLeave: (n, c, d, o, x) => `${o} is on leave: ${x.range}`,
-    leave: { sick: 'sick leave', annual: 'annual leave' },
+    leave: { sick: 'sick leave', annual: 'annual leave', excused: 'an excused absence (not deducted)' },
     earlyCheckoutRequested: (n, c, d, o, x) => `${o} asks to leave early today${x.note ? ` – ${x.note}` : ''}`,
     earlyCheckoutApproved: (n) => `${n} approved your early check-out – you can check out now`,
     earlyCheckoutRejected: (n, c, d, o, x) => `${n} didn't approve your early check-out${x.note ? ` – ${x.note}` : ''}`,
@@ -263,6 +268,10 @@ const TEXTS = {
     hrActionIssued: (n, c, d, o, x) => `أرسلت لك الموارد البشرية ${x.hrKind}: «${x.note}» – افتح التطبيق لقراءته وقبوله`,
     hrActionAccepted: (n, c, d, o, x) => `قبل ${o} ${x.hrKind}: «${x.note}»`,
     hrKind: { warning: 'إنذارًا', deduction: 'خصمًا', reward: 'مكافأة', note: 'ملاحظة' },
+    loanRequested: (n, c, d, o, x) => `يطلب ${n} موافقتك على ${x.loanKind} لـ ${o} بمبلغ ${c} ريال`,
+    loanApproved: (n, c, d, o, x) => `وافق ${n} على ${x.loanKind} لـ ${o} بمبلغ ${c} ريال${x.note ? ` – «${x.note}»` : ''}`,
+    loanRejected: (n, c, d, o, x) => `رفض ${n} ${x.loanKind} لـ ${o} بمبلغ ${c} ريال${x.note ? ` – «${x.note}»` : ''}`,
+    loanKind: { advance: 'سلفة على الراتب', loan: 'قرض', other: 'دفعة أخرى' },
     clientsTransferredIn: (n, c) => `نقل ${n} ${c} عميل إليك`,
     clientsTransferredOut: (n, c, d, o) => `نقل ${n} ${c} من عملائك إلى ${o || 'غير مُسند'}`,
     tracking_gpsOff: (n) => `أوقف ${n} خدمة الموقع (GPS)`,
@@ -276,6 +285,7 @@ const TEXTS = {
     leaveApproved: (n) => `وافق ${n} على طلبك`,
     leaveRejected: (n) => `رفض ${n} طلبك`,
     leaveStepApproved: (n) => `وافق ${n} على طلبك – بانتظار الموافقة النهائية`,
+    leaveChanged: (n, c, d, o, x) => x.hrCancelled ? `ألغى ${n} إجازتك الموافق عليها` : `عدّل ${n} إجازتك الموافق عليها`,
     leaveReminder: (n, c, d, o) => `تذكير: طلب ${o} بانتظار موافقتك منذ ${c} يوم`,
     leaveUpdate_sent: (n, c, d, o) => `طلب إجازة جديد من ${o} – للعلم`,
     leaveUpdate_stepApproved: (n, c, d, o) => `وافق ${n} على طلب ${o} – بانتظار الموافقة النهائية`,
@@ -304,11 +314,11 @@ const TEXTS = {
       : `${c > 0 ? 'تذكير: ' : ''}انتهى دوامك الساعة ${x.time} وما زلت في ${x.site || 'موقع العمل'}. هل ستعمل وقتاً إضافياً؟ افتح التطبيق واضغط «بدء العمل الإضافي» – يُحتسب من ${x.time}.`,
     absenceReported: (n, c, d, o, x) => `${o} لن يحضر إلى العمل يوم ${d} – ${x.reason}${x.note ? `: ${x.note}` : ''}`,
     status: { active: 'نشط', closed: 'مغلق', notWorking: 'لا يتعامل معنا' },
-    absence: { sick: 'مريض', tired: 'متعب', cantCome: 'لا أستطيع الحضور' },
+    absence: { sick: 'مريض', tired: 'متعب', cantCome: 'لا أستطيع الحضور', weather: 'الطقس / الطرق' },
     absenceAccepted: (n, c, d, o, x) => `قبل ${n} غيابك يوم ${d} ك${x.leave}`,
     absenceRejected: (n, c, d) => `لم يقبل ${n} غيابك يوم ${d} – يُحتسب يوم غياب`,
     teamOnLeave: (n, c, d, o, x) => `${o} في إجازة: ${x.range}`,
-    leave: { sick: 'إجازة مرضية', annual: 'إجازة سنوية' },
+    leave: { sick: 'إجازة مرضية', annual: 'إجازة سنوية', excused: 'غياب بعذر (لا يُخصم)' },
     earlyCheckoutRequested: (n, c, d, o, x) => `يطلب ${o} الانصراف مبكراً اليوم${x.note ? ` – ${x.note}` : ''}`,
     earlyCheckoutApproved: (n) => `وافق ${n} على انصرافك المبكر – يمكنك تسجيل الانصراف الآن`,
     earlyCheckoutRejected: (n, c, d, o, x) => `لم يوافق ${n} على انصرافك المبكر${x.note ? ` – ${x.note}` : ''}`,
@@ -393,7 +403,7 @@ exports.sendPush = onDocumentCreated({ document: 'notifications/{id}', maxInstan
   const db = admin.firestore();
   // For client transfers ownerId is the other sales executive (empty = unassigned);
   // for leave requests it is the person who asked.
-  const other = ['clientsTransferredOut', 'leaveRequested', 'leaveReminder', 'leaveUpdate', 'registrationRequested', 'absenceReported', 'teamOnLeave', 'earlyCheckoutRequested', 'breakRequested', 'hrActionAccepted', 'teamAlert'].includes(n.type) && n.ownerId ? `users/${n.ownerId}` : null;
+  const other = ['clientsTransferredOut', 'leaveRequested', 'leaveReminder', 'leaveUpdate', 'registrationRequested', 'absenceReported', 'teamOnLeave', 'earlyCheckoutRequested', 'breakRequested', 'hrActionAccepted', 'teamAlert', 'loanRequested', 'loanApproved', 'loanRejected'].includes(n.type) && n.ownerId ? `users/${n.ownerId}` : null;
   const [to, from, devices, otherUser] = await Promise.all([
     db.doc(`users/${n.toId}`).get(),
     db.doc(`users/${n.fromId}`).get(),
@@ -423,9 +433,11 @@ exports.sendPush = onDocumentCreated({ document: 'notifications/{id}', maxInstan
       vehicle: n.vehicleName || '', renewal: t.renewal[n.issue] || '', km: String(n.note || ''),
       idType: lang === 'ar' ? (n.issue === 'nationalId' ? 'الهوية الوطنية' : 'الإقامة') : (n.issue === 'nationalId' ? 'national ID' : 'Iqama'),
       reply: n.issue === 'reply',
+      hrCancelled: n.type === 'leaveChanged' && n.issue === 'cancelled',
       kamTasks: n.type === 'kamMeeting' && n.issue === 'tasks',
       call: n.issue === 'call',
       hrKind: t.hrKind[n.issue] || t.hrKind.note,
+      loanKind: t.loanKind[n.issue] || t.loanKind.other,
       first: n.fromId === n.ownerId,
       range: n.note && n.note !== n.date ? `${formatDay(n.date, lang)} – ${formatDay(n.note, lang)}` : formatDay(n.date, lang),
     };
@@ -451,6 +463,7 @@ exports.sendPush = onDocumentCreated({ document: 'notifications/{id}', maxInstan
           // The app covers the screen with it until accepted.
           : n.type === 'hrActionIssued' ? '/'
           : n.type === 'hrActionAccepted' && n.ref ? `/hr/action/${n.ref}`
+          : n.type.startsWith('loan') && n.ref ? `/hr/loan/${n.ref}`
           : !n.ref ? '/notifications'
           : n.type.startsWith('leave') ? `/leave/${n.ref}`
           : n.type.startsWith('clientStatus') ? `/clients/${n.ref}`
@@ -888,6 +901,116 @@ exports.hrActionWritten = onDocumentWritten({ document: 'hr_actions/{id}', maxIn
   }
   await batch.commit();
 });
+
+/**
+ * Announcements (2026-12-01, `announcements`): HR / SM / GM send one to every
+ * employee; push it to the recipients' phones (title = the announcement's
+ * title, body = its text). The app covers its screen with it until it's read.
+ */
+exports.announcementCreated = onDocumentCreated({ document: 'announcements/{id}', maxInstances: 2 }, async (event) => {
+  const a = event.data?.data();
+  const ids = Array.isArray(a?.recipientIds) ? a.recipientIds : [];
+  const delivery = await pushAnnouncement(event.params.id, a, ids, false);
+  if (delivery) await event.data.ref.update({ delivery });
+});
+
+/**
+ * "Remind the ones who haven't read" (2026-12-02, user: make sure everyone
+ * reads it): the sender's app sets `remindAt` (rules: managesHr, server time);
+ * push again to the recipients not in `readBy` and log it in `reminders`.
+ */
+exports.announcementRemind = onDocumentWritten({ document: 'announcements/{id}', maxInstances: 2 }, async (event) => {
+  const before = event.data?.before?.data();
+  const after = event.data?.after?.data();
+  if (!before || !after || !after.remindAt) return;
+  if (before.remindAt && before.remindAt.isEqual(after.remindAt)) return;
+  const read = after.readBy || {};
+  const unread = (Array.isArray(after.recipientIds) ? after.recipientIds : []).filter((id) => !(id in read));
+  const d = await pushAnnouncement(event.params.id, after, unread, true);
+  await event.data.after.ref.update({
+    reminders: admin.firestore.FieldValue.arrayUnion({
+      at: after.remindAt,
+      byId: typeof after.remindBy === 'string' ? after.remindBy : null,
+      people: unread.length,
+      phones: d?.phones ?? 0,
+      sent: d?.sent ?? 0,
+      failed: d?.failed ?? 0,
+    }),
+  });
+});
+
+/**
+ * Pushes announcement [a] to [uids]' phones, each in its own language.
+ * Returns {at, people, phones, sent, failed, noPhone [uids]} (null without
+ * recipients); dead tokens are removed.
+ */
+async function pushAnnouncement(id, a, uids, reminder) {
+  const ids = [...new Set((uids || []).filter((v) => typeof v === 'string'))];
+  if (!ids.length) return null;
+  const db = admin.firestore();
+  const tokens = []; // [token, uid, lang]
+  const people = [];
+  for (let i = 0; i < ids.length; i += 30) {
+    const chunk = ids.slice(i, i + 30);
+    const users = await db.collection('users').where(admin.firestore.FieldPath.documentId(), 'in', chunk).get();
+    const active = users.docs.filter((u) => u.get('active') === true).map((u) => u.id);
+    people.push(...active);
+    await Promise.all(active.map(async (uid) => {
+      const devices = await db.collection(`users/${uid}/devices`).get();
+      for (const d of devices.docs) tokens.push([d.id, uid, d.get('lang') === 'ar' ? 'ar' : 'en']);
+    }));
+  }
+  // Each phone in its own language (2026-12-01, user): the text written in
+  // it, else the other one.
+  const str = (v) => (typeof v === 'string' ? v.trim() : '');
+  const texts = { en: [str(a.title), str(a.body)], ar: [str(a.titleAr), str(a.bodyAr)] };
+  const pick = (lang) => {
+    const own = texts[lang];
+    return own[0] && own[1] ? own : texts[lang === 'ar' ? 'en' : 'ar'];
+  };
+  const stale = [];
+  const reached = new Set();
+  let sent = 0;
+  let failed = 0;
+  for (const lang of ['en', 'ar']) {
+    const mine = tokens.filter((t) => t[2] === lang);
+    const [t, text] = pick(lang);
+    const prefix = reminder ? (lang === 'ar' ? 'تذكير: ' : 'Reminder: ') : '';
+    const title = `${prefix}${t || 'WPC CRM'}`.slice(0, 120);
+    const body = text.length > 300 ? `${text.slice(0, 297)}…` : text;
+    for (let i = 0; i < mine.length; i += 500) {
+      const part = mine.slice(i, i + 500);
+      const res = await admin.messaging().sendEachForMulticast({
+        tokens: part.map(([tok]) => tok),
+        notification: { title, body },
+        data: { route: '/', announcementId: id },
+        android: { priority: 'high' },
+        apns: { payload: { aps: { sound: 'default' } } },
+      });
+      res.responses.forEach((r, j) => {
+        if (r.success) {
+          sent++;
+          reached.add(part[j][1]);
+          return;
+        }
+        failed++;
+        const code = r.error?.code;
+        if (code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token') {
+          stale.push(part[j]);
+        }
+      });
+    }
+  }
+  await Promise.all(stale.map(([t, uid]) => db.doc(`users/${uid}/devices/${t}`).delete()));
+  return {
+    at: admin.firestore.FieldValue.serverTimestamp(),
+    people: people.length,
+    phones: tokens.length,
+    sent,
+    failed,
+    noPhone: people.filter((uid) => !reached.has(uid)),
+  };
+}
 
 exports.cleanDeletedVisit = onDocumentDeleted({ document: 'visits/{id}', maxInstances: 5 }, async (event) => {
   const id = event.params.id;
@@ -2771,3 +2894,329 @@ exports.escalateTeamAlerts = onSchedule(
   },
 );
 
+
+// ---------------------------------------------------------------------------
+// Odoo (2026-12-13, READ-ONLY): match Odoo contacts to CRM clients by
+// Name → VAT → CR → phone (functions/odooMatch.js) and show the counts on the
+// developer-only /odoo page. Nothing is written to Odoo or to clients yet.
+const { defineSecret } = require('firebase-functions/params');
+const { odooClient, ODOO_URL, IGNORED_COMPANY_IDS, ALLOWED_COMPANY_IDS } = require('./odoo');
+const { matchReport, PARTNER_FIELDS } = require('./odooMatch');
+
+const ODOO_LOGIN = defineSecret('ODOO_LOGIN');
+const ODOO_API_KEY = defineSecret('ODOO_API_KEY');
+// Same list as `isDeveloper` in app_user.dart / firestore.rules.
+const ODOO_VIEWERS = ['wissam.b@woodpanelsco.com'];
+const ODOO_ROWS_PER_DOC = 400;
+
+exports.odooMatchReport = onCall(
+  { timeoutSeconds: 300, memory: '512MiB', maxInstances: 1, secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async (req) => {
+    if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first');
+    const db = admin.firestore();
+    const email = String(req.auth.token.email || '').toLowerCase();
+    const me = await db.doc(`users/${req.auth.uid}`).get();
+    if (!ODOO_VIEWERS.includes(email) || !me.exists || me.get('active') !== true) {
+      throw new HttpsError('permission-denied', 'Not allowed');
+    }
+    const reportRef = db.doc('odoo_sync/matchReport');
+
+    if (req.data?.refresh !== true) {
+      const snap = await reportRef.get();
+      if (!snap.exists) return null;
+      const parts = await reportRef.collection('parts').get();
+      const rows = { matched: [], several: [], unmatchedOdoo: [], unmatchedCrm: [] };
+      for (const d of parts.docs.sort((a, b) => a.get('i') - b.get('i'))) {
+        (rows[d.get('kind')] ||= []).push(...(d.get('rows') || []));
+      }
+      const s = snap.data();
+      return { ...s, at: s.at?.toMillis?.() ?? null, linksSavedAt: s.linksSavedAt?.toMillis?.() ?? null, rows };
+    }
+
+    const odoo = odooClient({ login: ODOO_LOGIN.value().trim(), apiKey: ODOO_API_KEY.value().trim() });
+    const partners = await odoo.searchReadAll('res.partner', [], PARTNER_FIELDS, { context: { active_test: false } });
+    const clientsSnap = await db.collection('clients')
+      .select('name', 'aliases', 'vat', 'companyId', 'phone', 'mobile', 'contacts', 'source', 'assignedTo', 'hidden')
+      .get();
+    const clients = clientsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const report = matchReport(partners, clients);
+
+    const old = await reportRef.collection('parts').get();
+    let batch = db.batch();
+    let n = 0;
+    const flush = async () => { if (n) { await batch.commit(); batch = db.batch(); n = 0; } };
+    for (const d of old.docs) { batch.delete(d.ref); if (++n >= 400) await flush(); }
+    await flush();
+    let i = 0;
+    for (const [kind, rows] of Object.entries(report.rows)) {
+      for (let s = 0; s < rows.length || s === 0; s += ODOO_ROWS_PER_DOC) {
+        batch.set(reportRef.collection('parts').doc(`${kind}_${s / ODOO_ROWS_PER_DOC}`),
+          { kind, i: i++, rows: rows.slice(s, s + ODOO_ROWS_PER_DOC) });
+        if (++n >= 20) await flush();
+        if (!rows.length) break;
+      }
+    }
+    await flush();
+    const at = admin.firestore.Timestamp.now();
+    await reportRef.set({ at, byId: req.auth.uid, odoo: report.odoo, crm: report.crm }, { merge: true });
+    return { at: at.toMillis(), byId: req.auth.uid, odoo: report.odoo, crm: report.crm, rows: report.rows };
+  },
+);
+
+// Odoo per client (2026-12-13, developer only for now): Odoo ids saved per
+// CRM client in `odoo_links/{clientId}` {odooIds, names, via, differs, at},
+// and each client's quotations, orders and statement read from Odoo ONLY when
+// that client is opened (or changed in Odoo), kept in `odoo_clients/{clientId}`
+// {partnerIds, summary, syncedAt, stale} + `parts/{kind}_{i}`. Only these
+// functions read / write them (no client rules).
+const { onRequest } = require('firebase-functions/v2/https');
+const { randomBytes } = require('node:crypto');
+const { readClientData, webhookPartnerIds } = require('./odooClientData');
+
+const ODOO_CACHE_MS = 6 * 3600 * 1000; // older than this = read again when opened
+const ODOO_CACHE_VERSION = 2; // bump when the saved shape changes (2: orders.hasPdf)
+const ODOO_PART_BYTES = 400 * 1024;
+const odooApi = () => odooClient({ login: ODOO_LOGIN.value().trim(), apiKey: ODOO_API_KEY.value().trim() });
+
+async function requireOdooViewer(req) {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first');
+  const email = String(req.auth.token.email || '').toLowerCase();
+  const me = await admin.firestore().doc(`users/${req.auth.uid}`).get();
+  if (!ODOO_VIEWERS.includes(email) || !me.exists || me.get('active') !== true) {
+    throw new HttpsError('permission-denied', 'Not allowed');
+  }
+}
+
+/** Saves {kind: rows[]} as size-limited docs under `ref/parts`, replacing the old ones. */
+async function saveOdooParts(ref, kinds) {
+  const db = admin.firestore();
+  const old = await ref.collection('parts').get();
+  const docs = [];
+  for (const [kind, rows] of Object.entries(kinds)) {
+    let chunk = [];
+    let size = 0;
+    const push = () => { docs.push({ kind, rows: chunk }); chunk = []; size = 0; };
+    for (const row of rows) {
+      const b = Buffer.byteLength(JSON.stringify(row));
+      if (chunk.length && size + b > ODOO_PART_BYTES) push();
+      chunk.push(row);
+      size += b;
+    }
+    if (chunk.length || !rows.length) push();
+  }
+  const keep = new Set(docs.map((d, i) => `${d.kind}_${i}`));
+  let batch = db.batch();
+  let n = 0;
+  const flush = async () => { if (n) { await batch.commit(); batch = db.batch(); n = 0; } };
+  for (const [i, d] of docs.entries()) {
+    batch.set(ref.collection('parts').doc(`${d.kind}_${i}`), { kind: d.kind, i, rows: d.rows });
+    if (++n >= 4) await flush(); // ~400 KB each: stay far under the 10 MB batch limit
+  }
+  for (const d of old.docs) if (!keep.has(d.id)) { batch.delete(d.ref); if (++n >= 400) await flush(); }
+  await flush();
+}
+
+async function loadOdooParts(ref) {
+  const out = {};
+  const parts = await ref.collection('parts').get();
+  for (const d of parts.docs.sort((a, b) => a.get('i') - b.get('i'))) {
+    (out[d.get('kind')] ||= []).push(...(d.get('rows') || []));
+  }
+  return out;
+}
+
+async function refreshOdooClient(odoo, clientId, partnerIds) {
+  const ref = admin.firestore().doc(`odoo_clients/${clientId}`);
+  const data = await readClientData(odoo, partnerIds, saudiDay(Date.now()));
+  await saveOdooParts(ref, { orders: data.orders, ledger: data.ledger });
+  const syncedAt = admin.firestore.Timestamp.now();
+  await ref.set({
+    partnerIds, summary: data.summary, syncedAt, stale: false, v: ODOO_CACHE_VERSION,
+    orderCount: data.orders.length, ledgerCount: data.ledger.length,
+  });
+  return { ...data, syncedAt: syncedAt.toMillis() };
+}
+
+/** Saves the Odoo ids of the matched clients of the last match report. */
+exports.odooSaveLinks = onCall({ timeoutSeconds: 300, memory: '512MiB', maxInstances: 1 }, async (req) => {
+  await requireOdooViewer(req);
+  const db = admin.firestore();
+  const reportRef = db.doc('odoo_sync/matchReport');
+  if (!(await reportRef.get()).exists) throw new HttpsError('failed-precondition', 'Run the match first');
+  const matched = (await loadOdooParts(reportRef)).matched || [];
+  const byClient = new Map();
+  for (const r of matched) {
+    if (!byClient.has(r.clientId)) byClient.set(r.clientId, []);
+    byClient.get(r.clientId).push(r);
+  }
+  const at = admin.firestore.Timestamp.now();
+  let batch = db.batch();
+  let n = 0;
+  for (const [clientId, rows] of byClient) {
+    batch.set(db.doc(`odoo_links/${clientId}`), {
+      odooIds: rows.map((r) => r.odooId),
+      names: rows.map((r) => r.name),
+      via: rows.map((r) => (r.via || []).join('>')),
+      differs: rows.some((r) => (r.differs || []).length),
+      source: 'match', at, byId: req.auth.uid,
+    });
+    if (++n >= 400) { await batch.commit(); batch = db.batch(); n = 0; }
+  }
+  if (n) await batch.commit();
+  await reportRef.update({ linksSavedAt: at, linksSaved: byClient.size });
+  return { clients: byClient.size, contacts: matched.length };
+});
+
+/** One client's Odoo data: from the saved copy, or read from Odoo when missing, old or changed. */
+exports.odooClientData = onCall(
+  { timeoutSeconds: 120, memory: '512MiB', maxInstances: 1, concurrency: 1, secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async (req) => {
+    await requireOdooViewer(req);
+    const clientId = typeof req.data?.clientId === 'string' ? req.data.clientId : '';
+    if (!clientId) throw new HttpsError('invalid-argument', 'clientId');
+    const db = admin.firestore();
+    const link = await db.doc(`odoo_links/${clientId}`).get();
+    const partnerIds = link.exists ? (link.get('odooIds') || []).filter(Number.isInteger) : [];
+    if (!partnerIds.length) return { linked: false };
+    const base = { linked: true, odooNames: link.get('names') || [] };
+    const ref = db.doc(`odoo_clients/${clientId}`);
+    const cache = await ref.get();
+    const syncedAt = cache.exists ? cache.get('syncedAt')?.toMillis?.() ?? 0 : 0;
+    const samePartners = cache.exists && JSON.stringify(cache.get('partnerIds') || []) === JSON.stringify(partnerIds);
+    const fresh = samePartners && cache.get('v') === ODOO_CACHE_VERSION && !cache.get('stale') && Date.now() - syncedAt < ODOO_CACHE_MS;
+    if (req.data?.refresh !== true && fresh) {
+      const parts = await loadOdooParts(ref);
+      return { ...base, fromCache: true, syncedAt, summary: cache.get('summary'), orders: parts.orders || [], ledger: parts.ledger || [] };
+    }
+    return { ...base, fromCache: false, ...(await refreshOdooClient(odooApi(), clientId, partnerIds)) };
+  },
+);
+
+/** The webhook address for Odoo's automation rules (token made on first ask). */
+exports.odooWebhookInfo = onCall({ maxInstances: 1 }, async (req) => {
+  await requireOdooViewer(req);
+  const ref = admin.firestore().doc('odoo_sync/config');
+  let token = (await ref.get()).get('webhookToken');
+  if (!token) {
+    token = randomBytes(24).toString('hex');
+    await ref.set({ webhookToken: token, tokenAt: admin.firestore.Timestamp.now() }, { merge: true });
+  }
+  const hook = (await admin.firestore().doc('odoo_sync/webhook').get()).data() || {};
+  return {
+    url: `https://us-central1-wpc-crm-a9247.cloudfunctions.net/odooWebhook?token=${token}`,
+    count: hook.count || 0,
+    lastAt: hook.lastAt?.toMillis?.() ?? null,
+    lastModel: hook.lastModel || '',
+  };
+});
+
+// Which field of each model names the client (used when the payload doesn't).
+const ODOO_WEBHOOK_PARTNER = {
+  'res.partner': 'commercial_partner_id', 'sale.order': 'partner_id', 'sale.order.line': 'order_partner_id',
+  'account.move': 'commercial_partner_id', 'account.move.line': 'partner_id', 'account.payment': 'partner_id',
+};
+
+/**
+ * Odoo automation rule → "Send Webhook Notification" to this URL (with
+ * ?token=…). Only marks the client's saved copy as changed; `odooRefreshStale`
+ * reads it again (so a bulk edit in Odoo can't flood Odoo with calls). Clients
+ * nobody opened yet have no copy and are skipped (read when first opened).
+ */
+exports.odooWebhook = onRequest(
+  { maxInstances: 1, concurrency: 1, timeoutSeconds: 60, secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async (req, res) => {
+    const db = admin.firestore();
+    const token = (await db.doc('odoo_sync/config').get()).get('webhookToken');
+    if (req.method !== 'POST' || !token || req.query.token !== token) { res.status(403).send('Forbidden'); return; }
+    const body = typeof req.body === 'object' && req.body ? req.body : {};
+    const model = String(body._model || '');
+    const id = Number(body._id ?? body.id);
+    if (!ODOO_WEBHOOK_PARTNER[model] || !Number.isInteger(id)) { res.json({ ok: true, ignored: true }); return; }
+    try {
+      let partnerIds = webhookPartnerIds(body);
+      const odoo = odooApi();
+      if (!partnerIds.length) {
+        const rows = await odoo.call(model, 'read', [[id], [ODOO_WEBHOOK_PARTNER[model]]], { context: { active_test: false } });
+        partnerIds = webhookPartnerIds({ partner_id: rows[0]?.[ODOO_WEBHOOK_PARTNER[model]] });
+      }
+      const linked = async (ids) => {
+        const out = new Set();
+        for (let i = 0; i < ids.length; i += 30) {
+          const snap = await db.collection('odoo_links').where('odooIds', 'array-contains-any', ids.slice(i, i + 30)).get();
+          snap.docs.forEach((d) => out.add(d.id));
+        }
+        return out;
+      };
+      let clients = partnerIds.length ? await linked(partnerIds) : new Set();
+      if (!clients.size && partnerIds.length) {
+        // A delivery address / contact person: its company is the linked one.
+        const rows = await odoo.call('res.partner', 'read', [partnerIds, ['commercial_partner_id']], { context: { active_test: false } });
+        const parents = rows.map((r) => (Array.isArray(r.commercial_partner_id) ? r.commercial_partner_id[0] : null)).filter(Boolean);
+        clients = await linked(parents);
+      }
+      let marked = 0;
+      for (const clientId of clients) {
+        const ref = db.doc(`odoo_clients/${clientId}`);
+        if ((await ref.get()).exists) {
+          await ref.update({ stale: true, staleAt: admin.firestore.Timestamp.now() });
+          marked++;
+        }
+      }
+      await db.doc('odoo_sync/webhook').set({
+        count: admin.firestore.FieldValue.increment(1), lastAt: admin.firestore.Timestamp.now(),
+        lastModel: model, lastId: id, lastClients: [...clients].slice(0, 10), lastMarked: marked,
+      }, { merge: true });
+      res.json({ ok: true, clients: clients.size, marked });
+    } catch (e) {
+      console.error('odooWebhook', model, id, e.message);
+      res.status(500).json({ ok: false });
+    }
+  },
+);
+
+/** Every 10 minutes: read again the clients Odoo said changed (a few at a time). */
+exports.odooRefreshStale = onSchedule(
+  { schedule: 'every 10 minutes', timeZone: 'Asia/Riyadh', maxInstances: 1, timeoutSeconds: 300, memory: '512MiB', secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async () => {
+    const db = admin.firestore();
+    const snap = await db.collection('odoo_clients').where('stale', '==', true).limit(15).get();
+    if (snap.empty) return;
+    const odoo = odooApi();
+    for (const d of snap.docs) {
+      const link = await db.doc(`odoo_links/${d.id}`).get();
+      const ids = link.exists ? (link.get('odooIds') || []).filter(Number.isInteger) : [];
+      if (!ids.length) { await d.ref.update({ stale: false }); continue; }
+      try { await refreshOdooClient(odoo, d.id, ids); } catch (e) { console.error('odooRefreshStale', d.id, e.message); }
+    }
+  },
+);
+
+/**
+ * Odoo's own PDF of a quotation / sales order, fetched only when someone
+ * shares it (no load when a client is opened). Uses the order's customer
+ * portal link (read only: the PDF route logs nothing in Odoo); orders never
+ * shared from Odoo have no link and return {missing: true}.
+ */
+exports.odooOrderPdf = onCall(
+  { timeoutSeconds: 60, memory: '512MiB', maxInstances: 2, secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async (req) => {
+    await requireOdooViewer(req);
+    const clientId = typeof req.data?.clientId === 'string' ? req.data.clientId : '';
+    const orderId = Number(req.data?.orderId);
+    if (!clientId || !Number.isInteger(orderId)) throw new HttpsError('invalid-argument', 'clientId, orderId');
+    const link = await admin.firestore().doc(`odoo_links/${clientId}`).get();
+    const partnerIds = link.exists ? (link.get('odooIds') || []).filter(Number.isInteger) : [];
+    if (!partnerIds.length) throw new HttpsError('failed-precondition', 'Not linked');
+    const odoo = odooApi();
+    // Only an order of this client's Odoo contacts.
+    const [order] = await odoo.call('sale.order', 'search_read', [[
+      ['id', '=', orderId], ['partner_id', 'child_of', partnerIds], ['company_id', 'not in', IGNORED_COMPANY_IDS],
+    ]], { fields: ['name', 'access_token'], limit: 1, context: { allowed_company_ids: ALLOWED_COMPANY_IDS } });
+    if (!order) throw new HttpsError('not-found', 'Order not found');
+    if (!order.access_token) return { missing: true };
+    const res = await fetch(`${ODOO_URL}/my/orders/${orderId}?access_token=${encodeURIComponent(order.access_token)}&report_type=pdf&download=true`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!res.ok || buf.subarray(0, 5).toString() !== '%PDF-') throw new HttpsError('unavailable', `Odoo PDF ${res.status}`);
+    return { name: `${String(order.name).replace(/[^\w.-]+/g, '_')}.pdf`, base64: buf.toString('base64') };
+  },
+);

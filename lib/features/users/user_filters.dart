@@ -2,7 +2,8 @@ import '../../core/app_user.dart';
 import '../../core/search_text.dart';
 
 /// Users page status chips (user request 2026-10-19).
-enum UserStatusFilter { all, active, pending, inactive, olderApp }
+/// [archived] (2026-12-11): people who left; every other chip leaves them out.
+enum UserStatusFilter { all, active, pending, inactive, olderApp, archived }
 
 /// Search and filters of the Users page. [search] matches name, email,
 /// phone and position (by its label); empty sets / null = no filter.
@@ -49,12 +50,14 @@ class UserFilter {
   /// the job; the Positions list is gone, 2026-10-21);
   /// [outdated]: on an older app build than the newest.
   bool matches(AppUser u, {required String Function(UserRole) roleLabel, required bool Function(AppUser) outdated}) {
+    if (u.archived != (status == UserStatusFilter.archived)) return false;
     final ok = switch (status) {
       UserStatusFilter.all => true,
       UserStatusFilter.active => u.active,
       UserStatusFilter.pending => u.isPendingApproval,
       UserStatusFilter.inactive => !u.active && !u.isPendingApproval,
       UserStatusFilter.olderApp => u.active && outdated(u),
+      UserStatusFilter.archived => true,
     };
     if (!ok) return false;
     if (roles.isNotEmpty && !u.roles.any(roles.contains)) return false;

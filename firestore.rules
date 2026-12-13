@@ -84,7 +84,8 @@ service cloud.firestore {
       // Never on their own record (2026-11-16: HR is itself one of hrRoles()).
       allow update: if active() && stampOk() && extraRolesKept() && request.auth.uid != uid
         && resource.data.role in managedRoles() && request.resource.data.role in managedRoles()
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['approval', 'updateRemindedAt'])
+        // Archiving (2026-12-11) is the sales manager / GM's.
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['approval', 'updateRemindedAt', 'archived', 'archivedAt', 'archivedBy'])
         // The user form writes `liveTracking` as it is (null when not set):
         // allowed as long as it doesn't change (2026-11-25, LM saves failed).
         && request.resource.data.get('liveTracking', null) == resource.data.get('liveTracking', null);
@@ -256,6 +257,34 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
     }
 
+    // Announcements to every employee (2026-12-01): HR / SM / GM send and
+    // read all; a recipient reads their own and may only stamp themselves in
+    // `readBy` (once, server time) when they have read it.
+    match /announcements/{id} {
+      allow read: if managesHr() || (active() && request.auth.uid in resource.data.recipientIds);
+      allow create: if managesHr()
+        && request.resource.data.sentBy == request.auth.uid
+        && request.resource.data.recipientIds is list && request.resource.data.recipientIds.size() > 0
+        && request.resource.data.readBy == {}
+        // English and / or Arabic text (2026-12-01): at least one complete pair.
+        && ((request.resource.data.get('title', '') is string && request.resource.data.get('title', '').size() > 0
+              && request.resource.data.get('body', '') is string && request.resource.data.get('body', '').size() > 0)
+            || (request.resource.data.get('titleAr', '') is string && request.resource.data.get('titleAr', '').size() > 0
+              && request.resource.data.get('bodyAr', '') is string && request.resource.data.get('bodyAr', '').size() > 0));
+      allow update: if active() && request.auth.uid in resource.data.recipientIds
+        && !(request.auth.uid in resource.data.readBy)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])
+        && request.resource.data.readBy.diff(resource.data.readBy).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.readBy[request.auth.uid] == request.time;
+      // "Remind the ones who haven't read" (2026-12-02): the function
+      // `announcementRemind` pushes it again when remindAt changes.
+      allow update: if managesHr()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remindAt', 'remindBy'])
+        && request.resource.data.remindAt == request.time
+        && request.resource.data.remindBy == request.auth.uid;
+      allow delete: if managesHr();
+    }
+
     // Companies people work for: listed on the registration form (before
     // signing in), managed by the sales manager / GM.
     match /companies/{companyId} {
@@ -402,6 +431,36 @@ service cloud.firestore {
       allow create: if hrFromContract(uid) && request.resource.data.keys().hasOnly(contractFields()) && lockOk() && contractPathOk(uid);
       allow update: if hrFromContract(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(contractFields())
         && lockOk() && newContract(uid);
+    }
+
+    // Salary advances / loans (2026-12-08, = hr/loans.dart): payroll viewers
+    // read; payroll editors (never their own, except the payroll account)
+    // record, change (always back to 'pending', no decision) or cancel them;
+    // only a GM moves a waiting one to approved / rejected, never their own,
+    // stamping themselves and the server time. Approved ones aren't deleted.
+    match /hr_loans/{id} {
+      function loanOk(d) {
+        return d.uid is string && d.uid != '' && d.kind in ['advance', 'loan', 'other']
+          && d.amount is number && d.amount > 0
+          && d.installments is list && d.installments.size() > 0 && d.installments.size() <= 120;
+      }
+      allow read: if payrollViewer();
+      allow create: if payrollEditor(request.resource.data.uid) && loanOk(request.resource.data)
+        && request.resource.data.status == 'pending' && request.resource.data.get('decision', null) == null
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if (payrollEditor(resource.data.uid) && request.resource.data.uid == resource.data.uid
+          && loanOk(request.resource.data) && resource.data.status != 'cancelled'
+          && request.resource.data.createdBy == resource.data.createdBy
+          && ((request.resource.data.status == 'pending' && request.resource.data.get('decision', null) == null)
+            || (request.resource.data.status == 'cancelled'
+              && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['status', 'cancelNote', 'cancelledBy', 'cancelledAt', 'updatedBy', 'updatedAt', 'log']))))
+        || (active() && hasRole(['gm']) && resource.data.uid != request.auth.uid && resource.data.status == 'pending'
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decision', 'updatedAt', 'log'])
+          && request.resource.data.decision.byId == request.auth.uid
+          && request.resource.data.decision.at == request.time);
+      allow delete: if payrollEditor(resource.data.uid) && resource.data.status != 'approved';
     }
 
     // HR actions (2026-11-07): warnings, deductions, rewards, notes on an
@@ -574,7 +633,7 @@ service cloud.firestore {
       function validReport() {
         return active() && request.resource.data.uid == request.auth.uid
           && absenceId == request.auth.uid + '_' + request.resource.data.date
-          && request.resource.data.reason in ['sick', 'tired', 'cantCome']
+          && request.resource.data.reason in ['sick', 'tired', 'cantCome', 'weather']
           && request.resource.data.note is string && request.resource.data.note.size() <= 1000
           && request.resource.data.status == 'pending'
           && request.resource.data.keys().hasOnly(['uid', 'date', 'month', 'reason', 'note', 'status', 'createdAt', 'managerIds'])
@@ -601,7 +660,7 @@ service cloud.firestore {
             && request.resource.data.status in ['accepted', 'rejected']
             && request.resource.data.decidedBy == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys()
-                .hasOnly(['status', 'countAs', 'comment', 'decidedBy', 'decidedAt', 'leaveRequestId']));
+                .hasOnly(['status', 'countAs', 'comment', 'decidedBy', 'decidedAt', 'leaveRequestId', 'decisionLog']));
       allow delete: if (active() && resource.data.uid == request.auth.uid && resource.data.status == 'pending') || managesHr();
 
       // Documents (e.g. a medical report): the person adds them while it waits, the HR area too.
@@ -687,6 +746,12 @@ service cloud.firestore {
       allow update: if (managesHr()
             && !request.resource.data.diff(resource.data).affectedKeys()
                 .hasAny(['uid', 'steps', 'stepIndex', 'awaitingKey', 'status', 'decidedAt']))
+        // HR / GM / SM cancel an approved leave given by mistake (2026-12-06,
+        // user), logged in `hrChanges`; never their own (but the developer).
+        || (managesHr() && (resource.data.uid != request.auth.uid || isDeveloper())
+            && resource.data.status == 'approved'
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'hrChanges', 'updatedAt']))
         || (ownsRequest() && resource.data.status == 'pending'
             && request.resource.data.status == 'cancelled'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'awaitingKey', 'updatedAt']))

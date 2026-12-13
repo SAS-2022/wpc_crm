@@ -27,6 +27,7 @@ String appPageLabel(AppLocalizations l10n, AppPage p) => switch (p) {
       AppPage.hrArea => l10n.hrArea,
       AppPage.users => l10n.users,
       AppPage.importClients => l10n.importClients,
+      AppPage.announcements => l10n.announcements,
       AppPage.settings => l10n.appSettings,
     };
 

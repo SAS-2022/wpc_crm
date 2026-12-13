@@ -627,7 +627,21 @@ class _TeamTableState extends State<_TeamTable> {
                       Text('${p.report.clientsVisited}'),
                       l10n.firstAndRevisitedShort(p.firstClients.length, p.revisitedClients.length),
                     )),
-                    DataCell(Text('${p.newClients}')),
+                    DataCell(
+                      Text(
+                        '${p.newClients}',
+                        style: p.newClients == 0
+                            ? null
+                            : TextStyle(
+                                color: theme.colorScheme.primary,
+                                decoration: TextDecoration.underline,
+                                decorationStyle: TextDecorationStyle.dotted,
+                              ),
+                      ),
+                      onTap: p.newClients == 0
+                          ? null
+                          : () => showNewClientsDialog(context, name: p.report.user.name, clients: p.newClientList),
+                    ),
                     DataCell(_twoLines(
                       context,
                       Text(p.distanceKm == null ? '–' : l10n.mrKm(_km(p.distanceKm!))),

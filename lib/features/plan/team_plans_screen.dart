@@ -10,6 +10,8 @@ import '../clients/clients_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../home/dashboard_cards.dart';
 import '../notifications/notifications.dart';
+import '../attendance/work_sites.dart';
+import '../tracking/live_data.dart' show liveLocationsProvider;
 import '../users/people_filter.dart' show territoryRegionsProvider;
 import '../users/users_repository.dart';
 import 'add_task_sheet.dart';
@@ -27,6 +29,24 @@ class TeamPlanRegion extends Notifier<SaudiRegion?> {
   SaudiRegion? build() => null;
 
   void set(SaudiRegion? r) => state = r;
+}
+
+/// Where a person works when their day has no located stop: their clients'
+/// region ([territory]), else their live position, else an assigned work
+/// site (2026-11-30, user: a new Western exec with no located clients yet
+/// showed under no region).
+SaudiRegion? homeRegion({SaudiRegion? territory, double? lat, double? lng, List<String> siteIds = const [], List<WorkSite> sites = const []}) {
+  if (territory != null) return territory;
+  if (lat != null && lng != null) {
+    final r = SaudiRegion.of(lat, lng);
+    if (r != null) return r;
+  }
+  for (final s in sites) {
+    if (!siteIds.contains(s.id)) continue;
+    final r = SaudiRegion.of(s.lat, s.lng);
+    if (r != null) return r;
+  }
+  return null;
 }
 
 /// Whether a person's day belongs to [region]: a planned visit (picked
@@ -70,6 +90,15 @@ class _TeamPlansScreenState extends ConsumerState<TeamPlansScreen> {
     final region = ref.watch(teamPlanRegionProvider);
     final clients = ref.watch(clientsByIdProvider);
     final territory = ref.watch(territoryRegionsProvider);
+    final live = ref.watch(liveLocationsProvider).value ?? const {};
+    final sites = ref.watch(workSitesProvider).value ?? const <WorkSite>[];
+    SaudiRegion? whereOf(AppUser u) => homeRegion(
+          territory: territory[u.id],
+          lat: live[u.id]?.lat,
+          lng: live[u.id]?.lng,
+          siteIds: u.workSiteIds,
+          sites: sites,
+        );
 
     return Scaffold(
       appBar: AppBar(
@@ -115,7 +144,7 @@ class _TeamPlansScreenState extends ConsumerState<TeamPlansScreen> {
                 // whose day is there.
                 final people = [
                   for (final u in team)
-                    if (planInRegion(region, byOwner[u.id] ?? const [], clients, territory[u.id])) u,
+                    if (planInRegion(region, byOwner[u.id] ?? const [], clients, whereOf(u))) u,
                 ]..sort((a, b) {
                     final planned = (byOwner[a.id] == null ? 1 : 0).compareTo(byOwner[b.id] == null ? 1 : 0);
                     return planned != 0 ? planned : a.name.compareTo(b.name);

@@ -20,6 +20,7 @@ import '../users/home_location_card.dart';
 import '../users/users_repository.dart';
 import '../hr/leave_rules.dart' show myLeaveEnabled;
 import '../hr/leave_widgets.dart';
+import '../hr/loans_screen.dart' show LoanApprovalsCard;
 import '../visits/call_chip.dart';
 import '../visits/visit.dart';
 import 'dashboard_cards.dart';
@@ -162,6 +163,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           const TeamAlertsCard(),
           // Leave requests waiting for this person's approval (hidden when none).
           const LeaveApprovalsCard(),
+          // GMs: salary advances / loans to approve (hidden when none).
+          const LoanApprovalsCard(),
           // HR / GM: reported absences to decide (hidden when none).
           const PendingAbsencesCard(),
           // Direct managers: today's requests to leave early (hidden when none).
@@ -441,6 +444,7 @@ class _BackOfficeHome extends ConsumerWidget {
           // logistics managers never scrolled down to it). Hidden when none.
           const TeamAlertsCard(),
           const LeaveApprovalsCard(),
+          const LoanApprovalsCard(),
           const PendingAbsencesCard(),
           const EarlyCheckoutRequestsCard(),
           const BreakRequestsCard(),

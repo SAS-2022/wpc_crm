@@ -17,6 +17,8 @@ import 'employee_records_repository.dart';
 import 'employment_contract_card.dart' show openEmploymentContract, uploadEmploymentContract;
 import 'hr_actions.dart';
 import 'hr_actions_repository.dart';
+import 'loans.dart';
+import 'loans_repository.dart';
 import 'payroll.dart';
 import 'payroll_repository.dart';
 
@@ -48,6 +50,8 @@ class _PayrollTabState extends ConsumerState<PayrollTab> {
     if (!canSeePayroll(me)) return Center(child: Text(l10n.noAccess));
     final salaries = ref.watch(salariesProvider);
     final actions = ref.watch(allHrActionsProvider).value ?? const <HrAction>[];
+    // Approved advance / loan installments of the month (2026-12-08).
+    final loans = ref.watch(allLoansProvider).value ?? const <Loan>[];
     final monthKey = DateFormat('yyyy-MM').format(_month);
     final people = [
       for (final u in ref.watch(usersProvider).value ?? const <AppUser>[])
@@ -76,7 +80,8 @@ class _PayrollTabState extends ConsumerState<PayrollTab> {
           (
             user: u,
             salary: map[u.id] ?? SalaryStructure.empty,
-            slip: payslipFor(map[u.id] ?? SalaryStructure.empty, actions, u.id, monthKey),
+            slip: payslipFor(map[u.id] ?? SalaryStructure.empty, actions, u.id, monthKey,
+                loans: loanDeductionFor(loans, u.id, monthKey)),
           ),
     ];
     String issueLabel(EmployeeIssue i, int n) => switch (i) {
@@ -147,6 +152,11 @@ class _PayrollTabState extends ConsumerState<PayrollTab> {
                 color: theme.colorScheme.error,
               ),
               _Tile(
+                label: l10n.loansTab,
+                value: money.format(total((r) => r.slip.loans)),
+                color: theme.colorScheme.error,
+              ),
+              _Tile(
                 label: l10n.payrollRewards,
                 value: money.format(total((r) => r.slip.rewards)),
                 color: Colors.green.shade700,
@@ -210,6 +220,7 @@ class _PayrollTabState extends ConsumerState<PayrollTab> {
               DataColumn(label: Text(l10n.payrollGross), numeric: true),
               DataColumn(label: Text(l10n.payrollDeductions), numeric: true),
               DataColumn(label: Text(l10n.payrollRewards), numeric: true),
+              DataColumn(label: Text(l10n.loansTab), numeric: true),
               DataColumn(label: Text(l10n.payrollNet), numeric: true),
             ],
             rows: [
@@ -256,6 +267,7 @@ class _PayrollTabState extends ConsumerState<PayrollTab> {
                     num(r.slip.gross),
                     num(r.slip.deductions, style: TextStyle(color: theme.colorScheme.error)),
                     num(r.slip.rewards, style: TextStyle(color: Colors.green.shade700)),
+                    num(r.slip.loans, style: TextStyle(color: theme.colorScheme.error)),
                     num(r.slip.net, style: bold),
                   ],
                 ),
@@ -273,6 +285,7 @@ class _PayrollTabState extends ConsumerState<PayrollTab> {
                     num(total((r) => r.slip.gross), style: bold),
                     num(total((r) => r.slip.deductions), style: bold),
                     num(total((r) => r.slip.rewards), style: bold),
+                    num(total((r) => r.slip.loans), style: bold),
                     num(total((r) => r.slip.net), style: bold),
                   ],
                 ),

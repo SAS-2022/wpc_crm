@@ -5,12 +5,14 @@ import 'package:intl/intl.dart';
 
 import '../../core/app_user.dart';
 import '../../l10n/app_localizations.dart';
+import '../clients/client.dart';
 import '../clients/clients_repository.dart';
 import '../clients/given_items.dart';
 import '../clients/given_items_widgets.dart';
 import '../home/stats_widgets.dart';
 import '../plan/plan_task.dart';
 import '../tracking/tracking_log.dart';
+import '../users/users_repository.dart';
 import '../visits/visit.dart';
 import 'report_ranking.dart' show averageDayOf, clockOf;
 import 'report_sections.dart';
@@ -88,12 +90,28 @@ class NewClientsCard extends StatefulWidget {
 class _NewClientsCardState extends State<NewClientsCard> {
   bool _all = false;
 
+  /// Salesperson picked in the chips; null = everyone.
+  String? _person;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toString();
     final r = widget.report;
-    final shown = _all ? r.clients : r.clients.take(10).toList();
+    // The people the clients count for (same rule as newClientsReport).
+    final counts = <String, int>{};
+    for (final c in r.clients) {
+      for (final id in newClientPeople(c)) {
+        if (widget.users.containsKey(id)) counts[id] = (counts[id] ?? 0) + 1;
+      }
+    }
+    final people = counts.keys.toList()
+      ..sort((a, b) {
+        final n = counts[b]!.compareTo(counts[a]!);
+        return n != 0 ? n : widget.users[a]!.name.compareTo(widget.users[b]!.name);
+      });
+    final person = counts.containsKey(_person) ? _person : null;
+    final list = person == null ? r.clients : r.clients.where((c) => newClientPeople(c).contains(person)).toList();
+    final shown = _all ? list : list.take(10).toList();
     return ReportCard(
       title: l10n.reportNewClients(r.clients.length),
       icon: Icons.person_add_alt,
@@ -104,36 +122,103 @@ class _NewClientsCardState extends State<NewClientsCard> {
                 _stat(context, l10n.reportAddedInApp, '${r.manual}'),
                 _stat(context, l10n.reportImported, '${r.imported}'),
               ]),
-              const SizedBox(height: 8),
-              for (final c in shown)
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(c.source == 'manual' ? Icons.edit_note : Icons.upload_file),
-                  title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(
-                    [
-                      if (c.city.isNotEmpty) c.city,
-                      if (c.source == 'manual' && widget.users[c.createdBy] != null)
-                        l10n.reportAddedBy(widget.users[c.createdBy]!.name)
-                      else
-                        l10n.reportImported,
-                      if (c.assignedTo != null && c.assignedTo != c.createdBy) '→ ${widget.users[c.assignedTo]?.name ?? '?'}',
-                    ].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              if (people.length > 1) ...[
+                const SizedBox(height: 8),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  ChoiceChip(
+                    label: Text('${l10n.everyone} (${r.clients.length})'),
+                    selected: person == null,
+                    onSelected: (_) => setState(() => _person = null),
                   ),
-                  trailing: Text(DateFormat.MMMd(locale).format(c.createdAt!)),
-                  onTap: () => context.go('/clients/${c.id}'),
-                ),
-              if (!_all && r.clients.length > shown.length)
+                  for (final id in people)
+                    ChoiceChip(
+                      label: Text('${widget.users[id]!.name} (${counts[id]})'),
+                      selected: person == id,
+                      onSelected: (_) => setState(() => _person = person == id ? null : id),
+                    ),
+                ]),
+              ],
+              const SizedBox(height: 8),
+              for (final c in shown) NewClientTile(client: c, users: widget.users),
+              if (!_all && list.length > shown.length)
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(onPressed: () => setState(() => _all = true), child: Text(l10n.showAllCount(r.clients.length))),
+                  child: TextButton(onPressed: () => setState(() => _all = true), child: Text(l10n.showAllCount(list.length))),
                 ),
             ]),
     );
   }
+}
+
+/// Who a new client counts for: whoever added it in the app and its salesperson.
+Set<String> newClientPeople(Client c) => {
+      if (c.source == 'manual' && c.createdBy.isNotEmpty) c.createdBy,
+      if (c.assignedTo != null) c.assignedTo!,
+    };
+
+/// One new client: name, city, added by / imported, salesperson, date; tap opens it.
+class NewClientTile extends StatelessWidget {
+  const NewClientTile({super.key, required this.client, required this.users, this.onOpen});
+
+  final Client client;
+  final Map<String, AppUser> users;
+
+  /// Called before opening the client (e.g. to close a dialog).
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final c = client;
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(c.source == 'manual' ? Icons.edit_note : Icons.upload_file),
+      title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        [
+          if (c.city.isNotEmpty) c.city,
+          if (c.source == 'manual' && users[c.createdBy] != null)
+            l10n.reportAddedBy(users[c.createdBy]!.name)
+          else
+            l10n.reportImported,
+          if (c.assignedTo != null && c.assignedTo != c.createdBy) '→ ${users[c.assignedTo]?.name ?? '?'}',
+        ].join(' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: c.createdAt == null ? null : Text(DateFormat.MMMd(locale).format(c.createdAt!)),
+      onTap: () {
+        onOpen?.call();
+        context.go('/clients/${c.id}');
+      },
+    );
+  }
+}
+
+/// The new clients of one person (Reports table: tap the New clients count).
+Future<void> showNewClientsDialog(BuildContext context, {required String name, required List<Client> clients}) {
+  final l10n = AppLocalizations.of(context);
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text('${l10n.reportNewClients(clients.length)} · $name'),
+      content: SizedBox(
+        width: 480,
+        child: clients.isEmpty
+            ? Text(l10n.reportNoNewClients)
+            : Consumer(builder: (context, ref, _) {
+                final users = {for (final u in ref.watch(usersProvider).value ?? const <AppUser>[]) u.id: u};
+                return ListView(shrinkWrap: true, children: [
+                  for (final c in clients)
+                    NewClientTile(client: c, users: users, onOpen: () => Navigator.of(dialogContext).pop()),
+                ]);
+              }),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l10n.close))],
+    ),
+  );
 }
 
 Color _rateColor(double rate) => rate >= 0.8

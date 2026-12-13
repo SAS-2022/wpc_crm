@@ -36,7 +36,7 @@ class UserLogEntry {
   final String id;
   final DateTime? at;
 
-  /// registered | created | approved | rejected | updated | deleted | passwordSet
+  /// registered | created | approved | rejected | updated | deleted | passwordSet | archived | restored
   final String action;
   final String targetId;
   final String targetName;

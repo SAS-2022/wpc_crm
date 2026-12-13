@@ -443,3 +443,14 @@ describe('live tracking per person (2026-11-18)', () => {
     await assertFails(updateDoc(doc(fs('exec'), 'users/exec'), { liveTracking: false }));
   });
 });
+
+describe('archived users (2026-12-11)', () => {
+  test('only the SM / GM archive or restore someone', async () => {
+    const archive = { archived: true, active: false, archivedBy: 'x' };
+    await assertSucceeds(updateDoc(doc(fs('sm'), 'users/driver'), archive));
+    await assertSucceeds(updateDoc(doc(fs('gm'), 'users/driver'), { archived: false }));
+    await assertFails(updateDoc(doc(fs('lm'), 'users/driver'), archive));
+    await assertFails(updateDoc(doc(fs('hr'), 'users/acc'), archive));
+    await assertFails(updateDoc(doc(fs('exec'), 'users/exec'), { archived: true }));
+  });
+});

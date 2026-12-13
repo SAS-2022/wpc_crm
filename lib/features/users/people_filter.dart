@@ -54,12 +54,24 @@ final territoryRegionsProvider = Provider<Map<String, SaudiRegion>>((ref) {
   if (me == null || !me.can.isSupervisor) return const {};
   final counts = <String, Map<SaudiRegion, int>>{};
   for (final c in ref.watch(allClientsProvider).value ?? const <Client>[]) {
+    if (c.hidden || c.lat == null || c.lng == null) continue;
+    void count(String uid, double lat, double lng) {
+      final r = SaudiRegion.of(lat, lng);
+      if (r == null) return;
+      final m = counts[uid] ??= {};
+      m[r] = (m[r] ?? 0) + 1;
+    }
+
     final owner = c.assignedTo;
-    if (owner == null || owner.isEmpty || c.hidden || c.lat == null || c.lng == null) continue;
-    final r = SaudiRegion.of(c.lat!, c.lng!);
-    if (r == null) continue;
-    final m = counts[owner] ??= {};
-    m[r] = (m[r] ?? 0) + 1;
+    if (owner != null && owner.isNotEmpty) count(owner, c.lat!, c.lng!);
+    // Locations someone visits for the owner ("Also visited by") count for
+    // the visitor too (2026-11-30: a new exec may only have those so far).
+    for (final a in c.visitAssignments) {
+      if (a.uid.isEmpty || a.uid == owner) continue;
+      for (final l in c.allLocations) {
+        if (a.locationIds.isEmpty || a.locationIds.contains(l.id)) count(a.uid, l.lat, l.lng);
+      }
+    }
   }
   return {
     for (final e in counts.entries) e.key: (e.value.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key,

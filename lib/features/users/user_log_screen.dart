@@ -166,6 +166,8 @@ class _EntryCard extends StatelessWidget {
       'rejected' => (Icons.person_off_outlined, theme.colorScheme.error, l10n.userLogRejected(actor, target)),
       'deleted' => (Icons.delete_outline, theme.colorScheme.error, l10n.userLogDeleted(actor, target)),
       'passwordSet' => (Icons.password, Colors.indigo, l10n.userLogPasswordSet(actor, target)),
+      'archived' => (Icons.archive_outlined, Colors.blueGrey, l10n.userLogArchived(actor, target)),
+      'restored' => (Icons.unarchive_outlined, Colors.blueGrey, l10n.userLogRestored(actor, target)),
       _ => (Icons.edit_outlined, theme.colorScheme.primary, l10n.userLogUpdated(actor, target)),
     };
     final locale = Localizations.localeOf(context).toString();

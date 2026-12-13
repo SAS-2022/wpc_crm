@@ -174,3 +174,36 @@ describe('direct manager first (2026-10-31)', () => {
   });
 });
 
+
+describe('changing a decision (2026-12-06)', () => {
+  const id = 'absences/worker_2026-10-22';
+  const decided = () => env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), id), absence('worker', { status: 'accepted', countAs: 'sick', decidedBy: 'gm', leaveRequestId: 'old' }));
+    await setDoc(doc(ctx.firestore(), 'leave_requests/old'), { uid: 'worker', status: 'approved', absenceId: 'worker_2026-10-22' });
+  });
+  const change = (by) => ({
+    status: 'accepted', countAs: 'annual', comment: 'no report after all', decidedBy: by, leaveRequestId: 'new',
+    decisionLog: [{ status: 'accepted', countAs: 'sick', decidedBy: 'gm', changedBy: by }],
+  });
+
+  test('HR / GM / SM change an earlier decision and remove its leave', async () => {
+    await decided();
+    await assertSucceeds(updateDoc(doc(fs('hr'), id), change('hr')));
+    await assertSucceeds(deleteDoc(doc(fs('hr'), 'leave_requests/old')));
+    await assertSucceeds(updateDoc(doc(fs('sm'), id), { ...change('sm'), status: 'rejected', countAs: null, leaveRequestId: null }));
+  });
+
+  test('not the person, not a manager', async () => {
+    await decided();
+    await assertFails(updateDoc(doc(fs('worker'), id), change('worker')));
+    await assertFails(updateDoc(doc(fs('fm'), id), change('fm')));
+    await assertFails(deleteDoc(doc(fs('fm'), 'leave_requests/old')));
+  });
+});
+
+describe('weather reason (2026-12-06)', () => {
+  test('the person reports a day lost to weather / roads; unknown reasons still refused', async () => {
+    await assertSucceeds(setDoc(doc(fs('worker'), 'absences/worker_2026-10-22'), absence('worker', { reason: 'weather' })));
+    await assertFails(setDoc(doc(fs('other'), 'absences/other_2026-10-22'), absence('other', { reason: 'holiday' })));
+  });
+});

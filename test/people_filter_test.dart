@@ -3,7 +3,7 @@ import 'package:wpc_crm/core/city_areas.dart';
 import 'package:wpc_crm/features/attendance/work_sites.dart';
 import 'package:wpc_crm/features/clients/client.dart';
 import 'package:wpc_crm/features/plan/plan_task.dart';
-import 'package:wpc_crm/features/plan/team_plans_screen.dart' show planInRegion;
+import 'package:wpc_crm/features/plan/team_plans_screen.dart' show homeRegion, planInRegion;
 import 'package:wpc_crm/features/users/people_filter.dart';
 
 const riyadh = (24.71, 46.67);
@@ -87,5 +87,12 @@ void main() {
     expect(planInRegion(SaudiRegion.eastern, [task('r'), task('d')], clients, null), isTrue);
     expect(planInRegion(SaudiRegion.western, [task('r')], clients, SaudiRegion.western), isFalse);
     expect(planInRegion(SaudiRegion.western, const [], clients, SaudiRegion.western), isTrue);
+  });
+
+  test('home region: clients, else live position, else an assigned site', () {
+    expect(homeRegion(territory: SaudiRegion.central, lat: 21.54, lng: 39.17), SaudiRegion.central);
+    expect(homeRegion(lat: 21.54, lng: 39.17), SaudiRegion.western); // Jeddah
+    expect(homeRegion(siteIds: [sites.first.id], sites: sites), SaudiRegion.of(sites.first.lat, sites.first.lng));
+    expect(homeRegion(), isNull);
   });
 }

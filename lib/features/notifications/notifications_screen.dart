@@ -12,6 +12,8 @@ import '../attendance/attendance_rules.dart' show formatMinutes;
 import '../users/users_repository.dart';
 import 'notifications.dart';
 import '../hr/hr_actions.dart';
+import '../hr/loans.dart';
+import '../hr/loans_screen.dart' show loanKindLabel;
 import '../hr/hr_actions_screen.dart' show hrKindLabel;
 import '../attendance/absence.dart';
 import '../attendance/absence_sheet.dart' show absenceLeaveLabel, absenceReasonIcon, absenceReasonLabel;
@@ -67,6 +69,8 @@ class NotificationsScreen extends ConsumerWidget {
       };
 
   String _hrKind(AppLocalizations l10n, String issue) => hrKindLabel(l10n, HrActionKind.fromKey(issue));
+
+  String _loanKind(AppLocalizations l10n, String issue) => loanKindLabel(l10n, LoanKind.fromKey(issue)).toLowerCase();
 
   String _checkIn(BuildContext context, AppLocalizations l10n, AppNotification n, String from, String meId) {
     final time = _clock(context, n.time);
@@ -165,6 +169,15 @@ class NotificationsScreen extends ConsumerWidget {
         NotificationType.kamTaskDone => l10n.notifKamTaskDone(from, n.clientName, n.note),
         NotificationType.hrActionIssued => l10n.notifHrActionIssued(_hrKind(l10n, n.issue), n.note),
         NotificationType.hrActionAccepted => l10n.notifHrActionAccepted(owner, _hrKind(l10n, n.issue), n.note),
+        NotificationType.loanRequested => l10n.notifLoanRequested(from, _loanKind(l10n, n.issue), '${n.count}', owner),
+        NotificationType.loanApproved => [
+            l10n.notifLoanApproved(from, _loanKind(l10n, n.issue), '${n.count}', owner),
+            if (n.note.isNotEmpty) '“${n.note}”',
+          ].join(' – '),
+        NotificationType.loanRejected => [
+            l10n.notifLoanRejected(from, _loanKind(l10n, n.issue), '${n.count}', owner),
+            if (n.note.isNotEmpty) '“${n.note}”',
+          ].join(' – '),
         NotificationType.visitComment => n.issue == 'reply'
             ? l10n.notifVisitReply(from, n.clientName, n.note)
             : l10n.notifVisitComment(from, n.clientName, n.note),
@@ -197,6 +210,9 @@ class NotificationsScreen extends ConsumerWidget {
             _ => l10n.notifLeaveUpdateSent(owner),
           } +
             (n.note.isEmpty ? '' : ' “${n.note}”'),
+        NotificationType.leaveChanged =>
+          [n.issue == 'cancelled' ? l10n.notifLeaveCancelledByHr(from) : l10n.notifLeaveChangedByHr(from), if (n.note.isNotEmpty) '“${n.note}”']
+              .join(' '),
         NotificationType.clientStatusRequested =>
           l10n.notifClientStatusRequested(from, n.clientName, clientStatusLabel(l10n, ClientStatus.fromKey(n.issue))),
         NotificationType.clientStatusApproved =>
@@ -255,11 +271,15 @@ class NotificationsScreen extends ConsumerWidget {
                     NotificationType.kamTaskDone => Icons.task_alt,
                     NotificationType.hrActionIssued => Icons.gavel,
                     NotificationType.hrActionAccepted => Icons.verified_outlined,
+                    NotificationType.loanRequested => Icons.request_quote_outlined,
+                    NotificationType.loanApproved => Icons.price_check,
+                    NotificationType.loanRejected => Icons.money_off,
                     NotificationType.clientsTransferredIn || NotificationType.clientsTransferredOut => Icons.swap_horiz,
                     NotificationType.leaveRequested => Icons.beach_access,
                     NotificationType.leaveApproved => Icons.event_available,
                     NotificationType.leaveRejected => Icons.event_busy,
                     NotificationType.leaveStepApproved => Icons.task_alt,
+                    NotificationType.leaveChanged => Icons.edit_calendar,
                     NotificationType.leaveReminder => Icons.alarm,
                     NotificationType.leaveUpdate => Icons.info_outline,
                     NotificationType.clientStatusRequested => Icons.store_mall_directory_outlined,
@@ -309,7 +329,8 @@ class NotificationsScreen extends ConsumerWidget {
                             NotificationType.leaveRejected ||
                             NotificationType.leaveStepApproved ||
                             NotificationType.leaveReminder ||
-                            NotificationType.leaveUpdate:
+                            NotificationType.leaveUpdate ||
+                            NotificationType.leaveChanged:
                         context.push('/leave/${n.ref}');
                       case NotificationType.clientStatusRequested ||
                             NotificationType.clientStatusApproved ||
@@ -358,6 +379,8 @@ class NotificationsScreen extends ConsumerWidget {
                         context.push(n.ref.isEmpty ? '/kam-meetings' : '/kam-meetings/${n.ref}');
                       case NotificationType.hrActionAccepted:
                         if (n.ref.isNotEmpty) context.push('/hr/action/${n.ref}');
+                      case NotificationType.loanRequested || NotificationType.loanApproved || NotificationType.loanRejected:
+                        context.push(n.ref.isEmpty ? '/hr' : '/hr/loan/${n.ref}');
                       case NotificationType.teamAlert:
                         context.push(n.ref.isEmpty ? '/team-alerts' : '/team-alerts/${n.ref}');
                       case NotificationType.registrationRequested:

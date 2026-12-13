@@ -227,6 +227,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                       (UserStatusFilter.pending, l10n.waitingApproval),
                       (UserStatusFilter.inactive, l10n.inactive),
                       (UserStatusFilter.olderApp, l10n.olderAppVersion),
+                      (UserStatusFilter.archived, l10n.archivedUsers),
                     ])
                       if (s == UserStatusFilter.all || s == _filter.status || countOf(s) > 0)
                         Padding(
@@ -298,6 +299,8 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                           )
                         else if (u.approval == 'rejected')
                           Chip(label: Text(l10n.registrationRejectedShort))
+                        else if (u.archived)
+                          Chip(avatar: const Icon(Icons.archive_outlined, size: 16), label: Text(l10n.archivedUser))
                         else if (!u.active)
                           Chip(label: Text(l10n.inactive)),
                         if (admin && u.active && old.isNotEmpty)

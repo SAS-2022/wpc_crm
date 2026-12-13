@@ -55,3 +55,6 @@ functions/node_modules/
 android/build/
 .github/modernize/
 test_rules/node_modules/
+
+# Odoo exploration output (customer data)
+tools/odoo/out/

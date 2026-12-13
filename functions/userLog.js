@@ -11,7 +11,7 @@
  */
 
 /** Written by the app or the server themselves, not worth a log line. */
-const IGNORED = new Set(['appVersions', 'updateRemindedAt', 'menuOrder', 'bottomTabs', 'changedBy', 'changedAt', 'registeredAt', 'registeredFrom']);
+const IGNORED = new Set(['archivedAt', 'archivedBy', 'appVersions', 'updateRemindedAt', 'menuOrder', 'bottomTabs', 'changedBy', 'changedAt', 'registeredAt', 'registeredFrom']);
 
 /** Fields a person changes on their own (firestore.rules self-updates). */
 const SELF_KEYS = new Set(['name', 'phone', 'appVersions', 'menuOrder', 'bottomTabs', 'homeLocation']);
@@ -72,6 +72,10 @@ function userLogEntry(before, after, uid) {
     action = after.approval === 'rejected' ? 'rejected' : after.active === true ? 'approved' : 'updated';
   } else if (b.approval !== 'rejected' && after.approval === 'rejected') {
     action = 'rejected';
+  } else if (b.archived !== true && after.archived === true) {
+    action = 'archived';
+  } else if (b.archived === true && after.archived !== true) {
+    action = 'restored';
   }
   const actorId = stamped ? after.changedBy : changedKeys.every((k) => SELF_KEYS.has(k)) ? uid : null;
   return { action, actorId, stamped, changes };

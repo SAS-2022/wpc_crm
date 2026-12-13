@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'features/hr/hr_acknowledge_gate.dart';
+import 'features/announcements/announcement_gate.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -81,7 +82,7 @@ class WpcCrmApp extends ConsumerWidget {
             textScaler: appTextScaler(MediaQuery.textScalerOf(context), MediaQuery.sizeOf(context).width),
           ),
           // HR records waiting for "Agreed and Accepted" cover the app (2026-11-07).
-          child: SavingBar(child: UpdateGate(child: HrAcknowledgeGate(child: child))),
+          child: SavingBar(child: UpdateGate(child: HrAcknowledgeGate(child: AnnouncementGate(child: child)))),
         ),
       ),
     );

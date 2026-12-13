@@ -236,9 +236,14 @@ class _ClientsMapScreenState extends ConsumerState<ClientsMapScreen> {
     }
     final legend = perPerson.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     int count(_Status s) => s == _Status.all ? regional.length : regional.where((c) => statusOf(c) == s).length;
+    // A project filter shows the projects alone, without their clients
+    // (user 2026-11-28).
+    final projectsOnly =
+        ref.watch(projectFilterProvider).isNotEmpty || ref.watch(projectStageFilterProvider).isNotEmpty;
     final clients = [
-      for (final c in regional)
-        if (_status == _Status.all || statusOf(c) == _status) c,
+      if (!projectsOnly)
+        for (final c in regional)
+          if (_status == _Status.all || statusOf(c) == _status) c,
     ];
     // One pin per location (main, factory, showroom, …), all in the client's
     // colour; with a region only the pins inside it.
@@ -346,7 +351,7 @@ class _ClientsMapScreenState extends ConsumerState<ClientsMapScreen> {
       Object.hashAllUnordered(ref.watch(projectStageFilterProvider)),
       _query.text,
     );
-    if (_fittedTo == null && clients.isNotEmpty) {
+    if (_fittedTo == null && points.isNotEmpty) {
       _fittedTo = signature;
     } else if (_map != null && _fittedTo != null && signature != _fittedTo) {
       _fittedTo = signature;

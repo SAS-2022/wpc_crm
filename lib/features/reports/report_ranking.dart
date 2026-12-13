@@ -59,7 +59,7 @@ class RankedPerson {
     required this.firstClients,
     required this.revisitedClients,
     required this.byTag,
-    required this.newClients,
+    required this.newClientList,
     required this.scoreParts,
     required this.rank,
     this.distance,
@@ -86,8 +86,10 @@ class RankedPerson {
   /// tags counts under both.
   final Map<String, TagCount> byTag;
 
-  /// Clients added in the app by them or imported for them in the period.
-  final int newClients;
+  /// Clients added in the app by them or imported for them in the period,
+  /// newest first.
+  final List<Client> newClientList;
+  int get newClients => newClientList.length;
 
   /// Points per part of the score.
   final Map<ScorePart, double> scoreParts;
@@ -180,7 +182,7 @@ List<RankedPerson> rankPeople({
           first: first,
           revisited: revisited,
           byTag: {for (final t in tagClients.keys) t: (clients: tagClients[t]!.length, visits: tagVisits[t]!)},
-          newClients: newClientsReport(clients: newClientsFrom, people: {uid}, range: range).clients.length,
+          newClients: newClientsReport(clients: newClientsFrom, people: {uid}, range: range).clients,
         );
       }(),
   ];
@@ -189,7 +191,7 @@ List<RankedPerson> rankPeople({
   int best(int Function(_Counts) f) => counts.fold(0, (m, c) => math.max(m, f(c)));
   final bestContacts = best((c) => c.report.contacts);
   final bestClients = best((c) => c.report.clientsVisited);
-  final bestNew = best((c) => c.newClients);
+  final bestNew = best((c) => c.newClients.length);
   final bestFirst = best((c) => c.first.length);
   double share(int n, int top) => top == 0 ? 0 : n / top;
   Map<ScorePart, double> partsOf(_Counts c) {
@@ -199,7 +201,7 @@ List<RankedPerson> rankPeople({
       ScorePart.target: target > 0 ? math.min(1.0, c.report.contacts / target) : share(c.report.contacts, bestContacts),
       ScorePart.efficiency: c.routing?.averageRate ?? 0.0,
       ScorePart.clients: share(c.report.clientsVisited, bestClients),
-      ScorePart.newClients: share(c.newClients, bestNew),
+      ScorePart.newClients: share(c.newClients.length, bestNew),
       ScorePart.firstVisits: share(c.first.length, bestFirst),
     };
     return {for (final p in ScorePart.values) p: scoreWeights[p]! * shares[p]!};
@@ -229,7 +231,7 @@ List<RankedPerson> rankPeople({
         firstClients: s.c.first,
         revisitedClients: s.c.revisited,
         byTag: s.c.byTag,
-        newClients: s.c.newClients,
+        newClientList: s.c.newClients,
         scoreParts: s.parts,
         rank: ranks[i],
         distance: s.c.routing == null
@@ -259,7 +261,7 @@ class _Counts {
   final List<String> first;
   final List<String> revisited;
   final Map<String, TagCount> byTag;
-  final int newClients;
+  final List<Client> newClients;
 }
 
 /// The average of the days with at least one client stay; null without one.

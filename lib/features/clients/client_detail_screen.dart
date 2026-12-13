@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/app_user.dart' show isDeveloper;
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../attachments/attachments.dart';
@@ -253,6 +254,18 @@ class ClientDetailScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           ClientStatusBanners(client: client),
+          // Odoo (2026-12-13): developer only until the user opens it to others.
+          if (isDeveloper(me))
+            Card(
+              margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              child: ListTile(
+                leading: const Icon(Icons.receipt_long),
+                title: Text(l10n.odooClientTile),
+                subtitle: Text(l10n.odooClientTileSubtitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/clients/${client.id}/odoo'),
+              ),
+            ),
           if (client.hidden)
             Card(
               margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),

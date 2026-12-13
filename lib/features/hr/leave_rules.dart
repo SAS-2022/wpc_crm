@@ -11,6 +11,17 @@ const myLeaveEnabled = true;
 /// One kind of leave (or a non-leave request such as a salary certificate),
 /// set by HR in Firestore `settings/leaveTypes` {types: [...]}. Until HR
 /// saves the list, [LeaveType.defaults] apply.
+/// The leave type for days someone couldn't come for reasons outside their
+/// control (rain, closed roads); keeps no balance.
+const excusedLeaveTypeId = 'excused';
+
+/// [saved] (HR's list) with the built-in types the app relies on added at
+/// the end when missing (lists saved before they existed).
+List<LeaveType> withBuiltInTypes(List<LeaveType> saved) => [
+      ...saved,
+      if (!saved.any((t) => t.id == excusedLeaveTypeId)) LeaveType.defaults.firstWhere((t) => t.id == excusedLeaveTypeId),
+    ];
+
 class LeaveType {
   const LeaveType({
     required this.id,
@@ -134,6 +145,9 @@ class LeaveType {
       documentAr: 'جدول الامتحانات',
     ),
     LeaveType(id: 'unpaid', en: 'Unpaid leave', ar: 'إجازة بدون راتب', paid: false),
+    // Couldn't come for reasons outside their control (2026-12-06, user: rain
+    // and the like): paid, no balance, so nothing comes off annual leave.
+    LeaveType(id: excusedLeaveTypeId, en: 'Excused absence (weather, roads)', ar: 'غياب بعذر (أمطار، طرق)'),
     LeaveType(id: 'salaryCertificate', en: 'Salary certificate', ar: 'تعريف بالراتب', isLeave: false),
     LeaveType(id: 'experienceLetter', en: 'Experience letter', ar: 'شهادة خبرة', isLeave: false),
     LeaveType(id: 'salaryAdvance', en: 'Salary advance', ar: 'سلفة على الراتب', isLeave: false),

@@ -14,11 +14,13 @@ String absenceReasonLabel(AppLocalizations l10n, AbsenceReason r) => switch (r) 
       AbsenceReason.sick => l10n.absenceSick,
       AbsenceReason.tired => l10n.absenceTired,
       AbsenceReason.cantCome => l10n.absenceCantCome,
+      AbsenceReason.weather => l10n.absenceWeather,
     };
 
 String absenceLeaveLabel(AppLocalizations l10n, AbsenceLeave? l) => switch (l) {
       AbsenceLeave.sick => l10n.asSickLeave,
       AbsenceLeave.annual => l10n.asAnnualLeave,
+      AbsenceLeave.excused => l10n.asExcusedLeave,
       null => '',
     };
 
@@ -41,6 +43,7 @@ IconData absenceReasonIcon(AbsenceReason r) => switch (r) {
       AbsenceReason.sick => Icons.sick_outlined,
       AbsenceReason.tired => Icons.bedtime_outlined,
       AbsenceReason.cantCome => Icons.event_busy_outlined,
+      AbsenceReason.weather => Icons.thunderstorm_outlined,
     };
 
 /// "Not coming to work": today or tomorrow, reason (sick / tired / can't

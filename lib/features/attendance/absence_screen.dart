@@ -1,4 +1,5 @@
 import '../hr/hr_people.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -39,32 +40,46 @@ class _AbsenceScreenState extends ConsumerState<AbsenceScreen> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final comment = TextEditingController();
+    // Changing an earlier decision (2026-12-06): a reason is required.
+    final changing = a.decidedByHr;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(countAs == null ? l10n.rejectAbsence : l10n.acceptAbsenceAs(absenceLeaveLabel(l10n, countAs))),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(countAs == null ? l10n.rejectAbsenceHelp : l10n.acceptAbsenceHelp),
-            const SizedBox(height: 12),
-            TextField(
-              controller: comment,
-              minLines: 1,
-              maxLines: 4,
-              decoration: InputDecoration(labelText: countAs == null ? l10n.rejectReason : l10n.commentOptional),
+      builder: (dialog) => StatefulBuilder(
+        builder: (dialog, setInner) => AlertDialog(
+          title: Text(countAs == null ? l10n.rejectAbsence : l10n.acceptAbsenceAs(absenceLeaveLabel(l10n, countAs))),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (changing) ...[
+                Text(l10n.absenceChangeWarning, style: TextStyle(color: Colors.orange.shade900)),
+                const SizedBox(height: 8),
+              ],
+              Text(countAs == null ? l10n.rejectAbsenceHelp : l10n.acceptAbsenceHelp),
+              const SizedBox(height: 12),
+              TextField(
+                controller: comment,
+                minLines: 1,
+                maxLines: 4,
+                decoration: InputDecoration(
+                    labelText: changing
+                        ? l10n.changeLeaveReason
+                        : countAs == null
+                            ? l10n.rejectReason
+                            : l10n.commentOptional),
+                onChanged: (_) => setInner(() {}),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.cancel)),
+            FilledButton(
+              style: countAs == null ? FilledButton.styleFrom(backgroundColor: Theme.of(dialog).colorScheme.error) : null,
+              onPressed: changing && comment.text.trim().isEmpty ? null : () => Navigator.pop(dialog, true),
+              child: Text(countAs == null ? l10n.reject : l10n.approve),
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.cancel)),
-          FilledButton(
-            style: countAs == null ? FilledButton.styleFrom(backgroundColor: Theme.of(dialog).colorScheme.error) : null,
-            onPressed: () => Navigator.pop(dialog, true),
-            child: Text(countAs == null ? l10n.reject : l10n.approve),
-          ),
-        ],
       ),
     );
     final text = comment.text.trim();
@@ -301,6 +316,12 @@ class _AbsenceScreenState extends ConsumerState<AbsenceScreen> {
                     icon: busyIcon(_busy, const Icon(Icons.beach_access_outlined)),
                     label: Text(l10n.acceptAbsenceAs(l10n.asAnnualLeave)),
                   ),
+                  // Weather, closed roads (2026-12-06): nothing comes off a balance.
+                  FilledButton.tonalIcon(
+                    onPressed: _busy ? null : () => _decide(a, me, person, AbsenceLeave.excused),
+                    icon: busyIcon(_busy, const Icon(Icons.thunderstorm_outlined)),
+                    label: Text(l10n.acceptAbsenceAs(l10n.asExcusedLeave)),
+                  ),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error),
                     onPressed: _busy ? null : () => _decide(a, me, person, null),
@@ -320,6 +341,82 @@ class _AbsenceScreenState extends ConsumerState<AbsenceScreen> {
                 style: theme.textTheme.bodySmall,
               ),
             ),
+          ],
+          // Change an earlier decision (2026-12-06, user).
+          if (decides && a.decidedByHr && person != null) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Text(l10n.changeAbsenceDecision, style: theme.textTheme.titleMedium),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (a.countAs != AbsenceLeave.sick)
+                    OutlinedButton.icon(
+                      onPressed: _busy || files.isEmpty ? null : () => _decide(a, me, person, AbsenceLeave.sick),
+                      icon: busyIcon(_busy, const Icon(Icons.sick_outlined)),
+                      label: Text(l10n.acceptAbsenceAs(l10n.asSickLeave)),
+                    ),
+                  if (a.countAs != AbsenceLeave.annual)
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _decide(a, me, person, AbsenceLeave.annual),
+                      icon: busyIcon(_busy, const Icon(Icons.beach_access_outlined)),
+                      label: Text(l10n.acceptAbsenceAs(l10n.asAnnualLeave)),
+                    ),
+                  if (a.countAs != AbsenceLeave.excused)
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _decide(a, me, person, AbsenceLeave.excused),
+                      icon: busyIcon(_busy, const Icon(Icons.thunderstorm_outlined)),
+                      label: Text(l10n.acceptAbsenceAs(l10n.asExcusedLeave)),
+                    ),
+                  if (a.status != AbsenceStatus.rejected)
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error),
+                      onPressed: _busy ? null : () => _decide(a, me, person, null),
+                      icon: busyIcon(_busy, const Icon(Icons.close)),
+                      label: Text(l10n.rejectAbsence),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                [
+                  if (files.isEmpty && a.countAs != AbsenceLeave.sick) l10n.sickNeedsDocument,
+                  if (annualLeft != null) l10n.annualLeaveLeft(formatLeaveDays(annualLeft.remaining)),
+                ].join('\n'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          ],
+          if (a.decisionLog.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Text(l10n.absenceEarlierDecisions, style: theme.textTheme.titleMedium),
+            ),
+            for (final e in a.decisionLog.reversed)
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.history),
+                title: Text(e['status'] == 'accepted'
+                    ? l10n.absenceAcceptedAs(absenceLeaveLabel(l10n, AbsenceLeave.fromKey(e['countAs']) ?? AbsenceLeave.annual))
+                    : l10n.absenceRejectedText),
+                subtitle: Text([
+                  [
+                    users[e['decidedBy']]?.name ?? '',
+                    if (e['decidedAt'] is Timestamp) DateFormat.MMMd(locale).add_jm().format((e['decidedAt'] as Timestamp).toDate()),
+                    if ((e['comment'] as String? ?? '').isNotEmpty) '“${e['comment']}”',
+                  ].where((x) => x.isNotEmpty).join(' · '),
+                  l10n.absenceChangedBy(
+                    users[e['changedBy']]?.name ?? l10n.deletedUser,
+                    e['changedAt'] is Timestamp ? DateFormat.MMMd(locale).add_jm().format((e['changedAt'] as Timestamp).toDate()) : '',
+                  ),
+                ].join('\n')),
+              ),
           ],
           if (mine && a.pending)
             Padding(
@@ -410,7 +507,9 @@ class _HrAbsencesTabState extends ConsumerState<HrAbsencesTab> {
     final users = {for (final u in ref.watch(usersProvider).value ?? const <AppUser>[]) u.id: u};
     final all = ref.watch(allAbsencesProvider);
     final labels = {
-      _AbsenceFilter.waiting: l10n.absenceWaiting,
+      // Every pending one, also those still with the direct manager
+      // (2026-12-07: "Waiting for HR" read as if the manager was skipped).
+      _AbsenceFilter.waiting: l10n.absenceWaitingChip,
       _AbsenceFilter.accepted: l10n.absenceAcceptedFilter,
       _AbsenceFilter.rejected: l10n.absenceRejectedFilter,
       _AbsenceFilter.all: l10n.allTime,
@@ -461,7 +560,10 @@ class _HrAbsencesTabState extends ConsumerState<HrAbsencesTab> {
                   [
                     [day.format(DateTime.parse(a.date)), absenceReasonLabel(l10n, a.reason)].join(' · '),
                     if (a.note.isNotEmpty) a.note,
-                    absenceStatusText(l10n, a),
+                    a.waitingForManager
+                        ? l10n.absenceWaitingForManager(
+                            [for (final id in a.managerIds) users[id]?.name ?? ''].where((n) => n.isNotEmpty).join(', '))
+                        : absenceStatusText(l10n, a),
                   ].join('\n'),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,

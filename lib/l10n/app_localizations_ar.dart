@@ -4261,6 +4261,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get absenceWaitingManager => 'بانتظار موافقة المدير';
 
   @override
+  String get absenceWaitingChip => 'بانتظار القرار';
+
+  @override
+  String absenceWaitingForManager(String who) {
+    return 'بانتظار $who (المدير المباشر)';
+  }
+
+  @override
   String get absenceRejectedByManager =>
       'لم يقبله المدير – يُحسب يوم غياب (ويمكن للموارد البشرية تغيير ذلك)';
 
@@ -8525,4 +8533,1028 @@ class AppLocalizationsAr extends AppLocalizations {
   String notifOvertimeAssigned(String name, String date, String hours) {
     return 'خصّص لك $name $hours عملاً إضافياً يوم $date – البقاء بعد الدوام في ذلك اليوم لا يُسجَّل عملاً إضافياً';
   }
+
+  @override
+  String get announcements => 'الإعلانات';
+
+  @override
+  String get announcement => 'إعلان';
+
+  @override
+  String get announcementNew => 'إعلان جديد';
+
+  @override
+  String get announcementTitle => 'العنوان';
+
+  @override
+  String get announcementMessage => 'الرسالة';
+
+  @override
+  String get announcementMustRead => 'يجب قراءته';
+
+  @override
+  String get announcementMustReadHelp =>
+      'يغطي التطبيق حتى يمرّر الشخص إلى النهاية ويضغط «قرأت هذا»';
+
+  @override
+  String get announcementOptionalHelp =>
+      'يظهر مرة واحدة كنافذة منبثقة ويمكن إغلاقه';
+
+  @override
+  String get announcementPhonesNote =>
+      'تصل الهواتف إشعارات فورية الآن؛ وتظهر النافذة المنبثقة على الهواتف بعد التحديث القادم للتطبيق. على الموقع تظهر فوراً.';
+
+  @override
+  String announcementSendTo(int count) {
+    return 'إلى الجميع ($count شخصاً)';
+  }
+
+  @override
+  String announcementConfirm(int count) {
+    return 'إرسال هذا الإعلان إلى $count شخصاً؟ لا يمكن تغييره بعد الإرسال.';
+  }
+
+  @override
+  String announcementSent(int count) {
+    return 'أُرسل إلى $count شخصاً';
+  }
+
+  @override
+  String announcementReadBy(int read, int total) {
+    return 'قرأه $read من $total';
+  }
+
+  @override
+  String get announcementRead => 'قرأه';
+
+  @override
+  String get announcementNotRead => 'لم يقرأه بعد';
+
+  @override
+  String get announcementNone => 'لم تُرسل أي إعلانات بعد';
+
+  @override
+  String announcementFrom(String name) {
+    return 'إعلان من $name';
+  }
+
+  @override
+  String get announcementIHaveRead => 'قرأت هذا';
+
+  @override
+  String get announcementScrollHint => 'مرّر إلى النهاية للمتابعة';
+
+  @override
+  String announcementsWaiting(int count) {
+    return '$count للقراءة';
+  }
+
+  @override
+  String get announcementDeleteTitle => 'حذف الإعلان؟';
+
+  @override
+  String get announcementDeleteBody => 'من لم يقرأه بعد لن يراه بعد الآن.';
+
+  @override
+  String get announcementSendToLabel => 'إرسال إلى';
+
+  @override
+  String get announcementPeople => 'أشخاص';
+
+  @override
+  String announcementRecipientCount(int count) {
+    return 'سيستلمه $count شخصاً';
+  }
+
+  @override
+  String announcementToEveryone(int count) {
+    return 'الجميع ($count شخصاً)';
+  }
+
+  @override
+  String announcementToDepartments(String departments, int count) {
+    return '$departments ($count شخصاً)';
+  }
+
+  @override
+  String announcementToPeople(String names) {
+    return '$names';
+  }
+
+  @override
+  String get announcementEnglish => 'الإنجليزية';
+
+  @override
+  String get announcementArabic => 'العربية';
+
+  @override
+  String get announcementLanguageHelp =>
+      'اكتبه بالإنجليزية أو العربية أو كلتيهما. يستلم كل شخص اللغة المضبوطة على هاتفه / التطبيق؛ وإذا كتبت لغة واحدة فقط يستلمها الجميع بها.';
+
+  @override
+  String get announcementNoText => 'اكتب العنوان والرسالة بلغة واحدة على الأقل';
+
+  @override
+  String announcementPushed(int sent, int people) {
+    return 'تم إرسال الإشعار إلى $sent هاتف لـ $people شخص';
+  }
+
+  @override
+  String announcementNoPhone(int count) {
+    return '$count لم يصلهم الإشعار – سيرونه عند فتح التطبيق';
+  }
+
+  @override
+  String get announcementNoPhoneTag => 'لم يصل إلى هاتفه';
+
+  @override
+  String get announcementPushPending => 'جارٍ إرسال الإشعار…';
+
+  @override
+  String announcementRemind(int count) {
+    return 'ذكّر $count لم يقرؤوه';
+  }
+
+  @override
+  String announcementRemindConfirm(int count) {
+    return 'إرسال الإعلان مرة أخرى إلى $count لم يقرؤوه؟';
+  }
+
+  @override
+  String get announcementReminderSent => 'تم إرسال التذكير';
+
+  @override
+  String announcementReminders(int count, String date) {
+    return 'التذكيرات المرسلة: $count · آخرها $date';
+  }
+
+  @override
+  String get changeLeave => 'تعديل الإجازة';
+
+  @override
+  String get changeLeaveHelp =>
+      'صحّح هذه الإجازة الموافق عليها. يُعاد حساب الرصيد من النوع والتواريخ والأيام الجديدة، ويُبلَّغ الموظف.';
+
+  @override
+  String get changeLeaveReason => 'سبب التعديل (مطلوب)';
+
+  @override
+  String get cancelApprovedLeave => 'إلغاء هذه الإجازة';
+
+  @override
+  String get cancelApprovedLeaveHelp =>
+      'لن تُحتسب الإجازة بعد الآن: تعود أيامها إلى الرصيد ولا تظهر كإجازة في الحضور. تبقى في السجل كإجازة ملغاة، ويُبلَّغ الموظف.';
+
+  @override
+  String get leaveChangesTitle => 'تعديلات بعد الموافقة';
+
+  @override
+  String leaveChangedBy(String name) {
+    return 'عدّلها $name';
+  }
+
+  @override
+  String leaveCancelledBy(String name) {
+    return 'ألغاها $name';
+  }
+
+  @override
+  String leaveWasBefore(String before) {
+    return 'كانت: $before';
+  }
+
+  @override
+  String get absenceLeaveChangeThere =>
+      'هذه الإجازة ناتجة عن غياب مُبلَّغ عنه – عدّلها من صفحة الغياب.';
+
+  @override
+  String notifLeaveChangedByHr(String name) {
+    return 'عدّل $name إجازتك الموافق عليها';
+  }
+
+  @override
+  String notifLeaveCancelledByHr(String name) {
+    return 'ألغى $name إجازتك الموافق عليها';
+  }
+
+  @override
+  String get changeAbsenceDecision => 'تغيير القرار';
+
+  @override
+  String get absenceChangeWarning =>
+      'يحل هذا محل القرار السابق (والإجازة الناتجة عنه)، ويُبلَّغ الموظف.';
+
+  @override
+  String get absenceEarlierDecisions => 'قرارات سابقة';
+
+  @override
+  String absenceChangedBy(String name, String time) {
+    return 'غيّره $name $time';
+  }
+
+  @override
+  String get absenceWeather => 'الطقس / الطرق';
+
+  @override
+  String get asExcusedLeave => 'غياب بعذر (لا يُخصم)';
+
+  @override
+  String get loansTab => 'السلف والقروض';
+
+  @override
+  String get loanKindAdvance => 'سلفة على الراتب';
+
+  @override
+  String get loanKindLoan => 'قرض';
+
+  @override
+  String get loanKindOther => 'دفعة أخرى';
+
+  @override
+  String get loanStatusPending => 'بانتظار موافقة المدير العام';
+
+  @override
+  String get loanStatusRejected => 'رفضه المدير العام';
+
+  @override
+  String get loanStatusCancelled => 'ملغاة';
+
+  @override
+  String get loanPaidOff => 'مسدَّدة بالكامل';
+
+  @override
+  String get loanFilterActive => 'قيد السداد';
+
+  @override
+  String get loanFilterClosed => 'مرفوضة / ملغاة';
+
+  @override
+  String loanRemaining(String amount) {
+    return 'المتبقي $amount ريال';
+  }
+
+  @override
+  String loanRepaid(String amount) {
+    return 'المسدَّد $amount ريال';
+  }
+
+  @override
+  String loanPaymentsRange(int count, String from, String to) {
+    return '$count دفعات · $from – $to';
+  }
+
+  @override
+  String loanDueInMonth(String month, String amount) {
+    return 'يُخصم في $month: $amount ريال';
+  }
+
+  @override
+  String loanOutstanding(String amount) {
+    return 'المتبقي للسداد: $amount ريال';
+  }
+
+  @override
+  String get noLoans => 'لا توجد سلف أو قروض';
+
+  @override
+  String loansWaitingForYou(int count) {
+    return 'سلف وقروض بانتظار موافقتك ($count)';
+  }
+
+  @override
+  String get loanApproveTitle => 'الموافقة على هذه السلفة / القرض؟';
+
+  @override
+  String get loanRejectTitle => 'رفض هذه السلفة / القرض؟';
+
+  @override
+  String get loanCancelTitle => 'إلغاء هذه السلفة / القرض؟';
+
+  @override
+  String get loanCancelBody => 'لن يُخصم شيء بعد الآن، وتبقى في السجل.';
+
+  @override
+  String get loanCancel => 'إلغاء السلفة / القرض';
+
+  @override
+  String get loanDeleteTitle => 'حذف هذه السلفة / القرض؟';
+
+  @override
+  String get loanNothingDeducted => 'لا يُخصم شيء قبل موافقة المدير العام.';
+
+  @override
+  String get loanNotOwnApproval => 'يوافق مدير عام آخر على سلفتك أو قرضك.';
+
+  @override
+  String get loanReason => 'السبب';
+
+  @override
+  String get loanReasonHint => 'مثل: الإيجار، إصلاح السيارة (اختياري)';
+
+  @override
+  String get loanDateGiven => 'تاريخ الصرف';
+
+  @override
+  String get loanProgress => 'السداد';
+
+  @override
+  String get loanSchedule => 'جدول السداد';
+
+  @override
+  String get loanDeducted => 'خُصم';
+
+  @override
+  String get loanThisMonth => 'راتب هذا الشهر';
+
+  @override
+  String get loanUpcoming => 'قادم';
+
+  @override
+  String loanScheduleTotal(String total, String amount) {
+    return 'مجموع الدفعات $total من $amount ريال';
+  }
+
+  @override
+  String loanScheduleOff(String diff) {
+    return 'فرق $diff ريال';
+  }
+
+  @override
+  String get loanHistory => 'السجل';
+
+  @override
+  String loanLogCreated(String name) {
+    return 'سجّلها $name';
+  }
+
+  @override
+  String loanLogChanged(String name) {
+    return 'عدّلها $name';
+  }
+
+  @override
+  String loanLogApproved(String name) {
+    return 'وافق عليها $name';
+  }
+
+  @override
+  String loanLogRejected(String name) {
+    return 'رفضها $name';
+  }
+
+  @override
+  String loanLogCancelled(String name) {
+    return 'ألغاها $name';
+  }
+
+  @override
+  String get newLoan => 'سلفة / قرض جديد';
+
+  @override
+  String get editLoan => 'تعديل السلفة / القرض';
+
+  @override
+  String loanMonthlySalary(String amount) {
+    return 'الراتب الشهري $amount ريال';
+  }
+
+  @override
+  String loanOtherOpen(String amount) {
+    return 'سلف / قروض أخرى لم تُسدَّد: $amount ريال';
+  }
+
+  @override
+  String get loanAmountLabel => 'المبلغ المصروف (ريال)';
+
+  @override
+  String get loanStartMonth => 'أول خصم';
+
+  @override
+  String get loanPaymentsCount => 'عدد الدفعات';
+
+  @override
+  String get loanSplitEqually => 'تقسيم بالتساوي';
+
+  @override
+  String get loanAddPayment => 'إضافة دفعة';
+
+  @override
+  String get loanProblemNoAmount => 'أدخل المبلغ';
+
+  @override
+  String get loanProblemNoInstallments => 'أضف دفعة واحدة على الأقل';
+
+  @override
+  String get loanProblemZero => 'كل دفعة تحتاج إلى مبلغ';
+
+  @override
+  String get loanProblemSameMonth => 'دفعتان في الشهر نفسه';
+
+  @override
+  String get loanProblemTotal => 'يجب أن يساوي مجموع الدفعات المبلغ';
+
+  @override
+  String get loanNeedsApproval =>
+      'يجب أن يوافق المدير العام قبل أي خصم من الراتب.';
+
+  @override
+  String get loanChangeNeedsApproval =>
+      'حفظ أي تعديل يعيدها إلى المدير العام للموافقة، ويتوقف الخصم حتى ذلك الحين.';
+
+  @override
+  String notifLoanRequested(
+    String name,
+    String employee,
+    String kind,
+    String amount,
+  ) {
+    return 'يطلب $name موافقتك على $kind لـ $employee بمبلغ $amount ريال';
+  }
+
+  @override
+  String notifLoanApproved(
+    String name,
+    String employee,
+    String kind,
+    String amount,
+  ) {
+    return 'وافق $name على $kind لـ $employee بمبلغ $amount ريال';
+  }
+
+  @override
+  String notifLoanRejected(
+    String name,
+    String employee,
+    String kind,
+    String amount,
+  ) {
+    return 'رفض $name $kind لـ $employee بمبلغ $amount ريال';
+  }
+
+  @override
+  String get archivedUsers => 'المؤرشفون';
+
+  @override
+  String get archivedUser => 'مؤرشف';
+
+  @override
+  String get archiveUser => 'أرشفة المستخدم';
+
+  @override
+  String get restoreUser => 'استعادة من الأرشيف';
+
+  @override
+  String archiveUserTitle(String name) {
+    return 'أرشفة $name؟';
+  }
+
+  @override
+  String get archiveUserBody =>
+      'لمن ترك الشركة. يُعطَّل الحساب (لا يمكنه تسجيل الدخول) ولا يظهر في أي مكان في التطبيق، ولا حتى في قائمة المستخدمين — إلا تحت خيار \"المؤرشفون\". تبقى زياراته وحضوره وإجازاته وسجلاته الأخرى في السجل. يمكنك استعادته لاحقاً.';
+
+  @override
+  String restoreUserTitle(String name) {
+    return 'استعادة $name؟';
+  }
+
+  @override
+  String get restoreUserBody =>
+      'يعود إلى قائمة المستخدمين ويبقى غير نشط. فعّل \"نشط\" واحفظ إذا كان سيستخدم التطبيق مجدداً.';
+
+  @override
+  String get userArchived => 'تمت أرشفة المستخدم';
+
+  @override
+  String get userRestored => 'تمت استعادة المستخدم – ما زال غير نشط';
+
+  @override
+  String archivedOn(String date) {
+    return 'أُرشف في $date';
+  }
+
+  @override
+  String archivedByName(String name) {
+    return 'بواسطة $name';
+  }
+
+  @override
+  String get archivedUserNote => 'استعده لتغيير حالة النشاط';
+
+  @override
+  String userLogArchived(String actor, String target) {
+    return '$actor أرشف $target';
+  }
+
+  @override
+  String userLogRestored(String actor, String target) {
+    return '$actor استعاد $target من الأرشيف';
+  }
+
+  @override
+  String get odooPage => 'أودو';
+
+  @override
+  String get odooReadOnlyNote =>
+      'للقراءة فقط: لا يتغير شيء في أودو أو في النظام';
+
+  @override
+  String get odooMatchRules =>
+      'المطابقة بهذا الترتيب: الاسم ← الرقم الضريبي ← السجل التجاري ← الهاتف. إذا وجدت خطوة أكثر من عميل، تختار الخطوة التالية من بينهم.';
+
+  @override
+  String get odooCheckNow => 'فحص المطابقة';
+
+  @override
+  String get odooChecking => 'جارٍ قراءة أودو وعملاء النظام…';
+
+  @override
+  String get odooNoReport =>
+      'لا يوجد فحص بعد. اقرأ جهات اتصال أودو وطابقها مع عملاء النظام.';
+
+  @override
+  String odooLastChecked(String when) {
+    return 'آخر فحص $when';
+  }
+
+  @override
+  String odooFailed(String error) {
+    return 'تعذّرت قراءة أودو: $error';
+  }
+
+  @override
+  String get odooContacts => 'جهات اتصال أودو';
+
+  @override
+  String get odooCrmClients => 'عملاء النظام';
+
+  @override
+  String odooCompared(int total) {
+    return 'تمت مقارنتها (من $total في أودو)';
+  }
+
+  @override
+  String get odooAllClients => 'كل العملاء';
+
+  @override
+  String get odooMatched => 'متطابقة';
+
+  @override
+  String get odooSeveral => 'أكثر من احتمال';
+
+  @override
+  String get odooNotMatched => 'غير متطابقة';
+
+  @override
+  String get odooCustomers => 'منها عملاء';
+
+  @override
+  String get odooMatchedBySeveral => 'طابقها أكثر من جهة اتصال في أودو';
+
+  @override
+  String odooLeftOut(int archived, int oldCompany, int children) {
+    return 'مستبعدة: $archived مؤرشفة، $oldCompany من \"DONT USE - SC\"، $children جهات اتصال فرعية';
+  }
+
+  @override
+  String get odooStepName => 'الاسم';
+
+  @override
+  String get odooStepVat => 'الرقم الضريبي';
+
+  @override
+  String get odooStepCr => 'السجل التجاري';
+
+  @override
+  String get odooStepPhone => 'الهاتف';
+
+  @override
+  String get odooFilterDifferences => 'رقم ضريبي / سجل مختلف';
+
+  @override
+  String odooTabMatched(int n) {
+    return 'متطابقة ($n)';
+  }
+
+  @override
+  String odooTabSeveral(int n) {
+    return 'أكثر من احتمال ($n)';
+  }
+
+  @override
+  String odooTabOdooOnly(int n) {
+    return 'في أودو وليست في النظام ($n)';
+  }
+
+  @override
+  String odooTabCrmOnly(int n) {
+    return 'في النظام وليست في أودو ($n)';
+  }
+
+  @override
+  String odooMatchedBy(String steps) {
+    return 'طوبقت بـ $steps';
+  }
+
+  @override
+  String odooDiffers(String what) {
+    return '$what مختلف';
+  }
+
+  @override
+  String odooSharedWith(int n) {
+    return '+$n جهات اتصال أخرى في أودو على هذا العميل';
+  }
+
+  @override
+  String odooPossible(int n) {
+    return '$n عملاء محتملون';
+  }
+
+  @override
+  String get odooNotCustomer => 'ليس عميلاً في أودو';
+
+  @override
+  String odooShowingFirst(int shown, int total) {
+    return 'يظهر $shown من $total. ابحث لتضييق القائمة.';
+  }
+
+  @override
+  String get odooSearch => 'ابحث بالاسم أو الرقم الضريبي أو السجل أو الهاتف';
+
+  @override
+  String get odooSourceManual => 'أضيف في التطبيق';
+
+  @override
+  String get odooSourceImport => 'مستورد';
+
+  @override
+  String get odooHidden => 'مخفي';
+
+  @override
+  String odooBalanceAfter(String amount) {
+    return 'الرصيد $amount';
+  }
+
+  @override
+  String get odooByDecor => 'حسب الديكور';
+
+  @override
+  String get odooByMonth => 'حسب الشهر';
+
+  @override
+  String get odooByProduct => 'حسب المنتج';
+
+  @override
+  String get odooClientTile => 'أودو: عروض الأسعار والطلبات وكشف الحساب';
+
+  @override
+  String get odooClientTileSubtitle => 'ظاهر لك وحدك حالياً';
+
+  @override
+  String odooClosingBalance(String amount) {
+    return 'الرصيد الختامي $amount';
+  }
+
+  @override
+  String get odooColBalance => 'الرصيد';
+
+  @override
+  String get odooColCredit => 'دائن';
+
+  @override
+  String get odooColDate => 'التاريخ';
+
+  @override
+  String get odooColDebit => 'مدين';
+
+  @override
+  String get odooColDue => 'الاستحقاق';
+
+  @override
+  String get odooColEntry => 'القيد';
+
+  @override
+  String get odooColLabel => 'البيان';
+
+  @override
+  String get odooColOpen => 'المتبقي';
+
+  @override
+  String get odooCompany => 'الشركة';
+
+  @override
+  String odooContactsLinked(String names) {
+    return 'جهة الاتصال في أودو: $names';
+  }
+
+  @override
+  String get odooCopied => 'تم النسخ';
+
+  @override
+  String get odooCopy => 'نسخ';
+
+  @override
+  String get odooCreditLimit => 'حد الائتمان';
+
+  @override
+  String odooCreditTotal(String amount) {
+    return 'دائن $amount';
+  }
+
+  @override
+  String get odooCustomDates => 'اختر التواريخ';
+
+  @override
+  String odooCustomerRef(String ref) {
+    return 'مرجع العميل: $ref';
+  }
+
+  @override
+  String odooDebitTotal(String amount) {
+    return 'مدين $amount';
+  }
+
+  @override
+  String get odooDecor => 'الديكور';
+
+  @override
+  String get odooDelivered => 'تم التسليم';
+
+  @override
+  String odooDeliveredQty(String qty) {
+    return 'تم تسليم $qty';
+  }
+
+  @override
+  String odooDiscount(String pct) {
+    return 'خصم $pct%';
+  }
+
+  @override
+  String get odooDue => 'المستحق';
+
+  @override
+  String odooDueOn(String date) {
+    return 'يستحق $date';
+  }
+
+  @override
+  String get odooEmptyQuotation => 'فارغ';
+
+  @override
+  String get odooInvoiced => 'مفوتر';
+
+  @override
+  String get odooLast12Months => 'آخر 12 شهراً';
+
+  @override
+  String get odooLastOrder => 'آخر طلب';
+
+  @override
+  String odooLastSold(String date) {
+    return 'آخرها $date';
+  }
+
+  @override
+  String get odooLines => 'البنود';
+
+  @override
+  String get odooLinksNotSaved =>
+      'لم تُحفظ بعد. الحفظ يربط كل عميل متطابق بجهة اتصاله في أودو؛ لا يتغير شيء في أودو أو في بيانات العملاء.';
+
+  @override
+  String odooLinksSaved(int n) {
+    return 'حُفظت معرفات أودو لـ $n عميل';
+  }
+
+  @override
+  String odooLinksSavedAt(int n, String when) {
+    return '$n عميل مرتبط $when';
+  }
+
+  @override
+  String get odooLinksTitle => 'معرفات أودو للعملاء المتطابقين';
+
+  @override
+  String get odooNoDecor => 'بدون ديكور (إكسسوارات)';
+
+  @override
+  String get odooNoEntries => 'لا توجد قيود';
+
+  @override
+  String get odooNoOrders => 'لا توجد أوامر بيع';
+
+  @override
+  String get odooNoQuotations => 'لا توجد عروض أسعار';
+
+  @override
+  String get odooNoSales => 'لا توجد مبيعات';
+
+  @override
+  String get odooNotDelivered => 'لم يُسلَّم';
+
+  @override
+  String get odooNotLinked =>
+      'هذا العميل غير مرتبط بأودو بعد. راجع المطابقة في صفحة أودو واحفظ المعرفات.';
+
+  @override
+  String odooOpenAmount(String amount) {
+    return 'المتبقي $amount';
+  }
+
+  @override
+  String get odooOpenItemsOnly => 'البنود المفتوحة فقط';
+
+  @override
+  String odooOpenTotal(String amount) {
+    return 'المتبقي $amount';
+  }
+
+  @override
+  String odooOpeningBalance(String amount) {
+    return 'الرصيد الافتتاحي $amount';
+  }
+
+  @override
+  String odooOrdersCount(int n) {
+    return '$n طلبات';
+  }
+
+  @override
+  String get odooOverdue => 'متأخر السداد';
+
+  @override
+  String get odooPartlyDelivered => 'سُلّم جزئياً';
+
+  @override
+  String get odooPaymentTerms => 'شروط الدفع';
+
+  @override
+  String odooProductsCount(int n) {
+    return '$n منتجات';
+  }
+
+  @override
+  String get odooReadAgain => 'اقرأ من أودو مجدداً';
+
+  @override
+  String odooReadAt(String when) {
+    return 'قُرئ من أودو $when';
+  }
+
+  @override
+  String get odooReadingClient => 'جارٍ قراءة هذا العميل من أودو…';
+
+  @override
+  String odooSalesTotal(String amount) {
+    return 'المبيعات $amount (بدون الضريبة)';
+  }
+
+  @override
+  String get odooSalesUntaxed => 'المبيعات (بدون الضريبة)';
+
+  @override
+  String get odooSaveLinks => 'حفظ معرفات أودو';
+
+  @override
+  String odooSaveLinksConfirm(int n) {
+    return 'ربط $n عميل بجهات اتصالهم في أودو؟ لا يتغير شيء في أودو أو في بيانات العملاء، ويمكن إعادة الحفظ بعد فحص جديد.';
+  }
+
+  @override
+  String get odooSearchOrders => 'ابحث برقم الطلب أو المنتج';
+
+  @override
+  String get odooSearchProducts => 'ابحث بالمنتج أو الرمز أو اللون';
+
+  @override
+  String odooShowCancelled(int n) {
+    return 'ملغاة ($n)';
+  }
+
+  @override
+  String odooShowEmptyQuotations(int n) {
+    return 'إظهار عروض الأسعار الفارغة ($n)';
+  }
+
+  @override
+  String get odooStateCancelled => 'ملغى';
+
+  @override
+  String get odooStateOrder => 'أمر بيع';
+
+  @override
+  String get odooStateQuotation => 'عرض سعر';
+
+  @override
+  String get odooStateSent => 'عرض سعر مُرسل';
+
+  @override
+  String odooTabOrders(int n) {
+    return 'أوامر البيع ($n)';
+  }
+
+  @override
+  String odooTabQuotations(int n) {
+    return 'عروض الأسعار ($n)';
+  }
+
+  @override
+  String get odooTabSalesHistory => 'سجل المبيعات';
+
+  @override
+  String get odooTabStatement => 'كشف الحساب';
+
+  @override
+  String get odooThisYear => 'هذا العام';
+
+  @override
+  String get odooToInvoice => 'بانتظار الفوترة';
+
+  @override
+  String odooToInvoiceCount(int n) {
+    return 'بانتظار الفوترة ($n)';
+  }
+
+  @override
+  String get odooTotal => 'الإجمالي';
+
+  @override
+  String get odooUntaxed => 'بدون الضريبة';
+
+  @override
+  String get odooUpselling => 'فرصة بيع إضافي';
+
+  @override
+  String odooValidUntil(String date) {
+    return 'صالح حتى $date';
+  }
+
+  @override
+  String get odooVat => 'الضريبة';
+
+  @override
+  String get odooWebhookHelp =>
+      'في أودو، قاعدة أتمتة على أوامر البيع والفواتير والمدفوعات (عند الإنشاء والتعديل) بإجراء \"Send Webhook Notification\" إلى هذا العنوان تُبلغ النظام بالعميل الذي تغيّر. احفظ العنوان سراً.';
+
+  @override
+  String get odooWebhookNone => 'لم يصل شيء بعد';
+
+  @override
+  String odooWebhookReceived(String model, int n, String when) {
+    return 'وصل $n، آخرها $when ($model)';
+  }
+
+  @override
+  String get odooWebhookShow => 'إظهار العنوان';
+
+  @override
+  String get odooWebhookTitle => 'التحديثات من أودو (Webhook)';
+
+  @override
+  String get odooColItem => 'وصف الصنف';
+
+  @override
+  String get odooColQty => 'الكمية';
+
+  @override
+  String get odooColPrice => 'السعر';
+
+  @override
+  String get odooColDiscount => 'الخصم';
+
+  @override
+  String get odooColTotalValue => 'القيمة الإجمالية';
+
+  @override
+  String get odooSharePdf => 'مشاركة PDF';
+
+  @override
+  String get odooNoPdfYet =>
+      'لا يوجد رابط PDF لهذا المستند في أودو بعد: يظهر بعد مشاركته أو إرساله من أودو.';
+
+  @override
+  String get odooStatementPdf => 'كشف الحساب PDF';
+
+  @override
+  String get odooStatementTitle => 'كشف حساب';
+
+  @override
+  String get odooStatementAllEntries => 'كل القيود';
+
+  @override
+  String odooStatementPeriod(String from, String to) {
+    return 'من $from إلى $to';
+  }
+
+  @override
+  String odooPrintedOn(String date) {
+    return 'طُبع في $date';
+  }
+
+  @override
+  String get odooOpeningBalanceLabel => 'الرصيد الافتتاحي';
+
+  @override
+  String get odooClosingBalanceLabel => 'الرصيد الختامي';
 }

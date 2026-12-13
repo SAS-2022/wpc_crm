@@ -37,6 +37,8 @@ enum AppPage {
   hrArea(['/hr'], {_hr, _gm, _sm}),
   users(['/users'], {_sm, _gm, _lm, _fm, _hr}),
   importClients(['/import'], {_sm, _gm}),
+  /// Announcements to every employee (2026-12-01).
+  announcements(['/announcements'], {_hr, _gm, _sm}),
 
   /// Never turned off for SM / GM ([locked]): nobody can lock themselves out.
   settings(['/settings', '/work-hours', '/work-sites', '/companies', '/visit-rules', '/given-items', '/client-tags',

@@ -7100,6 +7100,18 @@ abstract class AppLocalizations {
   /// **'Waiting for the manager\'s approval'**
   String get absenceWaitingManager;
 
+  /// No description provided for @absenceWaitingChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get absenceWaitingChip;
+
+  /// No description provided for @absenceWaitingForManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {who} (direct manager)'**
+  String absenceWaitingForManager(String who);
+
   /// No description provided for @absenceRejectedByManager.
   ///
   /// In en, this message translates to:
@@ -13769,6 +13781,1653 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} gave you {hours} of overtime on {date} – staying late that day isn\'t recorded as overtime'**
   String notifOvertimeAssigned(String name, String date, String hours);
+
+  /// No description provided for @announcements.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements'**
+  String get announcements;
+
+  /// No description provided for @announcement.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement'**
+  String get announcement;
+
+  /// No description provided for @announcementNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New announcement'**
+  String get announcementNew;
+
+  /// No description provided for @announcementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get announcementTitle;
+
+  /// No description provided for @announcementMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get announcementMessage;
+
+  /// No description provided for @announcementMustRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Must be read'**
+  String get announcementMustRead;
+
+  /// No description provided for @announcementMustReadHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers the app until the person scrolls to the end and presses \"I have read this\"'**
+  String get announcementMustReadHelp;
+
+  /// No description provided for @announcementOptionalHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown once as a pop-up; the person can close it'**
+  String get announcementOptionalHelp;
+
+  /// No description provided for @announcementPhonesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Phones get a push notification now; the pop-up appears on phones once they have the next app update. On the website it appears right away.'**
+  String get announcementPhonesNote;
+
+  /// No description provided for @announcementSendTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To everyone ({count} people)'**
+  String announcementSendTo(int count);
+
+  /// No description provided for @announcementConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this announcement to {count} people? It can\'t be changed after it\'s sent.'**
+  String announcementConfirm(int count);
+
+  /// No description provided for @announcementSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {count} people'**
+  String announcementSent(int count);
+
+  /// No description provided for @announcementReadBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Read by {read} of {total}'**
+  String announcementReadBy(int read, int total);
+
+  /// No description provided for @announcementRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get announcementRead;
+
+  /// No description provided for @announcementNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Not read yet'**
+  String get announcementNotRead;
+
+  /// No description provided for @announcementNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No announcements sent yet'**
+  String get announcementNone;
+
+  /// No description provided for @announcementFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement from {name}'**
+  String announcementFrom(String name);
+
+  /// No description provided for @announcementIHaveRead.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read this'**
+  String get announcementIHaveRead;
+
+  /// No description provided for @announcementScrollHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll to the end to continue'**
+  String get announcementScrollHint;
+
+  /// No description provided for @announcementsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to read'**
+  String announcementsWaiting(int count);
+
+  /// No description provided for @announcementDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete announcement?'**
+  String get announcementDeleteTitle;
+
+  /// No description provided for @announcementDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'People who haven\'t read it yet won\'t see it any more.'**
+  String get announcementDeleteBody;
+
+  /// No description provided for @announcementSendToLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to'**
+  String get announcementSendToLabel;
+
+  /// No description provided for @announcementPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get announcementPeople;
+
+  /// No description provided for @announcementRecipientCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} people will get it'**
+  String announcementRecipientCount(int count);
+
+  /// No description provided for @announcementToEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone ({count} people)'**
+  String announcementToEveryone(int count);
+
+  /// No description provided for @announcementToDepartments.
+  ///
+  /// In en, this message translates to:
+  /// **'{departments} ({count} people)'**
+  String announcementToDepartments(String departments, int count);
+
+  /// No description provided for @announcementToPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}'**
+  String announcementToPeople(String names);
+
+  /// No description provided for @announcementEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get announcementEnglish;
+
+  /// No description provided for @announcementArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get announcementArabic;
+
+  /// No description provided for @announcementLanguageHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Write it in English, Arabic or both. Each person gets the language their phone / app is set to; if you write only one language, everyone gets that one.'**
+  String get announcementLanguageHelp;
+
+  /// No description provided for @announcementNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the title and message in at least one language'**
+  String get announcementNoText;
+
+  /// No description provided for @announcementPushed.
+  ///
+  /// In en, this message translates to:
+  /// **'Push delivered to {sent} phones of {people} people'**
+  String announcementPushed(int sent, int people);
+
+  /// No description provided for @announcementNoPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} not reached by push – they see it when they open the app'**
+  String announcementNoPhone(int count);
+
+  /// No description provided for @announcementNoPhoneTag.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone reached'**
+  String get announcementNoPhoneTag;
+
+  /// No description provided for @announcementPushPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending the push…'**
+  String get announcementPushPending;
+
+  /// No description provided for @announcementRemind.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind the {count} who haven\'t read'**
+  String announcementRemind(int count);
+
+  /// No description provided for @announcementRemindConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the announcement again to the {count} people who haven\'t read it?'**
+  String announcementRemindConfirm(int count);
+
+  /// No description provided for @announcementReminderSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder sent'**
+  String get announcementReminderSent;
+
+  /// No description provided for @announcementReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders sent: {count} · last {date}'**
+  String announcementReminders(int count, String date);
+
+  /// No description provided for @changeLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Change leave'**
+  String get changeLeave;
+
+  /// No description provided for @changeLeaveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct this approved leave. The balance is worked out again from the new type, dates and days. The employee is told.'**
+  String get changeLeaveHelp;
+
+  /// No description provided for @changeLeaveReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for the change (required)'**
+  String get changeLeaveReason;
+
+  /// No description provided for @cancelApprovedLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this leave'**
+  String get cancelApprovedLeave;
+
+  /// No description provided for @cancelApprovedLeaveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The leave stops counting: its days go back to the balance and it no longer shows as leave on attendance. It stays on record as cancelled, and the employee is told.'**
+  String get cancelApprovedLeaveHelp;
+
+  /// No description provided for @leaveChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes after approval'**
+  String get leaveChangesTitle;
+
+  /// No description provided for @leaveChangedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed by {name}'**
+  String leaveChangedBy(String name);
+
+  /// No description provided for @leaveCancelledBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled by {name}'**
+  String leaveCancelledBy(String name);
+
+  /// No description provided for @leaveWasBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Was: {before}'**
+  String leaveWasBefore(String before);
+
+  /// No description provided for @absenceLeaveChangeThere.
+  ///
+  /// In en, this message translates to:
+  /// **'This leave was made from a reported absence – change it on the absence page.'**
+  String get absenceLeaveChangeThere;
+
+  /// No description provided for @notifLeaveChangedByHr.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} changed your approved leave'**
+  String notifLeaveChangedByHr(String name);
+
+  /// No description provided for @notifLeaveCancelledByHr.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cancelled your approved leave'**
+  String notifLeaveCancelledByHr(String name);
+
+  /// No description provided for @changeAbsenceDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the decision'**
+  String get changeAbsenceDecision;
+
+  /// No description provided for @absenceChangeWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces the earlier decision (and the leave made from it). The employee is told.'**
+  String get absenceChangeWarning;
+
+  /// No description provided for @absenceEarlierDecisions.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier decisions'**
+  String get absenceEarlierDecisions;
+
+  /// No description provided for @absenceChangedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed by {name} {time}'**
+  String absenceChangedBy(String name, String time);
+
+  /// No description provided for @absenceWeather.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather / roads'**
+  String get absenceWeather;
+
+  /// No description provided for @asExcusedLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'excused (not deducted)'**
+  String get asExcusedLeave;
+
+  /// No description provided for @loansTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Advances & loans'**
+  String get loansTab;
+
+  /// No description provided for @loanKindAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary advance'**
+  String get loanKindAdvance;
+
+  /// No description provided for @loanKindLoan.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan'**
+  String get loanKindLoan;
+
+  /// No description provided for @loanKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other payment'**
+  String get loanKindOther;
+
+  /// No description provided for @loanStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for GM approval'**
+  String get loanStatusPending;
+
+  /// No description provided for @loanStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected by the GM'**
+  String get loanStatusRejected;
+
+  /// No description provided for @loanStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get loanStatusCancelled;
+
+  /// No description provided for @loanPaidOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid off'**
+  String get loanPaidOff;
+
+  /// No description provided for @loanFilterActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Being repaid'**
+  String get loanFilterActive;
+
+  /// No description provided for @loanFilterClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected / cancelled'**
+  String get loanFilterClosed;
+
+  /// No description provided for @loanRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining {amount} SAR'**
+  String loanRemaining(String amount);
+
+  /// No description provided for @loanRepaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Repaid {amount} SAR'**
+  String loanRepaid(String amount);
+
+  /// No description provided for @loanPaymentsRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} payments · {from} – {to}'**
+  String loanPaymentsRange(int count, String from, String to);
+
+  /// No description provided for @loanDueInMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Deducted in {month}: {amount} SAR'**
+  String loanDueInMonth(String month, String amount);
+
+  /// No description provided for @loanOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to repay: {amount} SAR'**
+  String loanOutstanding(String amount);
+
+  /// No description provided for @noLoans.
+  ///
+  /// In en, this message translates to:
+  /// **'No advances or loans'**
+  String get noLoans;
+
+  /// No description provided for @loansWaitingForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Advances & loans to approve ({count})'**
+  String loansWaitingForYou(int count);
+
+  /// No description provided for @loanApproveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve this advance / loan?'**
+  String get loanApproveTitle;
+
+  /// No description provided for @loanRejectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject this advance / loan?'**
+  String get loanRejectTitle;
+
+  /// No description provided for @loanCancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this advance / loan?'**
+  String get loanCancelTitle;
+
+  /// No description provided for @loanCancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing more will be deducted; it stays on record.'**
+  String get loanCancelBody;
+
+  /// No description provided for @loanCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel advance / loan'**
+  String get loanCancel;
+
+  /// No description provided for @loanDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this advance / loan?'**
+  String get loanDeleteTitle;
+
+  /// No description provided for @loanNothingDeducted.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is deducted until a GM approves it.'**
+  String get loanNothingDeducted;
+
+  /// No description provided for @loanNotOwnApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Another GM approves your own advance / loan.'**
+  String get loanNotOwnApproval;
+
+  /// No description provided for @loanReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get loanReason;
+
+  /// No description provided for @loanReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Rent, car repair (optional)'**
+  String get loanReasonHint;
+
+  /// No description provided for @loanDateGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Date given'**
+  String get loanDateGiven;
+
+  /// No description provided for @loanProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Repayment'**
+  String get loanProgress;
+
+  /// No description provided for @loanSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Repayment schedule'**
+  String get loanSchedule;
+
+  /// No description provided for @loanDeducted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deducted'**
+  String get loanDeducted;
+
+  /// No description provided for @loanThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month\'s payroll'**
+  String get loanThisMonth;
+
+  /// No description provided for @loanUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get loanUpcoming;
+
+  /// No description provided for @loanScheduleTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments total {total} of {amount} SAR'**
+  String loanScheduleTotal(String total, String amount);
+
+  /// No description provided for @loanScheduleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{diff} SAR off'**
+  String loanScheduleOff(String diff);
+
+  /// No description provided for @loanHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get loanHistory;
+
+  /// No description provided for @loanLogCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by {name}'**
+  String loanLogCreated(String name);
+
+  /// No description provided for @loanLogChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed by {name}'**
+  String loanLogChanged(String name);
+
+  /// No description provided for @loanLogApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved by {name}'**
+  String loanLogApproved(String name);
+
+  /// No description provided for @loanLogRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected by {name}'**
+  String loanLogRejected(String name);
+
+  /// No description provided for @loanLogCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled by {name}'**
+  String loanLogCancelled(String name);
+
+  /// No description provided for @newLoan.
+  ///
+  /// In en, this message translates to:
+  /// **'New advance / loan'**
+  String get newLoan;
+
+  /// No description provided for @editLoan.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit advance / loan'**
+  String get editLoan;
+
+  /// No description provided for @loanMonthlySalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly salary {amount} SAR'**
+  String loanMonthlySalary(String amount);
+
+  /// No description provided for @loanOtherOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Other advances / loans still open: {amount} SAR'**
+  String loanOtherOpen(String amount);
+
+  /// No description provided for @loanAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount given (SAR)'**
+  String get loanAmountLabel;
+
+  /// No description provided for @loanStartMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'First deduction'**
+  String get loanStartMonth;
+
+  /// No description provided for @loanPaymentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of payments'**
+  String get loanPaymentsCount;
+
+  /// No description provided for @loanSplitEqually.
+  ///
+  /// In en, this message translates to:
+  /// **'Split equally'**
+  String get loanSplitEqually;
+
+  /// No description provided for @loanAddPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a payment'**
+  String get loanAddPayment;
+
+  /// No description provided for @loanProblemNoAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the amount'**
+  String get loanProblemNoAmount;
+
+  /// No description provided for @loanProblemNoInstallments.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one payment'**
+  String get loanProblemNoInstallments;
+
+  /// No description provided for @loanProblemZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Every payment needs an amount'**
+  String get loanProblemZero;
+
+  /// No description provided for @loanProblemSameMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Two payments in the same month'**
+  String get loanProblemSameMonth;
+
+  /// No description provided for @loanProblemTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'The payments must add up to the amount'**
+  String get loanProblemTotal;
+
+  /// No description provided for @loanNeedsApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'A GM must approve it before anything is deducted from the salary.'**
+  String get loanNeedsApproval;
+
+  /// No description provided for @loanChangeNeedsApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving a change sends it back to a GM for approval; deductions stop until then.'**
+  String get loanChangeNeedsApproval;
+
+  /// No description provided for @notifLoanRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asks you to approve {employee}\'s {kind} of {amount} SAR'**
+  String notifLoanRequested(
+    String name,
+    String employee,
+    String kind,
+    String amount,
+  );
+
+  /// No description provided for @notifLoanApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} approved {employee}\'s {kind} of {amount} SAR'**
+  String notifLoanApproved(
+    String name,
+    String employee,
+    String kind,
+    String amount,
+  );
+
+  /// No description provided for @notifLoanRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} rejected {employee}\'s {kind} of {amount} SAR'**
+  String notifLoanRejected(
+    String name,
+    String employee,
+    String kind,
+    String amount,
+  );
+
+  /// No description provided for @archivedUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get archivedUsers;
+
+  /// No description provided for @archivedUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get archivedUser;
+
+  /// No description provided for @archiveUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive user'**
+  String get archiveUser;
+
+  /// No description provided for @restoreUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from archive'**
+  String get restoreUser;
+
+  /// No description provided for @archiveUserTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive {name}?'**
+  String archiveUserTitle(String name);
+
+  /// No description provided for @archiveUserBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For someone who left the company. The account is deactivated (they can\'t sign in) and they no longer show anywhere in the app, the Users list included — only under its \"Archived\" chip. Their visits, attendance, leave and other records stay in the history. You can restore them later.'**
+  String get archiveUserBody;
+
+  /// No description provided for @restoreUserTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore {name}?'**
+  String restoreUserTitle(String name);
+
+  /// No description provided for @restoreUserBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They come back to the Users list, still inactive. Switch Active on and save if they should use the app again.'**
+  String get restoreUserBody;
+
+  /// No description provided for @userArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'User archived'**
+  String get userArchived;
+
+  /// No description provided for @userRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'User restored – still inactive'**
+  String get userRestored;
+
+  /// No description provided for @archivedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived on {date}'**
+  String archivedOn(String date);
+
+  /// No description provided for @archivedByName.
+  ///
+  /// In en, this message translates to:
+  /// **'by {name}'**
+  String archivedByName(String name);
+
+  /// No description provided for @archivedUserNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore to change Active'**
+  String get archivedUserNote;
+
+  /// No description provided for @userLogArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} archived {target}'**
+  String userLogArchived(String actor, String target);
+
+  /// No description provided for @userLogRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} restored {target} from the archive'**
+  String userLogRestored(String actor, String target);
+
+  /// No description provided for @odooPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo'**
+  String get odooPage;
+
+  /// No description provided for @odooReadOnlyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only: nothing is changed in Odoo or in the CRM'**
+  String get odooReadOnlyNote;
+
+  /// No description provided for @odooMatchRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched in this order: Name → Tax ID → CR → Phone. When a step finds several clients, the next step chooses among them.'**
+  String get odooMatchRules;
+
+  /// No description provided for @odooCheckNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Check matches'**
+  String get odooCheckNow;
+
+  /// No description provided for @odooChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading Odoo and the CRM clients…'**
+  String get odooChecking;
+
+  /// No description provided for @odooNoReport.
+  ///
+  /// In en, this message translates to:
+  /// **'No check yet. Read the Odoo contacts and match them with the CRM clients.'**
+  String get odooNoReport;
+
+  /// No description provided for @odooLastChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Last checked {when}'**
+  String odooLastChecked(String when);
+
+  /// No description provided for @odooFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read Odoo: {error}'**
+  String odooFailed(String error);
+
+  /// No description provided for @odooContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo contacts'**
+  String get odooContacts;
+
+  /// No description provided for @odooCrmClients.
+  ///
+  /// In en, this message translates to:
+  /// **'CRM clients'**
+  String get odooCrmClients;
+
+  /// No description provided for @odooCompared.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared (of {total} in Odoo)'**
+  String odooCompared(int total);
+
+  /// No description provided for @odooAllClients.
+  ///
+  /// In en, this message translates to:
+  /// **'All clients'**
+  String get odooAllClients;
+
+  /// No description provided for @odooMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched'**
+  String get odooMatched;
+
+  /// No description provided for @odooSeveral.
+  ///
+  /// In en, this message translates to:
+  /// **'Several possible'**
+  String get odooSeveral;
+
+  /// No description provided for @odooNotMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Not matched'**
+  String get odooNotMatched;
+
+  /// No description provided for @odooCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'of them customers'**
+  String get odooCustomers;
+
+  /// No description provided for @odooMatchedBySeveral.
+  ///
+  /// In en, this message translates to:
+  /// **'matched by more than one Odoo contact'**
+  String get odooMatchedBySeveral;
+
+  /// No description provided for @odooLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out: {archived} archived, {oldCompany} of \"DONT USE - SC\", {children} child contacts'**
+  String odooLeftOut(int archived, int oldCompany, int children);
+
+  /// No description provided for @odooStepName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get odooStepName;
+
+  /// No description provided for @odooStepVat.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax ID'**
+  String get odooStepVat;
+
+  /// No description provided for @odooStepCr.
+  ///
+  /// In en, this message translates to:
+  /// **'CR'**
+  String get odooStepCr;
+
+  /// No description provided for @odooStepPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get odooStepPhone;
+
+  /// No description provided for @odooFilterDifferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Different Tax ID / CR'**
+  String get odooFilterDifferences;
+
+  /// No description provided for @odooTabMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched ({n})'**
+  String odooTabMatched(int n);
+
+  /// No description provided for @odooTabSeveral.
+  ///
+  /// In en, this message translates to:
+  /// **'Several possible ({n})'**
+  String odooTabSeveral(int n);
+
+  /// No description provided for @odooTabOdooOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'In Odoo, not in the CRM ({n})'**
+  String odooTabOdooOnly(int n);
+
+  /// No description provided for @odooTabCrmOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'In the CRM, not in Odoo ({n})'**
+  String odooTabCrmOnly(int n);
+
+  /// No description provided for @odooMatchedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched by {steps}'**
+  String odooMatchedBy(String steps);
+
+  /// No description provided for @odooDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} differs'**
+  String odooDiffers(String what);
+
+  /// No description provided for @odooSharedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'+{n} other Odoo contacts on this client'**
+  String odooSharedWith(int n);
+
+  /// No description provided for @odooPossible.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} possible clients'**
+  String odooPossible(int n);
+
+  /// No description provided for @odooNotCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a customer in Odoo'**
+  String get odooNotCustomer;
+
+  /// No description provided for @odooShowingFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}. Search to narrow.'**
+  String odooShowingFirst(int shown, int total);
+
+  /// No description provided for @odooSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search name, Tax ID, CR, phone'**
+  String get odooSearch;
+
+  /// No description provided for @odooSourceManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Added in the app'**
+  String get odooSourceManual;
+
+  /// No description provided for @odooSourceImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported'**
+  String get odooSourceImport;
+
+  /// No description provided for @odooHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get odooHidden;
+
+  /// No description provided for @odooBalanceAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance {amount}'**
+  String odooBalanceAfter(String amount);
+
+  /// No description provided for @odooByDecor.
+  ///
+  /// In en, this message translates to:
+  /// **'By decor'**
+  String get odooByDecor;
+
+  /// No description provided for @odooByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'By month'**
+  String get odooByMonth;
+
+  /// No description provided for @odooByProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'By product'**
+  String get odooByProduct;
+
+  /// No description provided for @odooClientTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo: quotations, orders, statement'**
+  String get odooClientTile;
+
+  /// No description provided for @odooClientTileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible only to you for now'**
+  String get odooClientTileSubtitle;
+
+  /// No description provided for @odooClosingBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing balance {amount}'**
+  String odooClosingBalance(String amount);
+
+  /// No description provided for @odooColBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get odooColBalance;
+
+  /// No description provided for @odooColCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit'**
+  String get odooColCredit;
+
+  /// No description provided for @odooColDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get odooColDate;
+
+  /// No description provided for @odooColDebit.
+  ///
+  /// In en, this message translates to:
+  /// **'Debit'**
+  String get odooColDebit;
+
+  /// No description provided for @odooColDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get odooColDue;
+
+  /// No description provided for @odooColEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get odooColEntry;
+
+  /// No description provided for @odooColLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get odooColLabel;
+
+  /// No description provided for @odooColOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get odooColOpen;
+
+  /// No description provided for @odooCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get odooCompany;
+
+  /// No description provided for @odooContactsLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo contact: {names}'**
+  String odooContactsLinked(String names);
+
+  /// No description provided for @odooCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get odooCopied;
+
+  /// No description provided for @odooCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get odooCopy;
+
+  /// No description provided for @odooCreditLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit limit'**
+  String get odooCreditLimit;
+
+  /// No description provided for @odooCreditTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit {amount}'**
+  String odooCreditTotal(String amount);
+
+  /// No description provided for @odooCustomDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose dates'**
+  String get odooCustomDates;
+
+  /// No description provided for @odooCustomerRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer reference: {ref}'**
+  String odooCustomerRef(String ref);
+
+  /// No description provided for @odooDebitTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Debit {amount}'**
+  String odooDebitTotal(String amount);
+
+  /// No description provided for @odooDecor.
+  ///
+  /// In en, this message translates to:
+  /// **'Decor'**
+  String get odooDecor;
+
+  /// No description provided for @odooDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get odooDelivered;
+
+  /// No description provided for @odooDeliveredQty.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} delivered'**
+  String odooDeliveredQty(String qty);
+
+  /// No description provided for @odooDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% discount'**
+  String odooDiscount(String pct);
+
+  /// No description provided for @odooDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get odooDue;
+
+  /// No description provided for @odooDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'due {date}'**
+  String odooDueOn(String date);
+
+  /// No description provided for @odooEmptyQuotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get odooEmptyQuotation;
+
+  /// No description provided for @odooInvoiced.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoiced'**
+  String get odooInvoiced;
+
+  /// No description provided for @odooLast12Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 12 months'**
+  String get odooLast12Months;
+
+  /// No description provided for @odooLastOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Last order'**
+  String get odooLastOrder;
+
+  /// No description provided for @odooLastSold.
+  ///
+  /// In en, this message translates to:
+  /// **'last {date}'**
+  String odooLastSold(String date);
+
+  /// No description provided for @odooLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines'**
+  String get odooLines;
+
+  /// No description provided for @odooLinksNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved yet. Saving links each matched CRM client to its Odoo contact(s); nothing changes in Odoo or on the clients.'**
+  String get odooLinksNotSaved;
+
+  /// No description provided for @odooLinksSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo ids saved for {n} clients'**
+  String odooLinksSaved(int n);
+
+  /// No description provided for @odooLinksSavedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} clients linked {when}'**
+  String odooLinksSavedAt(int n, String when);
+
+  /// No description provided for @odooLinksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo ids of the matched clients'**
+  String get odooLinksTitle;
+
+  /// No description provided for @odooNoDecor.
+  ///
+  /// In en, this message translates to:
+  /// **'No decor (accessories)'**
+  String get odooNoDecor;
+
+  /// No description provided for @odooNoEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries'**
+  String get odooNoEntries;
+
+  /// No description provided for @odooNoOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales orders'**
+  String get odooNoOrders;
+
+  /// No description provided for @odooNoQuotations.
+  ///
+  /// In en, this message translates to:
+  /// **'No quotations'**
+  String get odooNoQuotations;
+
+  /// No description provided for @odooNoSales.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales'**
+  String get odooNoSales;
+
+  /// No description provided for @odooNotDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not delivered'**
+  String get odooNotDelivered;
+
+  /// No description provided for @odooNotLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'This client isn\'t linked to Odoo yet. Check the matches on the Odoo page and save the Odoo ids.'**
+  String get odooNotLinked;
+
+  /// No description provided for @odooOpenAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'open {amount}'**
+  String odooOpenAmount(String amount);
+
+  /// No description provided for @odooOpenItemsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Open items only'**
+  String get odooOpenItemsOnly;
+
+  /// No description provided for @odooOpenTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {amount}'**
+  String odooOpenTotal(String amount);
+
+  /// No description provided for @odooOpeningBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance {amount}'**
+  String odooOpeningBalance(String amount);
+
+  /// No description provided for @odooOrdersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} orders'**
+  String odooOrdersCount(int n);
+
+  /// No description provided for @odooOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get odooOverdue;
+
+  /// No description provided for @odooPartlyDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly delivered'**
+  String get odooPartlyDelivered;
+
+  /// No description provided for @odooPaymentTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment terms'**
+  String get odooPaymentTerms;
+
+  /// No description provided for @odooProductsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} products'**
+  String odooProductsCount(int n);
+
+  /// No description provided for @odooReadAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Read again from Odoo'**
+  String get odooReadAgain;
+
+  /// No description provided for @odooReadAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from Odoo {when}'**
+  String odooReadAt(String when);
+
+  /// No description provided for @odooReadingClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading this client from Odoo…'**
+  String get odooReadingClient;
+
+  /// No description provided for @odooSalesTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales {amount} (excl. VAT)'**
+  String odooSalesTotal(String amount);
+
+  /// No description provided for @odooSalesUntaxed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales (excl. VAT)'**
+  String get odooSalesUntaxed;
+
+  /// No description provided for @odooSaveLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Odoo ids'**
+  String get odooSaveLinks;
+
+  /// No description provided for @odooSaveLinksConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Link {n} CRM clients to their Odoo contacts? Nothing changes in Odoo or on the clients; you can run it again after a new check.'**
+  String odooSaveLinksConfirm(int n);
+
+  /// No description provided for @odooSearchOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Search order number, product'**
+  String get odooSearchOrders;
+
+  /// No description provided for @odooSearchProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search product, code, colour'**
+  String get odooSearchProducts;
+
+  /// No description provided for @odooShowCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled ({n})'**
+  String odooShowCancelled(int n);
+
+  /// No description provided for @odooShowEmptyQuotations.
+  ///
+  /// In en, this message translates to:
+  /// **'Show empty quotations ({n})'**
+  String odooShowEmptyQuotations(int n);
+
+  /// No description provided for @odooStateCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get odooStateCancelled;
+
+  /// No description provided for @odooStateOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales order'**
+  String get odooStateOrder;
+
+  /// No description provided for @odooStateQuotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation'**
+  String get odooStateQuotation;
+
+  /// No description provided for @odooStateSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation sent'**
+  String get odooStateSent;
+
+  /// No description provided for @odooTabOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales orders ({n})'**
+  String odooTabOrders(int n);
+
+  /// No description provided for @odooTabQuotations.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotations ({n})'**
+  String odooTabQuotations(int n);
+
+  /// No description provided for @odooTabSalesHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales history'**
+  String get odooTabSalesHistory;
+
+  /// No description provided for @odooTabStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement'**
+  String get odooTabStatement;
+
+  /// No description provided for @odooThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get odooThisYear;
+
+  /// No description provided for @odooToInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'To invoice'**
+  String get odooToInvoice;
+
+  /// No description provided for @odooToInvoiceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'To invoice ({n})'**
+  String odooToInvoiceCount(int n);
+
+  /// No description provided for @odooTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get odooTotal;
+
+  /// No description provided for @odooUntaxed.
+  ///
+  /// In en, this message translates to:
+  /// **'Untaxed'**
+  String get odooUntaxed;
+
+  /// No description provided for @odooUpselling.
+  ///
+  /// In en, this message translates to:
+  /// **'Upselling'**
+  String get odooUpselling;
+
+  /// No description provided for @odooValidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until {date}'**
+  String odooValidUntil(String date);
+
+  /// No description provided for @odooVat.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT'**
+  String get odooVat;
+
+  /// No description provided for @odooWebhookHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'In Odoo, an automation rule on sales orders, invoices and payments (on create and update) with the action \"Send Webhook Notification\" to this address tells the CRM which client changed. Keep the address secret.'**
+  String get odooWebhookHelp;
+
+  /// No description provided for @odooWebhookNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing received yet'**
+  String get odooWebhookNone;
+
+  /// No description provided for @odooWebhookReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} received, last {when} ({model})'**
+  String odooWebhookReceived(String model, int n, String when);
+
+  /// No description provided for @odooWebhookShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show address'**
+  String get odooWebhookShow;
+
+  /// No description provided for @odooWebhookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates from Odoo (webhook)'**
+  String get odooWebhookTitle;
+
+  /// No description provided for @odooColItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item description'**
+  String get odooColItem;
+
+  /// No description provided for @odooColQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get odooColQty;
+
+  /// No description provided for @odooColPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get odooColPrice;
+
+  /// No description provided for @odooColDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get odooColDiscount;
+
+  /// No description provided for @odooColTotalValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Total value'**
+  String get odooColTotalValue;
+
+  /// No description provided for @odooSharePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Share PDF'**
+  String get odooSharePdf;
+
+  /// No description provided for @odooNoPdfYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo has no PDF link for this one yet: it appears once it\'s shared or sent from Odoo.'**
+  String get odooNoPdfYet;
+
+  /// No description provided for @odooStatementPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement PDF'**
+  String get odooStatementPdf;
+
+  /// No description provided for @odooStatementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement of account'**
+  String get odooStatementTitle;
+
+  /// No description provided for @odooStatementAllEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'All entries'**
+  String get odooStatementAllEntries;
+
+  /// No description provided for @odooStatementPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'From {from} to {to}'**
+  String odooStatementPeriod(String from, String to);
+
+  /// No description provided for @odooPrintedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed on {date}'**
+  String odooPrintedOn(String date);
+
+  /// No description provided for @odooOpeningBalanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening balance'**
+  String get odooOpeningBalanceLabel;
+
+  /// No description provided for @odooClosingBalanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing balance'**
+  String get odooClosingBalanceLabel;
 }
 
 class _AppLocalizationsDelegate

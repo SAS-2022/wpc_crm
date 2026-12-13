@@ -175,3 +175,38 @@ describe('request documents', () => {
     await assertSucceeds(deleteDoc(file('hr')));
   });
 });
+
+describe('HR changes an approved leave (2026-12-06)', () => {
+  const approved = () => env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'leave_requests/r1'), request('exec', { status: 'approved', awaitingKey: null, from: '2026-11-01', to: '2026-11-03' }));
+  });
+  const change = { from: '2026-11-02', to: '2026-11-03', days: 2, hrChanges: [{ action: 'changed', byId: 'hr', note: 'wrong dates' }] };
+  const cancel = { status: 'cancelled', hrChanges: [{ action: 'cancelled', byId: 'hr', note: 'given by mistake' }] };
+
+  test('HR / GM / SM change dates, type and days of an approved leave; others can\'t', async () => {
+    await approved();
+    for (const uid of ['hr', 'gm', 'sm']) await assertSucceeds(updateDoc(r1(uid), change));
+    for (const uid of ['exec', 'kam', 'acc']) await assertFails(updateDoc(r1(uid), change));
+  });
+
+  test('HR / GM / SM cancel an approved leave; not the owner, not other managers', async () => {
+    await approved();
+    await assertFails(updateDoc(r1('exec'), cancel));
+    await assertFails(updateDoc(r1('kam'), cancel));
+    await assertSucceeds(updateDoc(r1('hr'), cancel));
+  });
+
+  test('cancelling can\'t touch other fields, nor re-approve or cancel a pending one', async () => {
+    await approved();
+    await assertFails(updateDoc(r1('hr'), { ...cancel, days: 0 }));
+    await assertFails(updateDoc(r1('hr'), { status: 'pending' }));
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'leave_requests/r1'), request('exec')));
+    await assertFails(updateDoc(r1('hr'), cancel));
+  });
+
+  test('HR can\'t cancel their own approved leave', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'leave_requests/r1'),
+      request('hr', { status: 'approved', awaitingKey: null })));
+    await assertFails(updateDoc(r1('hr'), cancel));
+  });
+});

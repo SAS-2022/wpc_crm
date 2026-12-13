@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'app_user.dart';
+import '../features/announcements/announcement.dart';
+import '../features/announcements/announcements_screen.dart';
 import '../features/devices/phone_status_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/status_screens.dart';
@@ -18,12 +20,15 @@ import '../features/home/bottom_tabs_screen.dart';
 import '../features/home/app_shell.dart';
 import '../features/home/home_screen.dart';
 import '../features/home/more_screen.dart';
+import '../features/odoo/odoo_client_screen.dart';
+import '../features/odoo/odoo_screen.dart';
 import '../features/import/import_hub_screen.dart';
 import '../features/import/import_screen.dart';
 import '../features/import/location_import_screen.dart';
 import '../features/hr/employee_leave_screen.dart';
 import '../features/hr/hr_actions_screen.dart';
 import '../features/hr/hr_screen.dart';
+import '../features/hr/loans_screen.dart';
 import '../features/attendance/absence_screen.dart';
 import '../features/hr/leave_request_form.dart';
 import '../features/hr/leave_request_screen.dart';
@@ -109,6 +114,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           !loc.startsWith('/hr') &&
           !loc.startsWith('/attendance') &&
           !(me.can.canManageHr && loc == '/departments') &&
+          !(canSendAnnouncements(me) && loc == '/announcements') &&
           // Logistics manager: the drivers' live map and route history; logistics
           // and factory managers: the Users page for their people.
           !(me.can.seesDrivers && loc == '/drivers') &&
@@ -134,6 +140,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       if ((loc == '/kam-meetings/new' || loc.endsWith('/edit') && loc.startsWith('/kam-meetings')) && !managesKamMeetings(me)) {
         return '/kam-meetings';
       }
+      if (loc == '/announcements' && !canSendAnnouncements(me)) return '/';
+      // Odoo (2026-12-13): read-only matching report, developer account only.
+      if ((loc == '/odoo' || (loc.startsWith('/clients/') && loc.endsWith('/odoo'))) && !isDeveloper(me)) return '/';
       if (loc.startsWith('/hr') && !me.can.canSeeHr) return '/';
       // Departments: HR edits them too (HR area → Leave types tab).
       if (loc == '/departments' && !me.can.canManageHr) return '/';
@@ -210,6 +219,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                       path: 'call',
                       builder: (_, state) => AddVisitScreen(clientId: state.pathParameters['id']!, call: true),
                     ),
+                    // Odoo quotations / orders / statement / sales history (developer only).
+                    GoRoute(path: 'odoo', builder: (_, state) => OdooClientScreen(clientId: state.pathParameters['id']!)),
                   ],
                 ),
               ],
@@ -281,6 +292,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(path: 'action/new', builder: (_, state) => HrActionForm(uid: state.uri.queryParameters['uid'])),
                 GoRoute(path: 'action/:id', builder: (_, state) => HrActionScreen(id: state.pathParameters['id']!)),
                 GoRoute(path: 'action/:id/edit', builder: (_, state) => HrActionForm(id: state.pathParameters['id']!)),
+                // Salary advances / loans (2026-12-08); 'new' before ':id'.
+                GoRoute(path: 'loan/new', builder: (_, state) => LoanForm(uid: state.uri.queryParameters['uid'])),
+                GoRoute(path: 'loan/:id', builder: (_, state) => LoanScreen(id: state.pathParameters['id']!)),
+                GoRoute(path: 'loan/:id/edit', builder: (_, state) => LoanForm(id: state.pathParameters['id']!)),
               ],
             ),
             GoRoute(
@@ -344,6 +359,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
               ],
             ),
+            // Announcements to every employee (2026-12-01).
+            GoRoute(path: '/announcements', builder: (_, _) => const AnnouncementsScreen()),
             // KAM meetings (2026-11-22); 'new' before ':id'.
             GoRoute(
               path: '/kam-meetings',
@@ -403,6 +420,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               ],
             ),
             GoRoute(path: '/work-sites', builder: (_, _) => const WorkSitesScreen()),
+            GoRoute(path: '/odoo', builder: (_, _) => const OdooScreen()),
             GoRoute(path: '/companies', builder: (_, _) => const CompaniesScreen()),
             GoRoute(
               path: '/attendance',

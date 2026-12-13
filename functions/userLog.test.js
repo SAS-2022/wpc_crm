@@ -48,3 +48,13 @@ test('only ignored fields: nothing logged; values made plain', () => {
     { field: 'workSchedule', from: null, to: '{"days":[1,2],"start":480,"end":1020}' },
   ]);
 });
+
+test('archived / restored (2026-12-11)', () => {
+  const before = { name: 'A', active: true };
+  const e = userLogEntry(before, { ...before, active: false, archived: true, archivedAt: ts(9), archivedBy: 'sm', changedBy: 'sm', changedAt: ts(9) }, 'u');
+  assert.strictEqual(e.action, 'archived');
+  assert.strictEqual(e.actorId, 'sm');
+  assert.deepStrictEqual(e.changes.map((c) => c.field), ['active', 'archived']);
+  const r = userLogEntry({ ...before, archived: true }, { ...before, archived: false, changedBy: 'gm', changedAt: ts(10) }, 'u');
+  assert.strictEqual(r.action, 'restored');
+});

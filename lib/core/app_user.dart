@@ -326,6 +326,9 @@ class AppUser {
     this.supervisorId,
     this.joiningDate,
     this.department,
+    this.archived = false,
+    this.archivedAt,
+    this.archivedBy,
     this.homeLocation,
     this.menuOrder,
     this.bottomTabs,
@@ -532,6 +535,14 @@ class AppUser {
   /// Department id (`settings/departments`, 2026-10-24) as set on the user
   /// form / by HR; null = [defaultDepartmentOf] their role.
   final String? department;
+
+  /// Archived (2026-12-11, user: someone who left the company): inactive and
+  /// hidden even on the Users page (only its "Archived" chip shows them);
+  /// their records stay and names still resolve. Set by the sales manager /
+  /// GM on the user form (`archived`, `archivedAt`, `archivedBy`).
+  final bool archived;
+  final DateTime? archivedAt;
+  final String? archivedBy;
   String? get departmentId => department ?? defaultDepartmentOf(role);
 
   /// The department a role belongs to until one is chosen (ids of
@@ -609,6 +620,9 @@ class AppUser {
         final String s when s.isNotEmpty => s,
         _ => null,
       },
+      archived: d['archived'] == true,
+      archivedAt: (d['archivedAt'] as Timestamp?)?.toDate(),
+      archivedBy: d['archivedBy'] as String?,
     );
   }
 

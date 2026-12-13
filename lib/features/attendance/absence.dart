@@ -29,7 +29,10 @@ import '../notifications/notifications.dart';
 enum AbsenceReason {
   sick,
   tired,
-  cantCome;
+  cantCome,
+
+  /// Rain, flooding, closed roads (2026-12-06).
+  weather;
 
   static AbsenceReason fromKey(Object? key) => values.asNameMap()[key] ?? cantCome;
 }
@@ -45,7 +48,10 @@ enum AbsenceStatus {
 /// What an accepted absence counts as: a leave type id.
 enum AbsenceLeave {
   sick('sick'),
-  annual('annual');
+  annual('annual'),
+
+  /// Not deducted from any balance (weather, roads; 2026-12-06).
+  excused('excused');
 
   const AbsenceLeave(this.typeId);
 
@@ -79,7 +85,12 @@ class Absence {
     this.createdAt,
     this.managerIds = const [],
     this.managerStep,
+    this.decisionLog = const [],
   });
+
+  /// Earlier HR decisions that were changed (2026-12-06), oldest first:
+  /// {status, countAs, comment, decidedBy, decidedAt, changedBy, changedAt}.
+  final List<Map<String, dynamic>> decisionLog;
 
   final String uid;
 
@@ -118,6 +129,10 @@ class Absence {
   /// change a manager's rejection.
   bool get hrMayDecide => (pending && !waitingForManager) || rejectedByManager;
 
+  /// Already decided by HR / the GM / the SM: they may change that decision
+  /// (2026-12-06, user: mistakes to adjust), with a reason.
+  bool get decidedByHr => !pending && decidedBy != null;
+
   factory Absence.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};
     return Absence(
@@ -134,6 +149,7 @@ class Absence {
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
       managerIds: [for (final id in d['managerIds'] as List? ?? const []) if (id is String) id],
       managerStep: AbsenceManagerStep.fromMap(d['managerStep']),
+      decisionLog: [for (final e in d['decisionLog'] as List? ?? const []) if (e is Map<String, dynamic>) e],
     );
   }
 }
@@ -286,6 +302,10 @@ Future<void> decideAbsence({
   required Set<String> holidays,
   required List<AppUser> users,
 }) => saving(() async {
+  // Changing an earlier HR decision (2026-12-06): the old one is logged in
+  // `decisionLog` and its leave request removed (a new one is made below).
+  final changing = absence.decidedByHr;
+  final wasAccepted = absence.status == AbsenceStatus.accepted;
   String? requestId;
   if (countAs != null) {
     final type = types.where((t) => t.id == countAs.typeId).firstOrNull ??
@@ -309,7 +329,22 @@ Future<void> decideAbsence({
     'decidedBy': me.id,
     'decidedAt': FieldValue.serverTimestamp(),
     'leaveRequestId': requestId,
+    if (changing)
+      'decisionLog': FieldValue.arrayUnion([
+        {
+          'status': absence.status.name,
+          'countAs': absence.countAs?.typeId,
+          'comment': absence.comment,
+          'decidedBy': absence.decidedBy,
+          'decidedAt': absence.decidedAt == null ? null : Timestamp.fromDate(absence.decidedAt!),
+          'changedBy': me.id,
+          'changedAt': Timestamp.now(),
+        },
+      ]),
   });
+  if (changing && absence.leaveRequestId != null) {
+    await FirebaseFirestore.instance.collection('leave_requests').doc(absence.leaveRequestId).delete();
+  }
   await sendNotifications(
     toIds: [absence.uid],
     type: countAs == null ? NotificationType.absenceRejected : NotificationType.absenceAccepted,
@@ -320,7 +355,7 @@ Future<void> decideAbsence({
     ref: absence.id,
     issue: countAs?.typeId,
   );
-  if (countAs != null) {
+  if (countAs != null && !wasAccepted) {
     await sendNotifications(
       toIds: [for (final id in directManagersOf(person, users)) if (id != absence.uid) id],
       type: NotificationType.teamOnLeave,

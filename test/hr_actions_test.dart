@@ -43,7 +43,9 @@ void main() {
       const HrAction(uid: 'b', kind: HrActionKind.deduction, date: '2026-11-01', title: 'x', amount: 70),
     ];
     final p = payslipFor(salary, actions, 'a', '2026-11');
-    expect(p, (gross: 6000.0, deductions: 350.0, rewards: 300.0, net: 5950.0));
+    expect(p, (gross: 6000.0, deductions: 350.0, rewards: 300.0, loans: 0.0, net: 5950.0));
+    // Advance / loan installments come off the net too (2026-12-08).
+    expect(payslipFor(salary, actions, 'a', '2026-11', loans: 1000).net, 4950.0);
 
   });
 

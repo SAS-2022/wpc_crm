@@ -4255,6 +4255,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get absenceWaitingManager => 'Waiting for the manager\'s approval';
 
   @override
+  String get absenceWaitingChip => 'Waiting';
+
+  @override
+  String absenceWaitingForManager(String who) {
+    return 'Waiting for $who (direct manager)';
+  }
+
+  @override
   String get absenceRejectedByManager =>
       'Not accepted by the manager – counts as an absence day (HR can still change it)';
 
@@ -8518,4 +8526,1033 @@ class AppLocalizationsEn extends AppLocalizations {
   String notifOvertimeAssigned(String name, String date, String hours) {
     return '$name gave you $hours of overtime on $date – staying late that day isn\'t recorded as overtime';
   }
+
+  @override
+  String get announcements => 'Announcements';
+
+  @override
+  String get announcement => 'Announcement';
+
+  @override
+  String get announcementNew => 'New announcement';
+
+  @override
+  String get announcementTitle => 'Title';
+
+  @override
+  String get announcementMessage => 'Message';
+
+  @override
+  String get announcementMustRead => 'Must be read';
+
+  @override
+  String get announcementMustReadHelp =>
+      'Covers the app until the person scrolls to the end and presses \"I have read this\"';
+
+  @override
+  String get announcementOptionalHelp =>
+      'Shown once as a pop-up; the person can close it';
+
+  @override
+  String get announcementPhonesNote =>
+      'Phones get a push notification now; the pop-up appears on phones once they have the next app update. On the website it appears right away.';
+
+  @override
+  String announcementSendTo(int count) {
+    return 'To everyone ($count people)';
+  }
+
+  @override
+  String announcementConfirm(int count) {
+    return 'Send this announcement to $count people? It can\'t be changed after it\'s sent.';
+  }
+
+  @override
+  String announcementSent(int count) {
+    return 'Sent to $count people';
+  }
+
+  @override
+  String announcementReadBy(int read, int total) {
+    return 'Read by $read of $total';
+  }
+
+  @override
+  String get announcementRead => 'Read';
+
+  @override
+  String get announcementNotRead => 'Not read yet';
+
+  @override
+  String get announcementNone => 'No announcements sent yet';
+
+  @override
+  String announcementFrom(String name) {
+    return 'Announcement from $name';
+  }
+
+  @override
+  String get announcementIHaveRead => 'I have read this';
+
+  @override
+  String get announcementScrollHint => 'Scroll to the end to continue';
+
+  @override
+  String announcementsWaiting(int count) {
+    return '$count to read';
+  }
+
+  @override
+  String get announcementDeleteTitle => 'Delete announcement?';
+
+  @override
+  String get announcementDeleteBody =>
+      'People who haven\'t read it yet won\'t see it any more.';
+
+  @override
+  String get announcementSendToLabel => 'Send to';
+
+  @override
+  String get announcementPeople => 'People';
+
+  @override
+  String announcementRecipientCount(int count) {
+    return '$count people will get it';
+  }
+
+  @override
+  String announcementToEveryone(int count) {
+    return 'Everyone ($count people)';
+  }
+
+  @override
+  String announcementToDepartments(String departments, int count) {
+    return '$departments ($count people)';
+  }
+
+  @override
+  String announcementToPeople(String names) {
+    return '$names';
+  }
+
+  @override
+  String get announcementEnglish => 'English';
+
+  @override
+  String get announcementArabic => 'Arabic';
+
+  @override
+  String get announcementLanguageHelp =>
+      'Write it in English, Arabic or both. Each person gets the language their phone / app is set to; if you write only one language, everyone gets that one.';
+
+  @override
+  String get announcementNoText =>
+      'Write the title and message in at least one language';
+
+  @override
+  String announcementPushed(int sent, int people) {
+    return 'Push delivered to $sent phones of $people people';
+  }
+
+  @override
+  String announcementNoPhone(int count) {
+    return '$count not reached by push – they see it when they open the app';
+  }
+
+  @override
+  String get announcementNoPhoneTag => 'No phone reached';
+
+  @override
+  String get announcementPushPending => 'Sending the push…';
+
+  @override
+  String announcementRemind(int count) {
+    return 'Remind the $count who haven\'t read';
+  }
+
+  @override
+  String announcementRemindConfirm(int count) {
+    return 'Send the announcement again to the $count people who haven\'t read it?';
+  }
+
+  @override
+  String get announcementReminderSent => 'Reminder sent';
+
+  @override
+  String announcementReminders(int count, String date) {
+    return 'Reminders sent: $count · last $date';
+  }
+
+  @override
+  String get changeLeave => 'Change leave';
+
+  @override
+  String get changeLeaveHelp =>
+      'Correct this approved leave. The balance is worked out again from the new type, dates and days. The employee is told.';
+
+  @override
+  String get changeLeaveReason => 'Reason for the change (required)';
+
+  @override
+  String get cancelApprovedLeave => 'Cancel this leave';
+
+  @override
+  String get cancelApprovedLeaveHelp =>
+      'The leave stops counting: its days go back to the balance and it no longer shows as leave on attendance. It stays on record as cancelled, and the employee is told.';
+
+  @override
+  String get leaveChangesTitle => 'Changes after approval';
+
+  @override
+  String leaveChangedBy(String name) {
+    return 'Changed by $name';
+  }
+
+  @override
+  String leaveCancelledBy(String name) {
+    return 'Cancelled by $name';
+  }
+
+  @override
+  String leaveWasBefore(String before) {
+    return 'Was: $before';
+  }
+
+  @override
+  String get absenceLeaveChangeThere =>
+      'This leave was made from a reported absence – change it on the absence page.';
+
+  @override
+  String notifLeaveChangedByHr(String name) {
+    return '$name changed your approved leave';
+  }
+
+  @override
+  String notifLeaveCancelledByHr(String name) {
+    return '$name cancelled your approved leave';
+  }
+
+  @override
+  String get changeAbsenceDecision => 'Change the decision';
+
+  @override
+  String get absenceChangeWarning =>
+      'This replaces the earlier decision (and the leave made from it). The employee is told.';
+
+  @override
+  String get absenceEarlierDecisions => 'Earlier decisions';
+
+  @override
+  String absenceChangedBy(String name, String time) {
+    return 'Changed by $name $time';
+  }
+
+  @override
+  String get absenceWeather => 'Weather / roads';
+
+  @override
+  String get asExcusedLeave => 'excused (not deducted)';
+
+  @override
+  String get loansTab => 'Advances & loans';
+
+  @override
+  String get loanKindAdvance => 'Salary advance';
+
+  @override
+  String get loanKindLoan => 'Loan';
+
+  @override
+  String get loanKindOther => 'Other payment';
+
+  @override
+  String get loanStatusPending => 'Waiting for GM approval';
+
+  @override
+  String get loanStatusRejected => 'Rejected by the GM';
+
+  @override
+  String get loanStatusCancelled => 'Cancelled';
+
+  @override
+  String get loanPaidOff => 'Paid off';
+
+  @override
+  String get loanFilterActive => 'Being repaid';
+
+  @override
+  String get loanFilterClosed => 'Rejected / cancelled';
+
+  @override
+  String loanRemaining(String amount) {
+    return 'Remaining $amount SAR';
+  }
+
+  @override
+  String loanRepaid(String amount) {
+    return 'Repaid $amount SAR';
+  }
+
+  @override
+  String loanPaymentsRange(int count, String from, String to) {
+    return '$count payments · $from – $to';
+  }
+
+  @override
+  String loanDueInMonth(String month, String amount) {
+    return 'Deducted in $month: $amount SAR';
+  }
+
+  @override
+  String loanOutstanding(String amount) {
+    return 'Still to repay: $amount SAR';
+  }
+
+  @override
+  String get noLoans => 'No advances or loans';
+
+  @override
+  String loansWaitingForYou(int count) {
+    return 'Advances & loans to approve ($count)';
+  }
+
+  @override
+  String get loanApproveTitle => 'Approve this advance / loan?';
+
+  @override
+  String get loanRejectTitle => 'Reject this advance / loan?';
+
+  @override
+  String get loanCancelTitle => 'Cancel this advance / loan?';
+
+  @override
+  String get loanCancelBody =>
+      'Nothing more will be deducted; it stays on record.';
+
+  @override
+  String get loanCancel => 'Cancel advance / loan';
+
+  @override
+  String get loanDeleteTitle => 'Delete this advance / loan?';
+
+  @override
+  String get loanNothingDeducted =>
+      'Nothing is deducted until a GM approves it.';
+
+  @override
+  String get loanNotOwnApproval =>
+      'Another GM approves your own advance / loan.';
+
+  @override
+  String get loanReason => 'Reason';
+
+  @override
+  String get loanReasonHint => 'e.g. Rent, car repair (optional)';
+
+  @override
+  String get loanDateGiven => 'Date given';
+
+  @override
+  String get loanProgress => 'Repayment';
+
+  @override
+  String get loanSchedule => 'Repayment schedule';
+
+  @override
+  String get loanDeducted => 'Deducted';
+
+  @override
+  String get loanThisMonth => 'This month\'s payroll';
+
+  @override
+  String get loanUpcoming => 'Upcoming';
+
+  @override
+  String loanScheduleTotal(String total, String amount) {
+    return 'Payments total $total of $amount SAR';
+  }
+
+  @override
+  String loanScheduleOff(String diff) {
+    return '$diff SAR off';
+  }
+
+  @override
+  String get loanHistory => 'History';
+
+  @override
+  String loanLogCreated(String name) {
+    return 'Recorded by $name';
+  }
+
+  @override
+  String loanLogChanged(String name) {
+    return 'Changed by $name';
+  }
+
+  @override
+  String loanLogApproved(String name) {
+    return 'Approved by $name';
+  }
+
+  @override
+  String loanLogRejected(String name) {
+    return 'Rejected by $name';
+  }
+
+  @override
+  String loanLogCancelled(String name) {
+    return 'Cancelled by $name';
+  }
+
+  @override
+  String get newLoan => 'New advance / loan';
+
+  @override
+  String get editLoan => 'Edit advance / loan';
+
+  @override
+  String loanMonthlySalary(String amount) {
+    return 'Monthly salary $amount SAR';
+  }
+
+  @override
+  String loanOtherOpen(String amount) {
+    return 'Other advances / loans still open: $amount SAR';
+  }
+
+  @override
+  String get loanAmountLabel => 'Amount given (SAR)';
+
+  @override
+  String get loanStartMonth => 'First deduction';
+
+  @override
+  String get loanPaymentsCount => 'Number of payments';
+
+  @override
+  String get loanSplitEqually => 'Split equally';
+
+  @override
+  String get loanAddPayment => 'Add a payment';
+
+  @override
+  String get loanProblemNoAmount => 'Enter the amount';
+
+  @override
+  String get loanProblemNoInstallments => 'Add at least one payment';
+
+  @override
+  String get loanProblemZero => 'Every payment needs an amount';
+
+  @override
+  String get loanProblemSameMonth => 'Two payments in the same month';
+
+  @override
+  String get loanProblemTotal => 'The payments must add up to the amount';
+
+  @override
+  String get loanNeedsApproval =>
+      'A GM must approve it before anything is deducted from the salary.';
+
+  @override
+  String get loanChangeNeedsApproval =>
+      'Saving a change sends it back to a GM for approval; deductions stop until then.';
+
+  @override
+  String notifLoanRequested(
+    String name,
+    String employee,
+    String kind,
+    String amount,
+  ) {
+    return '$name asks you to approve $employee\'s $kind of $amount SAR';
+  }
+
+  @override
+  String notifLoanApproved(
+    String name,
+    String employee,
+    String kind,
+    String amount,
+  ) {
+    return '$name approved $employee\'s $kind of $amount SAR';
+  }
+
+  @override
+  String notifLoanRejected(
+    String name,
+    String employee,
+    String kind,
+    String amount,
+  ) {
+    return '$name rejected $employee\'s $kind of $amount SAR';
+  }
+
+  @override
+  String get archivedUsers => 'Archived';
+
+  @override
+  String get archivedUser => 'Archived';
+
+  @override
+  String get archiveUser => 'Archive user';
+
+  @override
+  String get restoreUser => 'Restore from archive';
+
+  @override
+  String archiveUserTitle(String name) {
+    return 'Archive $name?';
+  }
+
+  @override
+  String get archiveUserBody =>
+      'For someone who left the company. The account is deactivated (they can\'t sign in) and they no longer show anywhere in the app, the Users list included — only under its \"Archived\" chip. Their visits, attendance, leave and other records stay in the history. You can restore them later.';
+
+  @override
+  String restoreUserTitle(String name) {
+    return 'Restore $name?';
+  }
+
+  @override
+  String get restoreUserBody =>
+      'They come back to the Users list, still inactive. Switch Active on and save if they should use the app again.';
+
+  @override
+  String get userArchived => 'User archived';
+
+  @override
+  String get userRestored => 'User restored – still inactive';
+
+  @override
+  String archivedOn(String date) {
+    return 'Archived on $date';
+  }
+
+  @override
+  String archivedByName(String name) {
+    return 'by $name';
+  }
+
+  @override
+  String get archivedUserNote => 'Restore to change Active';
+
+  @override
+  String userLogArchived(String actor, String target) {
+    return '$actor archived $target';
+  }
+
+  @override
+  String userLogRestored(String actor, String target) {
+    return '$actor restored $target from the archive';
+  }
+
+  @override
+  String get odooPage => 'Odoo';
+
+  @override
+  String get odooReadOnlyNote =>
+      'Read only: nothing is changed in Odoo or in the CRM';
+
+  @override
+  String get odooMatchRules =>
+      'Matched in this order: Name → Tax ID → CR → Phone. When a step finds several clients, the next step chooses among them.';
+
+  @override
+  String get odooCheckNow => 'Check matches';
+
+  @override
+  String get odooChecking => 'Reading Odoo and the CRM clients…';
+
+  @override
+  String get odooNoReport =>
+      'No check yet. Read the Odoo contacts and match them with the CRM clients.';
+
+  @override
+  String odooLastChecked(String when) {
+    return 'Last checked $when';
+  }
+
+  @override
+  String odooFailed(String error) {
+    return 'Couldn\'t read Odoo: $error';
+  }
+
+  @override
+  String get odooContacts => 'Odoo contacts';
+
+  @override
+  String get odooCrmClients => 'CRM clients';
+
+  @override
+  String odooCompared(int total) {
+    return 'Compared (of $total in Odoo)';
+  }
+
+  @override
+  String get odooAllClients => 'All clients';
+
+  @override
+  String get odooMatched => 'Matched';
+
+  @override
+  String get odooSeveral => 'Several possible';
+
+  @override
+  String get odooNotMatched => 'Not matched';
+
+  @override
+  String get odooCustomers => 'of them customers';
+
+  @override
+  String get odooMatchedBySeveral => 'matched by more than one Odoo contact';
+
+  @override
+  String odooLeftOut(int archived, int oldCompany, int children) {
+    return 'Left out: $archived archived, $oldCompany of \"DONT USE - SC\", $children child contacts';
+  }
+
+  @override
+  String get odooStepName => 'Name';
+
+  @override
+  String get odooStepVat => 'Tax ID';
+
+  @override
+  String get odooStepCr => 'CR';
+
+  @override
+  String get odooStepPhone => 'Phone';
+
+  @override
+  String get odooFilterDifferences => 'Different Tax ID / CR';
+
+  @override
+  String odooTabMatched(int n) {
+    return 'Matched ($n)';
+  }
+
+  @override
+  String odooTabSeveral(int n) {
+    return 'Several possible ($n)';
+  }
+
+  @override
+  String odooTabOdooOnly(int n) {
+    return 'In Odoo, not in the CRM ($n)';
+  }
+
+  @override
+  String odooTabCrmOnly(int n) {
+    return 'In the CRM, not in Odoo ($n)';
+  }
+
+  @override
+  String odooMatchedBy(String steps) {
+    return 'Matched by $steps';
+  }
+
+  @override
+  String odooDiffers(String what) {
+    return '$what differs';
+  }
+
+  @override
+  String odooSharedWith(int n) {
+    return '+$n other Odoo contacts on this client';
+  }
+
+  @override
+  String odooPossible(int n) {
+    return '$n possible clients';
+  }
+
+  @override
+  String get odooNotCustomer => 'Not a customer in Odoo';
+
+  @override
+  String odooShowingFirst(int shown, int total) {
+    return 'Showing $shown of $total. Search to narrow.';
+  }
+
+  @override
+  String get odooSearch => 'Search name, Tax ID, CR, phone';
+
+  @override
+  String get odooSourceManual => 'Added in the app';
+
+  @override
+  String get odooSourceImport => 'Imported';
+
+  @override
+  String get odooHidden => 'Hidden';
+
+  @override
+  String odooBalanceAfter(String amount) {
+    return 'Balance $amount';
+  }
+
+  @override
+  String get odooByDecor => 'By decor';
+
+  @override
+  String get odooByMonth => 'By month';
+
+  @override
+  String get odooByProduct => 'By product';
+
+  @override
+  String get odooClientTile => 'Odoo: quotations, orders, statement';
+
+  @override
+  String get odooClientTileSubtitle => 'Visible only to you for now';
+
+  @override
+  String odooClosingBalance(String amount) {
+    return 'Closing balance $amount';
+  }
+
+  @override
+  String get odooColBalance => 'Balance';
+
+  @override
+  String get odooColCredit => 'Credit';
+
+  @override
+  String get odooColDate => 'Date';
+
+  @override
+  String get odooColDebit => 'Debit';
+
+  @override
+  String get odooColDue => 'Due';
+
+  @override
+  String get odooColEntry => 'Entry';
+
+  @override
+  String get odooColLabel => 'Description';
+
+  @override
+  String get odooColOpen => 'Open';
+
+  @override
+  String get odooCompany => 'Company';
+
+  @override
+  String odooContactsLinked(String names) {
+    return 'Odoo contact: $names';
+  }
+
+  @override
+  String get odooCopied => 'Copied';
+
+  @override
+  String get odooCopy => 'Copy';
+
+  @override
+  String get odooCreditLimit => 'Credit limit';
+
+  @override
+  String odooCreditTotal(String amount) {
+    return 'Credit $amount';
+  }
+
+  @override
+  String get odooCustomDates => 'Choose dates';
+
+  @override
+  String odooCustomerRef(String ref) {
+    return 'Customer reference: $ref';
+  }
+
+  @override
+  String odooDebitTotal(String amount) {
+    return 'Debit $amount';
+  }
+
+  @override
+  String get odooDecor => 'Decor';
+
+  @override
+  String get odooDelivered => 'Delivered';
+
+  @override
+  String odooDeliveredQty(String qty) {
+    return '$qty delivered';
+  }
+
+  @override
+  String odooDiscount(String pct) {
+    return '$pct% discount';
+  }
+
+  @override
+  String get odooDue => 'Due';
+
+  @override
+  String odooDueOn(String date) {
+    return 'due $date';
+  }
+
+  @override
+  String get odooEmptyQuotation => 'Empty';
+
+  @override
+  String get odooInvoiced => 'Invoiced';
+
+  @override
+  String get odooLast12Months => 'Last 12 months';
+
+  @override
+  String get odooLastOrder => 'Last order';
+
+  @override
+  String odooLastSold(String date) {
+    return 'last $date';
+  }
+
+  @override
+  String get odooLines => 'Lines';
+
+  @override
+  String get odooLinksNotSaved =>
+      'Not saved yet. Saving links each matched CRM client to its Odoo contact(s); nothing changes in Odoo or on the clients.';
+
+  @override
+  String odooLinksSaved(int n) {
+    return 'Odoo ids saved for $n clients';
+  }
+
+  @override
+  String odooLinksSavedAt(int n, String when) {
+    return '$n clients linked $when';
+  }
+
+  @override
+  String get odooLinksTitle => 'Odoo ids of the matched clients';
+
+  @override
+  String get odooNoDecor => 'No decor (accessories)';
+
+  @override
+  String get odooNoEntries => 'No entries';
+
+  @override
+  String get odooNoOrders => 'No sales orders';
+
+  @override
+  String get odooNoQuotations => 'No quotations';
+
+  @override
+  String get odooNoSales => 'No sales';
+
+  @override
+  String get odooNotDelivered => 'Not delivered';
+
+  @override
+  String get odooNotLinked =>
+      'This client isn\'t linked to Odoo yet. Check the matches on the Odoo page and save the Odoo ids.';
+
+  @override
+  String odooOpenAmount(String amount) {
+    return 'open $amount';
+  }
+
+  @override
+  String get odooOpenItemsOnly => 'Open items only';
+
+  @override
+  String odooOpenTotal(String amount) {
+    return 'Open $amount';
+  }
+
+  @override
+  String odooOpeningBalance(String amount) {
+    return 'Opening balance $amount';
+  }
+
+  @override
+  String odooOrdersCount(int n) {
+    return '$n orders';
+  }
+
+  @override
+  String get odooOverdue => 'Overdue';
+
+  @override
+  String get odooPartlyDelivered => 'Partly delivered';
+
+  @override
+  String get odooPaymentTerms => 'Payment terms';
+
+  @override
+  String odooProductsCount(int n) {
+    return '$n products';
+  }
+
+  @override
+  String get odooReadAgain => 'Read again from Odoo';
+
+  @override
+  String odooReadAt(String when) {
+    return 'Read from Odoo $when';
+  }
+
+  @override
+  String get odooReadingClient => 'Reading this client from Odoo…';
+
+  @override
+  String odooSalesTotal(String amount) {
+    return 'Sales $amount (excl. VAT)';
+  }
+
+  @override
+  String get odooSalesUntaxed => 'Sales (excl. VAT)';
+
+  @override
+  String get odooSaveLinks => 'Save Odoo ids';
+
+  @override
+  String odooSaveLinksConfirm(int n) {
+    return 'Link $n CRM clients to their Odoo contacts? Nothing changes in Odoo or on the clients; you can run it again after a new check.';
+  }
+
+  @override
+  String get odooSearchOrders => 'Search order number, product';
+
+  @override
+  String get odooSearchProducts => 'Search product, code, colour';
+
+  @override
+  String odooShowCancelled(int n) {
+    return 'Cancelled ($n)';
+  }
+
+  @override
+  String odooShowEmptyQuotations(int n) {
+    return 'Show empty quotations ($n)';
+  }
+
+  @override
+  String get odooStateCancelled => 'Cancelled';
+
+  @override
+  String get odooStateOrder => 'Sales order';
+
+  @override
+  String get odooStateQuotation => 'Quotation';
+
+  @override
+  String get odooStateSent => 'Quotation sent';
+
+  @override
+  String odooTabOrders(int n) {
+    return 'Sales orders ($n)';
+  }
+
+  @override
+  String odooTabQuotations(int n) {
+    return 'Quotations ($n)';
+  }
+
+  @override
+  String get odooTabSalesHistory => 'Sales history';
+
+  @override
+  String get odooTabStatement => 'Statement';
+
+  @override
+  String get odooThisYear => 'This year';
+
+  @override
+  String get odooToInvoice => 'To invoice';
+
+  @override
+  String odooToInvoiceCount(int n) {
+    return 'To invoice ($n)';
+  }
+
+  @override
+  String get odooTotal => 'Total';
+
+  @override
+  String get odooUntaxed => 'Untaxed';
+
+  @override
+  String get odooUpselling => 'Upselling';
+
+  @override
+  String odooValidUntil(String date) {
+    return 'Valid until $date';
+  }
+
+  @override
+  String get odooVat => 'VAT';
+
+  @override
+  String get odooWebhookHelp =>
+      'In Odoo, an automation rule on sales orders, invoices and payments (on create and update) with the action \"Send Webhook Notification\" to this address tells the CRM which client changed. Keep the address secret.';
+
+  @override
+  String get odooWebhookNone => 'Nothing received yet';
+
+  @override
+  String odooWebhookReceived(String model, int n, String when) {
+    return '$n received, last $when ($model)';
+  }
+
+  @override
+  String get odooWebhookShow => 'Show address';
+
+  @override
+  String get odooWebhookTitle => 'Updates from Odoo (webhook)';
+
+  @override
+  String get odooColItem => 'Item description';
+
+  @override
+  String get odooColQty => 'Quantity';
+
+  @override
+  String get odooColPrice => 'Price';
+
+  @override
+  String get odooColDiscount => 'Discount';
+
+  @override
+  String get odooColTotalValue => 'Total value';
+
+  @override
+  String get odooSharePdf => 'Share PDF';
+
+  @override
+  String get odooNoPdfYet =>
+      'Odoo has no PDF link for this one yet: it appears once it\'s shared or sent from Odoo.';
+
+  @override
+  String get odooStatementPdf => 'Statement PDF';
+
+  @override
+  String get odooStatementTitle => 'Statement of account';
+
+  @override
+  String get odooStatementAllEntries => 'All entries';
+
+  @override
+  String odooStatementPeriod(String from, String to) {
+    return 'From $from to $to';
+  }
+
+  @override
+  String odooPrintedOn(String date) {
+    return 'Printed on $date';
+  }
+
+  @override
+  String get odooOpeningBalanceLabel => 'Opening balance';
+
+  @override
+  String get odooClosingBalanceLabel => 'Closing balance';
 }

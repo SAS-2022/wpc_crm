@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../announcements/announcement.dart';
 
 import '../attendance/overtime.dart' show canSetOvertimeFor;
 import '../hr/leave_rules.dart' show myLeaveEnabled;
 import '../notifications/notifications.dart' show peopleUnder;
 import '../users/users_repository.dart';
 import '../settings/page_access.dart';
+import '../../core/app_user.dart' show isDeveloper;
 import '../../core/login_name.dart';
 import '../../core/providers.dart';
 import '../../core/sign_out.dart';
@@ -79,6 +81,8 @@ class MoreScreen extends ConsumerWidget {
       // Company documents (2026-11-01): the sales team, GM, SM and HR.
       (l10n.moreSectionCompany, [
         if (role.seesCompanyDocs) item(Icons.folder_copy_outlined, l10n.companyDocs, '/documents'),
+        // Announcements to everyone (2026-12-01): HR, SM, GM.
+        if (canSendAnnouncements(me)) item(Icons.campaign_outlined, l10n.announcements, '/announcements'),
       ]),
       (l10n.moreSectionSettings, [
         // Everyone picks their own bottom tabs (2026-11-08).
@@ -89,6 +93,8 @@ class MoreScreen extends ConsumerWidget {
           item(Icons.settings_outlined, l10n.appSettings, '/settings'),
           item(Icons.upload_file, l10n.importData, '/import'),
         ],
+        // Odoo matching report (2026-12-13): developer account only for now.
+        if (isDeveloper(me)) item(Icons.sync_alt, l10n.odooPage, '/odoo'),
       ]),
     ];
 

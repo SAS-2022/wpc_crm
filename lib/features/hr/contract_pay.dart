@@ -67,7 +67,16 @@ const _totalLabels = [
 
 /// "Phone allowance", "Other allowances", "بدل اتصال", "بدلات أخرى".
 final _otherEnglish = RegExp(r"\b((?:[a-z][a-z'&/\-]*\s){0,2}?[a-z][a-z'&/\-]*)\s+allowances?\b");
-final _otherArabic = RegExp(r'(بدل(?:ات)?\s+(?:ال)?[ء-ي]+(?:\s+(?:ال)?[ء-ي]+)?)');
+final _otherArabic = RegExp(r'(?<![ء-ي])(?:ال)?(بدل(?:ات)?\s+(?:ال)?[ء-ي]+(?:\s+(?:ال)?[ء-ي]+)?)');
+
+/// Arabic words after "بدل" that make a sentence, not a name ("البدلات في
+/// البند 9.1" = the allowances in clause 9.1 — read as an allowance of 9.1 on
+/// 17 contracts, Dec 2026).
+const _arabicNotNames = {
+  'في', 'من', 'على', 'إلى', 'الى', 'عن', 'مع', 'حسب', 'وفق', 'وفقا', 'وفقاً', 'طبقا', 'طبقاً', 'المذكورة', 'المذكور',
+  'المنصوص', 'التالية', 'الواردة', 'هي', 'هو', 'أو', 'او', 'و', 'التي', 'الذي', 'كما', 'إن', 'ان', 'أن', 'لا', 'ما',
+  'والمزايا', 'المزايا', 'الشهرية', 'شهرية', 'شهريا', 'شهرياً', 'المستحقة', 'المقررة',
+};
 
 /// Words before "allowance" that start a sentence, not a name.
 const _notNames = {
@@ -81,6 +90,13 @@ const _yearly = ['annual', 'per year', 'yearly', 'a year', 'per annum', 'سنو�
 final _amount = RegExp(r'(?<![\d.])(\d{1,3}(?:[, ]\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d%])');
 final _date = RegExp(r'\d{1,4}[/\-.]\d{1,2}[/\-.]\d{1,4}');
 final _percent = RegExp(r'(\d+(?:\.\d+)?)\s*%|%\s*(\d+(?:\.\d+)?)');
+
+/// Clause numbers: "clause 9.1", "Article 5", "البند 9.1", "المادة (5)", and
+/// numbered headings at the start of a line ("9.1 ", "9.1.2").
+final _clauseRef = RegExp(
+    r'(?:\b(?:clause|article|section|paragraph|item|para|art|no)\b\.?|(?<![ء-ي])(?:البند|بند|المادة|مادة|الفقرة|فقرة|رقم))\s*(?:رقم|no\.?)?\s*[(\[]?\d+(?:\.\d+)*[)\]]?',
+    caseSensitive: false);
+final _clauseNumber = RegExp(r'(?<![\d,])\d+\.\d+\.\d+|(?<![\d,.])\d{1,2}\.\d(?![\d%])');
 
 /// Reads the pay parts of an employment contract (English, Arabic or both).
 ContractPay parseContractText(String raw) {
@@ -121,7 +137,12 @@ ContractPay parseContractText(String raw) {
       add(_Kind.other, m.start, m.end, _tidyName(words.skip(skip).join(' ')));
     }
     for (final m in _otherArabic.allMatches(lines[i])) {
-      add(_Kind.other, m.start, m.end, m[1]!.trim());
+      // "بدلات أخرى" (other allowances) is a name; "البدلات في …" isn't.
+      final words = m[1]!.trim().split(' ');
+      var name = words.take(2).join(' ');
+      if (words.length > 2 && !_arabicNotNames.contains(words[2])) name = words.join(' ');
+      if (_arabicNotNames.contains(words[1])) continue;
+      add(_Kind.other, m.start, m.end, name);
     }
   }
   found.sort((a, b) => a.line != b.line ? a.line.compareTo(b.line) : a.start.compareTo(b.start));
@@ -237,7 +258,8 @@ Iterable<int> _labelIndexes(String lower, String label) sync* {
 
 /// The first amount in [s] (≥ 1 SAR), ignoring dates and percentages.
 double? _amountIn(String s) {
-  final clean = s.replaceAll(_date, ' ').replaceAll(_percent, ' ');
+  // A one-digit decimal like "9.1" is a clause number, not money ("9.10" is).
+  final clean = s.replaceAll(_date, ' ').replaceAll(_percent, ' ').replaceAll(_clauseRef, ' ').replaceAll(_clauseNumber, ' ');
   for (final m in _amount.allMatches(clean)) {
     final v = double.tryParse(m[1]!.replaceAll(RegExp(r'[, ]'), ''));
     if (v != null && v >= 1) return v;

@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -98,6 +99,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   String? _joiningDate;
   String? _department;
   bool _active = true;
+  bool _archived = false;
   bool _loaded = false;
   bool _busy = false;
 
@@ -175,6 +177,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     _joiningDate = u.joiningDate;
     _department = u.department;
     _active = u.active;
+    _archived = u.archived;
     _odooName.text = u.odooName;
     _target.text = u.monthlyTarget > 0 ? '${u.monthlyTarget}' : '';
     _position = u.position;
@@ -284,6 +287,46 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     }
   }
 
+  /// Archive someone who left (2026-12-11, SM / GM): inactive and hidden
+  /// from every list, the Users page too (its "Archived" chip shows them).
+  /// Restore puts them back on the list, still inactive.
+  bool _canArchive(AppUser? me) => !_isNew && me != null && me.can.isAdmin && widget.userId != me.id;
+
+  Future<void> _archive(bool archive) async {
+    final l10n = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(archive ? l10n.archiveUserTitle(_name.text) : l10n.restoreUserTitle(_name.text)),
+        content: Text(archive ? l10n.archiveUserBody : l10n.restoreUserBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.cancel)),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(archive ? l10n.archiveUser : l10n.restoreUser),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await ref.read(usersRepositoryProvider).setArchived(widget.userId!, archive);
+      messenger.showSnackBar(SnackBar(content: Text(archive ? l10n.userArchived : l10n.userRestored)));
+      if (!mounted) return;
+      if (archive) {
+        context.go('/users');
+      } else {
+        setState(() => _archived = false);
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.errorWithMessage('$e'))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
@@ -376,6 +419,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (_archived) _ArchivedBanner(user: users.where((u) => u.id == widget.userId).firstOrNull, users: users),
             if (_pending != null)
               Card(
                 color: Theme.of(context).colorScheme.tertiaryContainer,
@@ -710,7 +754,8 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: Text(l10n.active),
                 value: _active,
-                onChanged: limited ? null : (v) => setState(() => _active = v),
+                // Archived: restore first.
+                onChanged: limited || _archived ? null : (v) => setState(() => _active = v),
               ),
             // HR area: Iqama / ID, nationality, health insurance (saved at once).
             if (!_isNew && _pending == null) EmployeeRecordCard(uid: widget.userId!, margin: const EdgeInsets.only(top: 8)),
@@ -744,6 +789,14 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                 label: Text(l10n.setPassword),
               ),
             ],
+            if (_canArchive(me) && _pending == null) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : () => _archive(!_archived),
+                icon: Icon(_archived ? Icons.unarchive_outlined : Icons.archive_outlined),
+                label: Text(_archived ? l10n.restoreUser : l10n.archiveUser),
+              ),
+            ],
             if (_canDelete(me)) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -755,6 +808,36 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Archived on … by …" at the top of an archived person's form.
+class _ArchivedBanner extends StatelessWidget {
+  const _ArchivedBanner({required this.user, required this.users});
+
+  final AppUser? user;
+  final List<AppUser> users;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final at = user?.archivedAt;
+    final by = users.where((u) => u.id == user?.archivedBy).firstOrNull?.name;
+    final locale = Localizations.localeOf(context).toString();
+    return Card(
+      color: theme.colorScheme.surfaceContainerHighest,
+      margin: const EdgeInsets.only(bottom: 12),
+      child: ListTile(
+        leading: const Icon(Icons.archive_outlined),
+        title: Text(l10n.archivedUser),
+        subtitle: Text([
+          if (at != null) l10n.archivedOn(DateFormat.yMMMd(locale).format(at)),
+          if (by != null && by.isNotEmpty) l10n.archivedByName(by),
+          l10n.archivedUserNote,
+        ].join(' · ')),
       ),
     );
   }

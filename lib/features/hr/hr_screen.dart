@@ -20,6 +20,7 @@ import 'holidays_section.dart';
 import 'hr_actions_screen.dart';
 import 'payroll.dart';
 import 'payroll_screen.dart';
+import 'loans_screen.dart';
 import '../../core/search_text.dart';
 
 enum _Filter { pending, waitingForMe, approved, rejected, all }
@@ -38,7 +39,7 @@ class HrScreen extends ConsumerWidget {
     // Payroll: only the payroll account (2026-11-07, user decision).
     final payroll = canSeePayroll(ref.watch(currentUserProvider).value);
     return DefaultTabController(
-      length: payroll ? 7 : 6,
+      length: payroll ? 8 : 6,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.hrArea),
@@ -54,6 +55,8 @@ class HrScreen extends ConsumerWidget {
               Tab(text: l10n.leaveTypesAndHolidays),
               // Warnings, deductions, rewards, notes (2026-11-07).
               Tab(text: l10n.hrActionsTitle),
+              // Salary advances / loans, GM approval (2026-12-08).
+              if (payroll) const Tab(child: LoansTabLabel()),
               if (payroll) Tab(text: l10n.payroll),
             ],
           ),
@@ -66,6 +69,7 @@ class HrScreen extends ConsumerWidget {
             const _BalancesTab(),
             const _TypesTab(),
             const HrActionsTab(),
+            if (payroll) const LoansTab(),
             if (payroll) const PayrollTab(),
           ],
         ),

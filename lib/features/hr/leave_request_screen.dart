@@ -8,6 +8,9 @@ import '../../l10n/app_localizations.dart';
 import '../attachments/attachments.dart';
 import '../attachments/attachments_section.dart';
 import '../users/users_repository.dart';
+import 'package:go_router/go_router.dart';
+
+import 'leave_record_dialog.dart';
 import 'leave_repository.dart';
 import 'leave_rules.dart';
 import 'leave_widgets.dart';
@@ -82,6 +85,48 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
         .decide(id: widget.id, me: me, approve: approve, comment: text, users: users));
   }
 
+  /// HR / GM / SM cancel an approved leave (2026-12-06): reason required.
+  Future<void> _cancelApproved(AppUser me, LeaveRequest r) async {
+    final l10n = AppLocalizations.of(context);
+    final note = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (dialog, setInner) => AlertDialog(
+          title: Text(l10n.cancelApprovedLeave),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.cancelApprovedLeaveHelp),
+              const SizedBox(height: 12),
+              TextField(
+                controller: note,
+                autofocus: true,
+                minLines: 2,
+                maxLines: 5,
+                decoration: InputDecoration(labelText: l10n.changeLeaveReason, border: const OutlineInputBorder()),
+                onChanged: (_) => setInner(() {}),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.cancel)),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Theme.of(dialog).colorScheme.error),
+              onPressed: note.text.trim().isEmpty ? null : () => Navigator.pop(dialog, true),
+              child: Text(l10n.cancelApprovedLeave),
+            ),
+          ],
+        ),
+      ),
+    );
+    final text = note.text.trim();
+    note.dispose();
+    if (ok != true || !mounted) return;
+    await _run(() => ref.read(leaveRepositoryProvider).cancelApproved(me: me, r: r, note: text));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -99,6 +144,9 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
     }
     final users = {for (final u in ref.watch(usersProvider).value ?? const <AppUser>[]) u.id: u};
     final mine = r.uid == me.id;
+    // HR / GM / SM correct an approved leave (2026-12-06, user); never their
+    // own (the developer may, for testing). Absence leave: on the absence page.
+    final canFix = r.status == LeaveStatus.approved && r.isLeave && me.can.canManageHr && (!mine || isDeveloper(me));
     final canAct = canDecide(me: me, requesterId: r.uid, awaitingKey: r.awaitingKey);
     final fmt = DateFormat.yMMMd(locale).add_jm();
     final dates = leaveDatesText(r, locale, l10n);
@@ -245,6 +293,26 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
                       if (s.comment.isNotEmpty) '“${s.comment}”',
                     ].where((x) => x.isNotEmpty).join(' · ')),
             ),
+          // Changes after approval (2026-12-06).
+          if (r.hrChanges.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Text(l10n.leaveChangesTitle, style: theme.textTheme.titleMedium),
+            ),
+            for (final c in r.hrChanges.reversed)
+              ListTile(
+                leading: Icon(c.cancelled ? Icons.event_busy : Icons.edit_calendar,
+                    color: c.cancelled ? theme.colorScheme.error : Colors.orange.shade800),
+                title: Text(c.cancelled
+                    ? l10n.leaveCancelledBy(users[c.byId]?.name ?? l10n.deletedUser)
+                    : l10n.leaveChangedBy(users[c.byId]?.name ?? l10n.deletedUser)),
+                subtitle: Text([
+                  if (c.at != null) fmt.format(c.at!),
+                  if (!c.cancelled) l10n.leaveWasBefore(_beforeText(c.before, lang, locale, l10n)),
+                  if (c.note.isNotEmpty) '“${c.note}”',
+                ].join('\n')),
+              ),
+          ],
           // Notes left by earlier approvers, right above the buttons of the
           // one deciding now (2026-11-21, user: HR sees the manager's note).
           if (canAct && r.steps.any((s) => s.comment.isNotEmpty))
@@ -297,6 +365,44 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
                 ),
               ]),
             ),
+          if (canFix && r.absenceId != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.absenceLeaveChangeThere, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 6),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/absence/${r.absenceId}'),
+                    icon: const Icon(Icons.open_in_new),
+                    label: Text(l10n.openAbsence),
+                  ),
+                ],
+              ),
+            )
+          else if (canFix && users[r.uid] != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                FilledButton.tonalIcon(
+                  onPressed: _busy
+                      ? null
+                      : () => showDialog<void>(
+                            context: context,
+                            builder: (_) => LeaveRecordDialog(me: me, person: users[r.uid]!, existing: r),
+                          ),
+                  icon: const Icon(Icons.edit_calendar),
+                  label: Text(l10n.changeLeave),
+                ),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error),
+                  onPressed: _busy ? null : () => _cancelApproved(me, r),
+                  icon: busyIcon(_busy, const Icon(Icons.event_busy)),
+                  label: Text(l10n.cancelApprovedLeave),
+                ),
+              ]),
+            ),
           if (mine && r.status == LeaveStatus.pending)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -310,4 +416,21 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
       ),
     );
   }
+}
+
+/// "Annual leave · Nov 3 – Nov 5 · 3 days" from an `hrChanges[].before`.
+String _beforeText(Map<String, dynamic> b, String lang, String locale, AppLocalizations l10n) {
+  final type = (lang == 'ar' ? b['typeAr'] as String? : null) ?? b['typeEn'] as String? ?? '';
+  final f = DateFormat.MMMd(locale);
+  final from = b['from'] as String?;
+  final to = b['to'] as String?;
+  final dates = from == null ? '' : (to == null || to == from ? f.format(DateTime.parse(from)) : '${f.format(DateTime.parse(from))} – ${f.format(DateTime.parse(to))}');
+  final days = (b['days'] as num?)?.toDouble();
+  return [
+    type,
+    dates,
+    if (days != null) l10n.leaveDaysCount(formatLeaveDays(days)),
+    if (b['halfDay'] == true) l10n.halfDay,
+    if (b['workFromHome'] == true) l10n.workFromHome,
+  ].where((x) => x.isNotEmpty).join(' · ');
 }

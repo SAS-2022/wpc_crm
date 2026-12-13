@@ -37,7 +37,16 @@ class LeaveRequest {
     this.workFromHome = false,
     this.wfhDays,
     this.wfhRatio,
+    this.absenceId,
+    this.hrChanges = const [],
   });
+
+  /// Set when HR accepted a reported absence as this leave; such leave is
+  /// changed from the absence page.
+  final String? absenceId;
+
+  /// Changes made after approval by HR / GM / SM (2026-12-06), oldest first.
+  final List<LeaveHrChange> hrChanges;
 
   /// Annual leave worked from home (2026-11-21): [wfhDays] work days at home,
   /// [wfhRatio] of them per leave day when it was sent; [days] = what it uses.
@@ -125,8 +134,43 @@ class LeaveRequest {
       workFromHome: d['workFromHome'] == true,
       wfhDays: (d['wfhDays'] as num?)?.toDouble(),
       wfhRatio: (d['wfhRatio'] as num?)?.toDouble(),
+      absenceId: d['absenceId'] as String?,
+      hrChanges: [
+        for (final c in d['hrChanges'] as List<dynamic>? ?? const [])
+          if (c is Map<String, dynamic>) LeaveHrChange.fromMap(c),
+      ],
     );
   }
+}
+
+/// One change HR / GM / SM made to an approved leave (`hrChanges[]`):
+/// 'changed' (with what it was before) or 'cancelled', and why.
+class LeaveHrChange {
+  const LeaveHrChange({
+    required this.action,
+    required this.byId,
+    required this.at,
+    required this.note,
+    this.before = const {},
+  });
+
+  final String action;
+  final String byId;
+  final DateTime? at;
+  final String note;
+
+  /// typeEn / typeAr / from / to / halfDay / days before a 'changed'.
+  final Map<String, dynamic> before;
+
+  bool get cancelled => action == 'cancelled';
+
+  factory LeaveHrChange.fromMap(Map<String, dynamic> m) => LeaveHrChange(
+        action: m['action'] as String? ?? 'changed',
+        byId: m['byId'] as String? ?? '',
+        at: (m['at'] as Timestamp?)?.toDate(),
+        note: m['note'] as String? ?? '',
+        before: (m['before'] as Map<String, dynamic>?) ?? const {},
+      );
 }
 
 Map<String, dynamic> _stepMap(ApprovalStep s) => {
@@ -154,7 +198,7 @@ List<LeaveRequest> _newestFirst(QuerySnapshot<Map<String, dynamic>> s) {
 final leaveTypesProvider = StreamProvider<List<LeaveType>>((ref) => _typesDoc.snapshots().map((s) {
       final list = s.data()?['types'] as List<dynamic>?;
       if (list == null) return LeaveType.defaults;
-      return [for (final t in list) if (t is Map<String, dynamic>) LeaveType.fromMap(t)];
+      return withBuiltInTypes([for (final t in list) if (t is Map<String, dynamic>) LeaveType.fromMap(t)]);
     }));
 
 /// Public holidays ('yyyy-MM-dd') entered by HR; they don't count as leave days.
@@ -411,6 +455,85 @@ class LeaveRepository {
     });
     return doc.id;
   });
+
+  /// HR / GM / SM correct an approved leave (2026-12-06, user: mistakes to
+  /// adjust): type, dates, half day, days, work from home. The old values
+  /// and [note] go to `hrChanges`; the person is told (`leaveChanged`).
+  Future<void> changeApproved({
+    required AppUser me,
+    required AppUser person,
+    required LeaveRequest r,
+    required LeaveType type,
+    required String from,
+    required String to,
+    required bool halfDay,
+    required double days,
+    ({double workDays, double ratio})? workFromHome,
+    required String note,
+  }) => saving(() async {
+    final datesChanged = from != r.from || to != r.to;
+    await _requests.doc(r.id).update({
+      'typeId': type.id,
+      'typeEn': type.en,
+      'typeAr': type.ar,
+      'paid': type.paid,
+      'from': from,
+      'to': to,
+      'halfDay': halfDay,
+      'days': days,
+      'workFromHome': workFromHome != null,
+      'wfhDays': workFromHome?.workDays,
+      'wfhRatio': workFromHome?.ratio,
+      // The departure time belonged to the old first day.
+      if (datesChanged) 'travelDay': FieldValue.delete(),
+      if (datesChanged) 'departureTime': FieldValue.delete(),
+      'year': leaveYearOf(person.joiningDate, DateTime.parse(from)),
+      'hrChanges': FieldValue.arrayUnion([
+        {
+          'action': 'changed',
+          'byId': me.id,
+          'at': Timestamp.now(),
+          'note': note,
+          'before': {
+            'typeEn': r.typeEn,
+            'typeAr': r.typeAr,
+            'from': r.from,
+            'to': r.to,
+            'halfDay': r.halfDay,
+            'days': r.days,
+            if (r.workFromHome) 'workFromHome': true,
+          },
+        },
+      ]),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    await _notifyChange(me, r, 'changed', note);
+  });
+
+  /// HR / GM / SM cancel an approved leave given by mistake: it no longer
+  /// uses days or shows as leave. Kept on record with [note].
+  Future<void> cancelApproved({required AppUser me, required LeaveRequest r, required String note}) => saving(() async {
+        await _requests.doc(r.id).update({
+          'status': LeaveStatus.cancelled.name,
+          'hrChanges': FieldValue.arrayUnion([
+            {'action': 'cancelled', 'byId': me.id, 'at': Timestamp.now(), 'note': note},
+          ]),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        await _notifyChange(me, r, 'cancelled', note);
+      });
+
+  Future<void> _notifyChange(AppUser me, LeaveRequest r, String issue, String note) => sendNotifications(
+        toIds: [if (r.uid != me.id) r.uid],
+        type: NotificationType.leaveChanged,
+        fromId: me.id,
+        ownerId: r.uid,
+        date: r.from ?? '',
+        count: 0,
+        ref: r.id,
+        issue: issue,
+        note: note.isEmpty ? null : note,
+      );
 
   /// HR removes a past record it entered by mistake.
   Future<void> deletePastLeave(String id) => saving(() => _requests.doc(id).delete());

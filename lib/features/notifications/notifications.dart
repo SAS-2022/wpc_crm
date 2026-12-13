@@ -54,6 +54,11 @@ enum NotificationType {
   /// executives): [AppNotification.issue] = a [LeaveUpdate] name.
   leaveUpdate,
 
+  /// HR / GM / SM changed or cancelled the recipient's approved leave
+  /// (2026-12-06): [AppNotification.issue] 'changed' | 'cancelled',
+  /// [AppNotification.note] = why, ref = request id.
+  leaveChanged,
+
   /// `ownerId` asked to mark client [AppNotification.ref] as
   /// [AppNotification.issue] ('closed' / 'notWorking' / 'active').
   clientStatusRequested,
@@ -190,6 +195,17 @@ enum NotificationType {
   /// [AppNotification.ref] = visit id, [AppNotification.clientName],
   /// [AppNotification.issue] 'visit' | 'call', [AppNotification.note] = where.
   clientVisitedByOther,
+
+  /// A salary advance / loan waits for a GM's approval (2026-12-08): to
+  /// active GMs. `ownerId` = the employee, [AppNotification.issue] = kind
+  /// (advance | loan | other), [AppNotification.count] = SAR,
+  /// [AppNotification.note] = its reason, [AppNotification.ref] = `hr_loans` id.
+  loanRequested,
+
+  /// A GM approved / rejected it (to whoever recorded / changed it);
+  /// [AppNotification.note] = the GM's comment.
+  loanApproved,
+  loanRejected,
 }
 
 /// In-app notification in Firestore `notifications`. The `sendPush` Cloud

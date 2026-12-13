@@ -148,17 +148,25 @@ class SalaryUpdate {
       );
 }
 
-/// A month's pay before GOSI / overtime (not decided yet).
-typedef Payslip = ({double gross, double deductions, double rewards, double net});
+/// A month's pay before GOSI / overtime (not decided yet). [loans] =
+/// installments of approved salary advances / loans (2026-12-08).
+typedef Payslip = ({double gross, double deductions, double rewards, double loans, double net});
 
 /// [uid]'s pay for [month] ('yyyy-MM'): the salary, minus deductions and plus
 /// rewards from the HR actions of that payroll month (days × daily wage +
-/// amounts). Net never goes below 0.
-Payslip payslipFor(SalaryStructure salary, List<HrAction> actions, String uid, String month) {
+/// amounts), minus [loans] (advance / loan installments due that month).
+/// Net never goes below 0.
+Payslip payslipFor(SalaryStructure salary, List<HrAction> actions, String uid, String month, {double loans = 0}) {
   final e = payEffects(actions, uid, month);
   double round(double v) => (v * 100).roundToDouble() / 100;
   final deductions = round(e.deductedAmount + e.deductedDays * salary.dailyWage);
   final rewards = round(e.rewardAmount + e.rewardDays * salary.dailyWage);
-  final net = round(salary.monthly - deductions + rewards);
-  return (gross: round(salary.monthly), deductions: deductions, rewards: rewards, net: net < 0 ? 0 : net);
+  final net = round(salary.monthly - deductions + rewards - loans);
+  return (
+    gross: round(salary.monthly),
+    deductions: deductions,
+    rewards: rewards,
+    loans: round(loans),
+    net: net < 0 ? 0 : net,
+  );
 }

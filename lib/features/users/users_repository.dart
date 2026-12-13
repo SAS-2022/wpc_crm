@@ -152,6 +152,16 @@ class UsersRepository {
   Future<void> setBottomTabs(String uid, List<String>? tabs) =>
       saving(() => _users.doc(uid).update({'bottomTabs': tabs}));
 
+  /// Archives someone who left (2026-12-11): inactive and hidden; or brings
+  /// them back to the list (still inactive until switched on). SM / GM only.
+  Future<void> setArchived(String uid, bool archived) => saving(() => _users.doc(uid).update({
+        'archived': archived,
+        'archivedAt': archived ? FieldValue.serverTimestamp() : null,
+        'archivedBy': archived ? FirebaseAuth.instance.currentUser?.uid : null,
+        if (archived) 'active': false,
+        ...userChangeStamp(),
+      }));
+
   Future<void> rejectRegistration(String uid) =>
       saving(() => _users.doc(uid).update({'approval': 'rejected', 'active': false, ...userChangeStamp()}));
 

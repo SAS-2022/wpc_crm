@@ -78,4 +78,23 @@ Food Allowance 300 بدل طعام
     final p = parseContractText('Basic salary: 5000\nTotal salary: 7000');
     expect(p.totalMismatch, isTrue);
   });
+
+  test('clause numbers are not allowances (\u0627\u0644\u0628\u062f\u0644\u0627\u062a \u0641\u064a \u0627\u0644\u0628\u0646\u062f 9.1, Dec 2026)', () {
+    final p = parseContractText('''
+الراتب الأساسي: 4000
+بدل السكن: 1000
+يستحق الموظف البدلات في البند 9.1 من هذا العقد
+9.1 تدفع البدلات شهرياً
+The allowances in clause 9.1 are paid monthly.
+Article 9.2 Phone allowance 9.2
+''');
+    expect(p.basic?.amount, 4000);
+    expect(p.housing?.amount, 1000);
+    expect(p.others, isEmpty);
+  });
+
+  test('real other allowances still read', () {
+    final p = parseContractText('Basic salary: 4000\nPhone allowance: 150.50\nالبدلات الأخرى: 300');
+    expect(p.others.map((o) => (o.name, o.amount.amount)), [('Phone allowance', 150.5), ('بدلات الأخرى', 300.0)]);
+  });
 }
