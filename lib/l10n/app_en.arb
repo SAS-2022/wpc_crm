@@ -5559,5 +5559,109 @@
       }
     }
   },
-  "erpAccessUseDefault": "Back to the role default"
+  "erpAccessUseDefault": "Back to the role default",
+  "quoteTestBanner": "Odoo TEST database (wpc-test-data): quotations here never reach the live Odoo and send no emails.",
+  "quoteTestTitle": "Test quotations",
+  "quoteTestEmpty": "No quotations made from WPC yet. Tap \"New quotation\" to try one on the Odoo test database.",
+  "quoteNew": "New quotation",
+  "quoteCreate": "Create in Odoo",
+  "quoteSaveChanges": "Save in Odoo",
+  "quoteEdit": "Edit",
+  "quoteEditTitle": "Edit {name}",
+  "@quoteEditTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quoteConfirm": "Confirm order",
+  "quoteConfirmAsk": "Confirm {name} as a sales order? Odoo creates its delivery.",
+  "@quoteConfirmAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quoteCancel": "Cancel",
+  "quoteCancelAsk": "Cancel {name}? A confirmed order's delivery is cancelled too. No email is sent.",
+  "@quoteCancelAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quoteToDraft": "Back to quotation",
+  "quoteYes": "Yes",
+  "quoteNotFound": "Quotation not found",
+  "quoteNotAllowed": "You may not create quotations. Ask the sales manager (Settings → ERP access).",
+  "quoteSending": "Sending to Odoo…",
+  "quoteQueued": "Waiting for its turn…",
+  "quoteRunning": "Odoo is working on it…",
+  "quoteFailed": "Odoo didn't accept it",
+  "quoteConflictTitle": "Changed in Odoo",
+  "quoteConflict": "Someone changed this order in Odoo after you opened it. The page now shows the latest version: check it and try again.",
+  "quoteCustomer": "Customer",
+  "quoteNotLinked": "This client isn't linked to an Odoo contact yet, so a quotation can't be made for it.",
+  "quoteOdooContact": "Odoo contact",
+  "quoteOdooContactIs": "Odoo contact: {name}",
+  "@quoteOdooContactIs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quoteCompany": "Company",
+  "quoteCompanyWpc": "Wood Panels Co",
+  "quoteCompanyServiceCenter": "WPC Service Center",
+  "quoteOdooDefault": "Odoo's default",
+  "quoteCustomerRef": "Customer reference",
+  "quoteProduct": "Product",
+  "quoteQty": "Quantity",
+  "quotePrice": "Unit price",
+  "quoteDiscount": "Discount",
+  "quotePriceHint": "The price starts at the product's sales price; change it to give this customer another price.",
+  "quoteAddLine": "Add product",
+  "quoteRemoveLine": "Remove line",
+  "quoteAddSection": "Add a section",
+  "quoteAddNote": "Add a note",
+  "quoteSectionHint": "Section title, e.g. Kitchen",
+  "quoteNoteHint": "Note shown on the quotation",
+  "quoteDescription": "Description (shown under the product)",
+  "quoteAddDescription": "Add description",
+  "quoteSubtotal": "Subtotal",
+  "quoteNeedText": "A section or note needs a text",
+  "quoteTabHint": "Tab on the last box of the last line adds a new product line. Drag ⋮⋮ to move a line or section.",
+  "quoteDragHint": "Drag to move this line",
+  "quotePdfSaved": "Odoo's PDF is saved in WPC ({when}) – Share PDF uses it without going back to Odoo",
+  "@quotePdfSaved": {"placeholders": {"when": {"type": "String"}}},
+  "quoteTerms": "Terms and conditions",
+  "quoteTemplate": "Quotation template",
+  "quoteNoTemplate": "No template",
+  "quoteEditTerms": "Change the terms for this quotation",
+  "quoteTermsFromTemplate": "Odoo adds these terms from the template.",
+  "quoteTermsLoading": "Loading Odoo's templates… (they appear after the next product sync)",
+  "quoteTermsTab": "Terms",
+  "quoteNoTerms": "No terms on this quotation.",
+  "quoteNote": "Terms and conditions / note",
+  "quoteEstimate": "Estimate before VAT: {amount} (Odoo sets the final prices)",
+  "@quoteEstimate": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "quoteNeedCustomer": "Pick a customer linked to Odoo",
+  "quoteNeedCompany": "Pick the company",
+  "quoteNeedLines": "Add at least one product",
+  "quoteNeedProduct": "Pick a product",
+  "quoteBadQty": "Each quantity must be above 0",
+  "quoteBadPrice": "A price can't be negative",
+  "quoteBadDiscount": "Discount must be 0–100 %",
+  "erpAccessQuotes": "Quotations",
+  "erpAccessQuotesHint": "May create, edit, confirm and cancel quotations from WPC for the customers their Sales level covers (Odoo test database for now)"
 }

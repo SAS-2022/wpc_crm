@@ -109,22 +109,23 @@ List<ErpColumn<OdooLine>> orderLineColumns(AppLocalizations l10n, OdooOrder o) =
         label: l10n.odooColItem,
         value: (l) => l.name,
         secondary: (l) => [
-          if (l.description.isNotEmpty && l.description != l.name && !l.description.endsWith(l.name)) l.description,
+          if (l.isProduct && l.description.isNotEmpty && l.description != l.name && !l.description.endsWith(l.name)) l.description,
         ].join(),
       ),
-      ErpColumn(id: 'qty', label: l10n.odooColQty, value: (l) => l.qty, kind: ErpKind.qty, width: 110, secondary: (l) => l.uom),
+      // Sections / notes (quotations written from WPC) show only their text.
+      ErpColumn(id: 'qty', label: l10n.odooColQty, value: (l) => l.isProduct ? l.qty : null, kind: ErpKind.qty, width: 110, secondary: (l) => l.uom),
       if (o.isConfirmed)
         ErpColumn(
           id: 'delivered',
           label: l10n.odooDelivered,
-          value: (l) => l.delivered,
+          value: (l) => l.isProduct ? l.delivered : null,
           kind: ErpKind.qty,
           width: 110,
-          tone: (l) => l.delivered < l.qty ? ErpTone.waiting : null,
+          tone: (l) => l.isProduct && l.delivered < l.qty ? ErpTone.waiting : null,
         ),
-      ErpColumn(id: 'price', label: l10n.odooColPrice, value: (l) => l.priceUnit, kind: ErpKind.money, width: 120),
-      ErpColumn(id: 'discount', label: l10n.odooColDiscount, value: (l) => l.discount, kind: ErpKind.percent, width: 90),
-      ErpColumn(id: 'subtotal', label: l10n.odooColTotalValue, value: (l) => l.subtotal, kind: ErpKind.money, width: 140, total: true, bold: true),
+      ErpColumn(id: 'price', label: l10n.odooColPrice, value: (l) => l.isProduct ? l.priceUnit : null, kind: ErpKind.money, width: 120),
+      ErpColumn(id: 'discount', label: l10n.odooColDiscount, value: (l) => l.isProduct ? l.discount : null, kind: ErpKind.percent, width: 90),
+      ErpColumn(id: 'subtotal', label: l10n.odooColTotalValue, value: (l) => l.isProduct ? l.subtotal : null, kind: ErpKind.money, width: 140, total: true, bold: true),
     ];
 
 /// The client's receivable journal items (Statement tab), oldest first in

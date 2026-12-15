@@ -239,6 +239,8 @@ List<Workspace> webWorkspaces(WidgetRef ref, AppUser me, AppLocalizations l10n) 
           MenuPage(path: '/erp/sales', icon: Icons.space_dashboard_outlined, selected: Icons.space_dashboard, label: l10n.erpSalesOverview),
           MenuPage(path: '/erp/sales/quotations', icon: Icons.request_quote_outlined, selected: Icons.request_quote, label: l10n.erpQuotations),
           MenuPage(path: '/erp/sales/orders', icon: Icons.receipt_long_outlined, selected: Icons.receipt_long, label: l10n.erpOrders),
+          // Quotations made from WPC on the Odoo test copy (phase 2).
+          MenuPage(path: '/erp/sales/test', icon: Icons.science_outlined, selected: Icons.science, label: l10n.quoteTestTitle),
         ],
         if (erp.deliveries)
           MenuPage(path: '/erp/sales/deliveries', icon: Icons.local_shipping_outlined, selected: Icons.local_shipping, label: l10n.erpDeliveries),

@@ -31,7 +31,7 @@ Query<Map<String, dynamic>>? scopedQuery(Query<Map<String, dynamic>> q, ErpLevel
 /// Level for a collection: sales / accounting docs by the area's level,
 /// deliveries by Sales unless Stock gives all.
 ErpLevel erpLevelFor(ErpAccess a, String collection) => switch (collection) {
-      'erp_sale_orders' || 'erp_sale_report' => a.of(ErpArea.sales),
+      'erp_sale_orders' || 'erp_sale_report' || 'erp_test_sale_orders' => a.of(ErpArea.sales),
       'erp_deliveries' => a.can(ErpArea.stock) ? ErpLevel.all : a.of(ErpArea.sales),
       'erp_invoices' || 'erp_payments' || 'erp_receivables' => a.of(ErpArea.accounting),
       'erp_receipts' => a.receipts ? ErpLevel.all : ErpLevel.none,
@@ -63,6 +63,7 @@ bool? erpAllowsLocation(AppUser me, ErpAccess a, String loc) {
   if (under('/erp/access') || under('/erp/odoo-users')) return canSetErpAccess(me);
   if (under('/erp/products') || under('/erp/decors')) return a.can(ErpArea.products);
   if (under('/erp/sales/deliveries')) return a.deliveries;
+  if (loc == '/erp/sales/test/new' || (under('/erp/sales/test') && loc.endsWith('/edit'))) return a.canQuote;
   if (under('/erp/sales')) return a.can(ErpArea.sales);
   if (under('/erp/accounting/to-invoice')) return a.can(ErpArea.accounting) && a.can(ErpArea.sales);
   if (under('/erp/accounting')) return a.can(ErpArea.accounting) || (loc.contains('statements') && a.can(ErpArea.purchasing));

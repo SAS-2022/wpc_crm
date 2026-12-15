@@ -8,6 +8,7 @@
 // total would include company 2's warehouse.
 
 const { ALLOWED_COMPANY_IDS } = require('../odoo');
+const { htmlToText } = require('../odooQuotes');
 
 const CTX = { allowed_company_ids: ALLOWED_COMPANY_IDS, active_test: false };
 
@@ -79,6 +80,22 @@ function stockOf(byWarehouse) {
   return out;
 }
 
+/** Quotation templates (their note = the terms and conditions) and each
+ *  company's default one, for quotations written from WPC. */
+async function readQuoteTemplates(odoo) {
+  const ctx = { allowed_company_ids: ALLOWED_COMPANY_IDS };
+  const rows = await odoo.call('sale.order.template', 'search_read',
+    [[['company_id', 'in', [false, ...ALLOWED_COMPANY_IDS]]]], { fields: ['name', 'company_id', 'note'], context: ctx });
+  const companies = await odoo.call('res.company', 'read', [ALLOWED_COMPANY_IDS, ['sale_order_template_id']], { context: ctx });
+  const defaults = {};
+  for (const c of companies) if (m2oId(c.sale_order_template_id)) defaults[c.id] = m2oId(c.sale_order_template_id);
+  return {
+    templates: rows.map((t) => ({ id: t.id, name: str(t.name), companyId: m2oId(t.company_id), terms: htmlToText(t.note) }))
+      .sort((a, b) => a.id - b.id),
+    defaults,
+  };
+}
+
 async function readProducts(odoo) {
   const rows = await odoo.searchReadAll('product.product', [['company_id', 'in', [false, ...ALLOWED_COMPANY_IDS]]], PRODUCT_FIELDS, { context: CTX });
   const warehouses = await readWarehouses(odoo);
@@ -89,7 +106,8 @@ async function readProducts(odoo) {
       { context: { ...CTX, warehouse_id: w.id, warehouse: w.id } });
   }
   const pricelists = await readPricelists(odoo);
-  return { rows, extra: { warehouses, pricelists, stock: stockOf(byWarehouse) } };
+  const quoteTemplates = await readQuoteTemplates(odoo);
+  return { rows, extra: { warehouses, pricelists, quoteTemplates, stock: stockOf(byWarehouse) } };
 }
 
 const ZERO = { onHand: 0, free: 0, incoming: 0, outgoing: 0, forecast: 0 };
@@ -145,7 +163,7 @@ const productsSpec = {
   /** Warehouses and pricelists for the pages (one small doc). */
   afterWrite: (store, extra, now) => store.write('erp_meta', [{
     id: 'products',
-    data: { warehouses: extra.warehouses, pricelists: extra.pricelists, syncedAt: now },
+    data: { warehouses: extra.warehouses, pricelists: extra.pricelists, quoteTemplates: extra.quoteTemplates || null, syncedAt: now },
   }]),
 };
 

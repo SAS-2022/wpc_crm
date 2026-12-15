@@ -847,6 +847,34 @@ service cloud.firestore {
         || erpSees('sales', erpHeader('erp_deliveries', id));
       allow write: if false;
     }
+    // Quotations written from WPC (ERP phase 2, 2026-12-15): the app queues
+    // a command; the odooCommandCreated function runs it on the Odoo TEST
+    // copy and checks the ERP access again. Only queued commands of oneself.
+    match /odoo_commands/{id} {
+      allow create: if active() && erpLevel('sales') != 'none'
+        && request.resource.data.byId == request.auth.uid
+        && request.resource.data.status == 'queued' && request.resource.data.target == 'test'
+        && request.resource.data.at == request.time
+        && request.resource.data.kind in ['quote.create', 'quote.update', 'quote.confirm', 'quote.cancel', 'quote.draft']
+        && request.resource.data.keys().hasOnly(['kind', 'target', 'byId', 'at', 'status', 'clientId', 'partnerId',
+             'companyId', 'orderId', 'baseWriteDate', 'validity', 'customerRef', 'note', 'templateId', 'lines']);
+      allow read: if active() && (resource.data.byId == request.auth.uid || isDeveloper());
+      allow update, delete: if false;
+    }
+    // Orders made from WPC on the test copy (read back by the function).
+    match /erp_test_sale_orders/{id} {
+      allow read: if erpSees('sales', resource.data);
+      allow write: if false;
+    }
+    match /erp_test_sale_lines/{id} {
+      allow read: if erpSees('sales', resource.data);
+      allow write: if false;
+    }
+    // Which Odoo contacts a CRM client is (to quote): anyone with Sales access.
+    match /odoo_links/{id} {
+      allow read: if erpLevel('sales') != 'none';
+      allow write: if false;
+    }
     // Accounting mirror (step 6, 2026-12-14): customer invoices / credit
     // notes + lines, customer payments, open receivable items.
     match /erp_invoices/{id} {

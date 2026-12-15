@@ -26,6 +26,7 @@ DateTime? odooDate(String s) {
 class OdooLine {
   OdooLine(Map<String, Object?> m)
       : productId = (m['productId'] as num?)?.toInt(),
+        lineId = (m['id'] as num?)?.toInt(),
         product = _str(m['product']),
         ref = _str(m['ref']),
         decorCode = _str(m['decorCode']),
@@ -38,9 +39,17 @@ class OdooLine {
         discount = _num(m['discount']),
         subtotal = _num(m['subtotal']),
         total = _num(m['total']),
-        uom = _str(m['uom']);
+        uom = _str(m['uom']),
+        kind = _str(m['kind']);
 
   final int? productId;
+
+  /// '' = product line; 'section' / 'note' (quotations written from WPC).
+  final String kind;
+  bool get isProduct => kind.isEmpty;
+
+  /// Odoo sale.order.line id (mirror lines; editing a quotation from WPC).
+  final int? lineId;
   final String product, ref, decorCode, color, description, uom;
   final double qty, delivered, invoiced, priceUnit, discount, subtotal, total;
 
@@ -52,6 +61,8 @@ class OdooLine {
 class OdooOrder {
   OdooOrder(Map<String, Object?> m)
       : id = (m['id'] as num?)?.toInt() ?? 0,
+        writeDate = _str(m['writeDate']),
+        partnerId = (m['partnerId'] as num?)?.toInt(),
         name = _str(m['name']),
         state = _str(m['state']),
         date = odooDate(_str(m['date'])),
@@ -67,6 +78,9 @@ class OdooOrder {
         invoiceStatus = _str(m['invoiceStatus']),
         deliveryStatus = _str(m['deliveryStatus']),
         hasPdf = m['hasPdf'] == true,
+        terms = _str(m['terms']),
+        templateName = _str(m['templateName']),
+        pdfSavedAt = _pdfSavedAt(m),
         lines = [for (final l in _list(m['lines'])) OdooLine(l)],
         lineCount = (m['lineCount'] as num?)?.toInt() ?? _list(m['lines']).length,
         // Sales mirror (erp_sale_orders) only:
@@ -81,12 +95,31 @@ class OdooOrder {
         toInvoiceValue = _num(m['toInvoice']),
         gone = m['gone'] == true;
 
+  /// Odoo write_date as Odoo writes it (conflict check when editing from WPC).
+  final String writeDate;
+
+  /// The Odoo contact the order is for (mirror).
+  final int? partnerId;
+
   final int id;
   final String name, state, salesperson, company, contact, customerRef, currency, invoiceStatus, deliveryStatus;
   final DateTime? date, validity, commitment;
   final double untaxed, tax, total;
   final bool hasPdf;
+
+  /// Terms (plain text) and quotation template: test orders written from WPC.
+  final String terms, templateName;
+
+  /// When WPC saved Odoo's PDF of this order (test orders), null when there's
+  /// no saved copy or the order changed since (then Share PDF reads Odoo).
+  final DateTime? pdfSavedAt;
   final List<OdooLine> lines;
+
+  static DateTime? _pdfSavedAt(Map<String, Object?> m) {
+    final pdf = m['pdf'];
+    if (pdf is! Map || pdf['writeDate'] != m['writeDate'] || pdf['at'] is! num) return null;
+    return DateTime.fromMillisecondsSinceEpoch((pdf['at'] as num).toInt());
+  }
 
   /// Lines on the order (the mirror's header docs carry no lines).
   final int lineCount;
@@ -133,8 +166,11 @@ class OdooOrder {
         'company': company, 'companyId': companyId, 'contact': contact, 'customer': customer, 'clientId': clientId,
         'customerRef': customerRef, 'untaxed': untaxed, 'tax': tax, 'total': total, 'currency': currency,
         'invoiceStatus': invoiceStatus, 'deliveryStatus': deliveryStatus, 'hasPdf': hasPdf, 'products': products,
-        'toDeliver': toDeliver, 'toInvoice': toInvoiceValue, 'gone': gone,
+        'toDeliver': toDeliver, 'toInvoice': toInvoiceValue, 'gone': gone, 'writeDate': writeDate,
+        'partnerId': partnerId, 'terms': terms, 'templateName': templateName, 'pdf': _pdfRaw,
       };
+  Map<String, Object?>? get _pdfRaw =>
+      pdfSavedAt == null ? null : {'writeDate': writeDate, 'at': pdfSavedAt!.millisecondsSinceEpoch};
 }
 
 /// Back to Odoo's UTC text, so [odooDate] reads it again.
@@ -208,6 +244,16 @@ Future<(String, Uint8List)?> fetchOdooOrderPdf(String clientId, int orderId) asy
       .call<Object?>({'clientId': clientId, 'orderId': orderId});
   final d = _map(res.data);
   if (d['missing'] == true || d['base64'] is! String) return null;
+  return (_str(d['name']), base64Decode(d['base64'] as String));
+}
+
+/// Odoo's PDF of a quotation written from WPC (TEST database).
+Future<(String, Uint8List)?> fetchOdooTestOrderPdf(int orderId) async {
+  final res = await FirebaseFunctions.instance
+      .httpsCallable('odooTestOrderPdf', options: HttpsCallableOptions(timeout: const Duration(minutes: 1)))
+      .call<Object?>({'orderId': orderId});
+  final d = _map(res.data);
+  if (d['base64'] is! String) return null;
   return (_str(d['name']), base64Decode(d['base64'] as String));
 }
 

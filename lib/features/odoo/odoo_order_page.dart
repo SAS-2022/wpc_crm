@@ -23,6 +23,8 @@ class OdooOrderPage extends StatelessWidget {
     this.clientName = '',
     this.extraActions = const [],
     this.extraTabs = const [],
+    this.showPdf = true,
+    this.fetchPdf,
   });
   final OdooOrder order;
 
@@ -33,6 +35,13 @@ class OdooOrderPage extends StatelessWidget {
   /// Sales workspace: "Open client", Deliveries tab.
   final List<Widget> extraActions;
   final List<ErpRecordTab> extraTabs;
+
+  /// False for orders on the Odoo test copy: the PDF function reads the live
+  /// database, where the same id is another order.
+  final bool showPdf;
+
+  /// Where the PDF comes from instead of `odooOrderPdf` (test orders).
+  final Future<(String, Uint8List)?> Function()? fetchPdf;
 
   static Future<void> open(BuildContext context, OdooOrder order, String clientId, String clientName) =>
       Navigator.of(context).push(MaterialPageRoute(
@@ -64,7 +73,7 @@ class OdooOrderPage extends StatelessWidget {
         ErpTile(l10n.odooVat, erpMoney(context, o.tax, o.currency)),
         ErpTile(l10n.odooTotal, erpMoney(context, o.total, o.currency)),
       ],
-      actions: [OdooOrderPdfButton(order: o, clientId: clientId), ...extraActions],
+      actions: [if (showPdf) OdooOrderPdfButton(order: o, clientId: clientId, fetch: fetchPdf), ...extraActions],
       tabs: [
         ErpRecordTab(l10n.erpTabLines, _Lines(order: o)),
         ErpRecordTab(
@@ -109,6 +118,15 @@ class _Lines extends StatelessWidget {
       }
       return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
         for (final l in o.lines) ...[
+          if (!l.isProduct)
+            Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 6),
+              child: Text(l.name,
+                  style: l.kind == 'section'
+                      ? theme.textTheme.titleSmall
+                      : theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
+            )
+          else
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -137,9 +155,13 @@ class _Lines extends StatelessWidget {
 
 /// Shares Odoo's own PDF of the order (fetched only when tapped).
 class OdooOrderPdfButton extends StatefulWidget {
-  const OdooOrderPdfButton({super.key, required this.order, required this.clientId});
+  const OdooOrderPdfButton({super.key, required this.order, required this.clientId, this.fetch});
   final OdooOrder order;
   final String clientId;
+
+  /// Another source (test orders: `odooTestOrderPdf`, which makes the PDF
+  /// link when there is none); the button is then always on.
+  final Future<(String, Uint8List)?> Function()? fetch;
 
   @override
   State<OdooOrderPdfButton> createState() => _OdooOrderPdfButtonState();
@@ -153,7 +175,7 @@ class _OdooOrderPdfButtonState extends State<OdooOrderPdfButton> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
-      final pdf = await fetchOdooOrderPdf(widget.clientId, widget.order.id);
+      final pdf = await (widget.fetch?.call() ?? fetchOdooOrderPdf(widget.clientId, widget.order.id));
       if (pdf == null) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.odooNoPdfYet)));
         return;
@@ -169,7 +191,7 @@ class _OdooOrderPdfButtonState extends State<OdooOrderPdfButton> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (!widget.order.hasPdf) {
+    if (widget.fetch == null && !widget.order.hasPdf) {
       return Tooltip(
         message: l10n.odooNoPdfYet,
         child: OutlinedButton.icon(onPressed: null, icon: const Icon(Icons.picture_as_pdf_outlined), label: Text(l10n.odooSharePdf)),

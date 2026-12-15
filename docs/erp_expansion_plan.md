@@ -134,6 +134,7 @@ Why not read Odoo live per screen: Odoo Online allows about 1 call a second, one
   - A switch per feature (`settings/erpWrites.{feature}`) and a dry-run mode on live.
 - **Rollout order:** client sync (existing plan) → quotations (create / edit / send) → confirm order → purchase requests / POs → register payments (accounting last; most sensitive). Each feature gets a test checklist on the test database before its switch turns on.
 - **Optional in-app approvals** (e.g. a discount above X % needs the sales manager) use the same queue status `needsApproval`.
+- **Built 2026-12-15 — quotations on the TEST database (web):** queue `odoo_commands` (kinds quote.create / quote.update / quote.confirm / quote.cancel / quote.draft, target `test` only) run by `odooCommandCreated` (one at a time; `functions/odooQuotes.js` checks lines and who may quote, `odooWriter` in `odoo.js` refuses the live database by URL and by `database.uuid`). Result read back into `erp_test_sale_orders` / `erp_test_sale_lines`. Pages under Sales → "Test quotations". Checked end to end on 2026-12-15 (S12762: create, edit, stale edit refused as a conflict, confirm, cancel; a driver refused). Not yet: send by email, PDF, live database, the bot user, per-feature switches.
 
 ## 8. Phase 3: WhatsApp
 - **WhatsApp Business Platform (Cloud API)** through the company's Meta Business account.

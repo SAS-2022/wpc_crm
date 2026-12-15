@@ -1,0 +1,187 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/app_user.dart';
+import '../../../core/erp_access.dart';
+import '../../clients/client.dart';
+import '../../odoo/odoo_client_data.dart';
+import '../erp_access_providers.dart';
+import '../products/erp_product.dart';
+
+// Quotations from WPC (ERP phase 2, Sales first, 2026-12-15): the app queues
+// `odoo_commands/{id}`; the function `odooCommandCreated` runs it on the Odoo
+// TEST copy (wpc-test-data) and reads the order back into
+// `erp_test_sale_orders` / `erp_test_sale_lines`. Logic here is pure (tested
+// in test/erp_quotes_test.dart); server checks in functions/odooQuotes.js.
+
+FirebaseFirestore get _db => FirebaseFirestore.instance;
+
+/// One line of the quotation form: a product, or (like Odoo's "Add a
+/// section" / "Add a note") a section title or a note.
+class QuoteLine {
+  const QuoteLine({
+    this.productId,
+    this.qty = 0,
+    this.price,
+    this.discount,
+    this.lineId,
+    this.label = '',
+    this.kind,
+    this.text = '',
+    this.description,
+  });
+
+  const QuoteLine.section(this.text, {this.lineId})
+      : kind = 'section', productId = null, qty = 0, price = null, discount = null, label = '', description = null;
+  const QuoteLine.note(this.text, {this.lineId})
+      : kind = 'note', productId = null, qty = 0, price = null, discount = null, label = '', description = null;
+
+  final int? productId;
+  final double qty;
+
+  /// null = Odoo's price (the customer's price list).
+  final double? price, discount;
+
+  /// Odoo line id when editing an existing quotation.
+  final int? lineId;
+
+  /// Product name (form only, not sent).
+  final String label;
+
+  /// null = product; 'section' | 'note'.
+  final String? kind;
+
+  /// Section / note text.
+  final String text;
+
+  /// Full text of a product line (product name + details); null = Odoo's.
+  final String? description;
+
+  bool get isProduct => kind == null;
+
+  Map<String, Object?> toMap() => isProduct
+      ? {
+          'productId': productId,
+          'qty': qty,
+          if (price != null) 'price': price,
+          if (discount != null) 'discount': discount,
+          if (description != null && description!.trim().isNotEmpty) 'description': description!.trim(),
+          if (lineId != null) 'lineId': lineId,
+        }
+      : {'kind': kind, 'text': text.trim(), if (lineId != null) 'lineId': lineId};
+
+  /// Value for the form's estimate (Odoo sets the real price).
+  double estimate(double listPrice) => isProduct ? qty * (price ?? listPrice) * (1 - (discount ?? 0) / 100) : 0;
+}
+
+/// A product line's text in Odoo: the product name, then the details typed
+/// under it on their own lines.
+String quoteLineText(String product, String details) =>
+    details.trim().isEmpty ? product : '$product\n${details.trim()}';
+
+/// The details typed under a product (Odoo's line text without the product
+/// name it starts with).
+String quoteLineDetails(String lineText, String product) {
+  final t = lineText.trim();
+  if (product.isNotEmpty && t.startsWith(product)) return t.substring(product.length).trim();
+  return t == product ? '' : t;
+}
+
+/// Odoo's quotation templates offered for a company (theirs + shared).
+List<ErpQuoteTemplate> quoteTemplatesFor(List<ErpQuoteTemplate> all, int companyId) =>
+    [for (final t in all) if (t.companyId == null || t.companyId == companyId) t];
+
+/// The form's problems before sending; same rules as odooQuotes.js.
+enum QuoteProblem { noCustomer, noCompany, noLines, badQty, badPrice, badDiscount, emptyText }
+
+List<QuoteProblem> quoteProblems({required int? partnerId, required int? companyId, required List<QuoteLine> lines}) {
+  final products = [for (final l in lines) if (l.isProduct) l];
+  return [
+    if (partnerId == null || partnerId <= 0) QuoteProblem.noCustomer,
+    if (companyId != 1 && companyId != 4) QuoteProblem.noCompany,
+    if (products.isEmpty) QuoteProblem.noLines,
+    if (products.any((l) => !(l.qty > 0))) QuoteProblem.badQty,
+    if (products.any((l) => l.price != null && l.price! < 0)) QuoteProblem.badPrice,
+    if (products.any((l) => l.discount != null && (l.discount! < 0 || l.discount! > 100))) QuoteProblem.badDiscount,
+    if (lines.any((l) => !l.isProduct && l.text.trim().isEmpty)) QuoteProblem.emptyText,
+  ];
+}
+
+/// CRM clients the person may quote for: own = theirs, team = theirs and
+/// their sales execs' (users.kamId), all = every client.
+List<Client> quotableClients(List<Client> clients, AppUser me, ErpLevel level, List<AppUser> users) {
+  if (level == ErpLevel.all) return clients;
+  if (level == ErpLevel.none) return const [];
+  final team = level == ErpLevel.team ? {for (final u in users) if (u.kamId == me.id) u.id} : const <String>{};
+  return [for (final c in clients) if (c.assignedTo == me.id || team.contains(c.assignedTo)) c];
+}
+
+/// What may be done with a test order now (Odoo sale.order state).
+({bool edit, bool confirm, bool cancel, bool toDraft}) quoteActions(String state) => (
+      edit: state == 'draft' || state == 'sent',
+      confirm: state == 'draft' || state == 'sent',
+      cancel: state == 'draft' || state == 'sent' || state == 'sale',
+      toDraft: state == 'cancel',
+    );
+
+/// A command doc as the function leaves it.
+class OdooCommand {
+  OdooCommand(this.id, Map<String, Object?> m)
+      : status = '${m['status'] ?? ''}',
+        error = '${m['error'] ?? ''}',
+        orderId = ((m['result'] as Map?)?['orderId'] as num?)?.toInt(),
+        orderName = '${(m['result'] as Map?)?['name'] ?? ''}';
+
+  final String id, status, error, orderName;
+  final int? orderId;
+
+  bool get finished => status == 'done' || status == 'failed' || status == 'conflict';
+}
+
+/// Queues a command (rules: own, queued, test target).
+Future<String> sendOdooCommand(String uid, String kind, Map<String, Object?> payload) async {
+  final ref = await _db.collection('odoo_commands').add({
+    'kind': kind,
+    'target': 'test',
+    'byId': uid,
+    'at': FieldValue.serverTimestamp(),
+    'status': 'queued',
+    ...payload,
+  });
+  return ref.id;
+}
+
+final odooCommandProvider = StreamProvider.family<OdooCommand?, String>((ref, id) => _db
+    .doc('odoo_commands/$id')
+    .snapshots()
+    .map((s) => s.exists ? OdooCommand(s.id, s.data()!) : null));
+
+/// The Odoo contacts a CRM client is linked to ({id, name}).
+final odooLinkProvider = FutureProvider.family<List<({int id, String name})>, String>((ref, clientId) async {
+  final s = await _db.doc('odoo_links/$clientId').get();
+  final d = s.data() ?? const {};
+  final ids = [for (final v in (d['odooIds'] as List? ?? const [])) if (v is num) v.toInt()];
+  final names = d['names'] as List? ?? const [];
+  return [for (var i = 0; i < ids.length; i++) (id: ids[i], name: i < names.length ? '${names[i]}' : '#${ids[i]}')];
+});
+
+Map<String, Object?> _withId(DocumentSnapshot<Map<String, dynamic>> d) => {...?d.data(), 'id': int.tryParse(d.id) ?? 0};
+
+/// Orders made from WPC on the test copy, within the person's Sales level.
+final erpTestOrdersProvider = StreamProvider<List<OdooOrder>>((ref) {
+  final q = erpQuery(ref, 'erp_test_sale_orders');
+  if (q == null) return Stream.value(const []);
+  return q.snapshots().map((s) => [for (final d in s.docs) OdooOrder(_withId(d))]
+    ..sort((a, b) => b.id.compareTo(a.id)));
+});
+
+/// One test order with its lines.
+final erpTestOrderProvider = StreamProvider.family<OdooOrder?, int>((ref, id) {
+  if (!erpCanRead(ref, 'erp_test_sale_orders')) return Stream.value(null);
+  return _db.doc('erp_test_sale_orders/$id').snapshots().asyncMap((s) async {
+    if (!s.exists) return null;
+    final lines = await _db.doc('erp_test_sale_lines/$id').get();
+    final rows = [for (final l in (lines.data()?['lines'] as List? ?? const [])) if (l is Map) l.map((k, v) => MapEntry('$k', v))];
+    return OdooOrder(_withId(s)).withLines(rows);
+  });
+});

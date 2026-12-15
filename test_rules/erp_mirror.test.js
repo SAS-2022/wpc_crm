@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 
 let env;
 const users = {
@@ -26,6 +26,7 @@ const paths = [
   'erp_invoices/909', 'erp_invoice_lines/909', 'erp_payments/909', 'erp_receivables/909',
   'erp_purchase_orders/909', 'erp_purchase_lines/909', 'erp_receipts/909', 'erp_receipt_moves/909',
   'erp_vendor_bills/909', 'erp_vendor_bill_lines/909', 'erp_landed_costs/909',
+  'erp_test_sale_orders/909', 'erp_test_sale_lines/909',
 ];
 // 909 belongs to exec (team: kam); 910 to nobody.
 const owners = { ownerIds: ['exec'], teamIds: ['exec', 'kam'] };
@@ -120,6 +121,39 @@ test('erpAccess: set by the sales manager / GM only, never by the person or LM /
 test('erp_meta: also the sales manager / GM without ERP access (linking Odoo users)', async () => {
   await assertSucceeds(read('gm', 'erp_meta/odooUsers'));
   await assertFails(read('hr', 'erp_meta/odooUsers'));
+});
+
+// --- Quotations from WPC (phase 2, 2026-12-15) ---------------------------------
+const quote = (uid, extra = {}) => ({
+  kind: 'quote.create', target: 'test', byId: uid, at: serverTimestamp(), status: 'queued',
+  clientId: 'c1', partnerId: 55, companyId: 1, lines: [{ productId: 9, qty: 1 }], ...extra,
+});
+
+test('commands: queued by oneself, test target only, nobody changes them; only own read', async () => {
+  const ref = await assertSucceeds(addDoc(collection(fs('exec'), 'odoo_commands'), quote('exec')));
+  // The form sends the terms template, sections / notes and descriptions.
+  await assertSucceeds(addDoc(collection(fs('exec'), 'odoo_commands'), quote('exec', {
+    templateId: 5, validity: '2026-12-30', customerRef: 'PO-1', note: 'x',
+    lines: [{ kind: 'section', text: 'Panels' }, { productId: 9, qty: 2, price: 10, description: 'a\nb' }],
+  })));
+  await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), quote('kam')));
+  await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), quote('exec', { target: 'live' })));
+  await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), quote('exec', { status: 'done' })));
+  await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), quote('exec', { kind: 'partner.create' })));
+  await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), quote('exec', { user_id: 3 })));
+  // No Sales level: no commands.
+  await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), quote('procurement')));
+  await assertSucceeds(getDoc(doc(fs('exec'), 'odoo_commands', ref.id)));
+  await assertFails(getDoc(doc(fs('kam'), 'odoo_commands', ref.id)));
+  await assertFails(updateDoc(doc(fs('exec'), 'odoo_commands', ref.id), { status: 'done' }));
+  await assertFails(deleteDoc(doc(fs('exec'), 'odoo_commands', ref.id)));
+});
+
+test('odoo_links: readable with a Sales level, not without', async () => {
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'odoo_links/c1'), { odooIds: [55] }));
+  await assertSucceeds(read('exec', 'odoo_links/c1'));
+  await assertFails(read('procurement', 'odoo_links/c1'));
+  await assertFails(setDoc(doc(fs('wissam'), 'odoo_links/c1'), { odooIds: [1] }));
 });
 
 function assert(ok) { if (!ok) throw new Error('assertion failed'); }

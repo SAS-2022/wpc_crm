@@ -11472,4 +11472,230 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get erpAccessUseDefault => 'Back to the role default';
+
+  @override
+  String get quoteTestBanner =>
+      'Odoo TEST database (wpc-test-data): quotations here never reach the live Odoo and send no emails.';
+
+  @override
+  String get quoteTestTitle => 'Test quotations';
+
+  @override
+  String get quoteTestEmpty =>
+      'No quotations made from WPC yet. Tap \"New quotation\" to try one on the Odoo test database.';
+
+  @override
+  String get quoteNew => 'New quotation';
+
+  @override
+  String get quoteCreate => 'Create in Odoo';
+
+  @override
+  String get quoteSaveChanges => 'Save in Odoo';
+
+  @override
+  String get quoteEdit => 'Edit';
+
+  @override
+  String quoteEditTitle(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get quoteConfirm => 'Confirm order';
+
+  @override
+  String quoteConfirmAsk(String name) {
+    return 'Confirm $name as a sales order? Odoo creates its delivery.';
+  }
+
+  @override
+  String get quoteCancel => 'Cancel';
+
+  @override
+  String quoteCancelAsk(String name) {
+    return 'Cancel $name? A confirmed order\'s delivery is cancelled too. No email is sent.';
+  }
+
+  @override
+  String get quoteToDraft => 'Back to quotation';
+
+  @override
+  String get quoteYes => 'Yes';
+
+  @override
+  String get quoteNotFound => 'Quotation not found';
+
+  @override
+  String get quoteNotAllowed =>
+      'You may not create quotations. Ask the sales manager (Settings → ERP access).';
+
+  @override
+  String get quoteSending => 'Sending to Odoo…';
+
+  @override
+  String get quoteQueued => 'Waiting for its turn…';
+
+  @override
+  String get quoteRunning => 'Odoo is working on it…';
+
+  @override
+  String get quoteFailed => 'Odoo didn\'t accept it';
+
+  @override
+  String get quoteConflictTitle => 'Changed in Odoo';
+
+  @override
+  String get quoteConflict =>
+      'Someone changed this order in Odoo after you opened it. The page now shows the latest version: check it and try again.';
+
+  @override
+  String get quoteCustomer => 'Customer';
+
+  @override
+  String get quoteNotLinked =>
+      'This client isn\'t linked to an Odoo contact yet, so a quotation can\'t be made for it.';
+
+  @override
+  String get quoteOdooContact => 'Odoo contact';
+
+  @override
+  String quoteOdooContactIs(String name) {
+    return 'Odoo contact: $name';
+  }
+
+  @override
+  String get quoteCompany => 'Company';
+
+  @override
+  String get quoteCompanyWpc => 'Wood Panels Co';
+
+  @override
+  String get quoteCompanyServiceCenter => 'WPC Service Center';
+
+  @override
+  String get quoteOdooDefault => 'Odoo\'s default';
+
+  @override
+  String get quoteCustomerRef => 'Customer reference';
+
+  @override
+  String get quoteProduct => 'Product';
+
+  @override
+  String get quoteQty => 'Quantity';
+
+  @override
+  String get quotePrice => 'Unit price';
+
+  @override
+  String get quoteDiscount => 'Discount';
+
+  @override
+  String get quotePriceHint =>
+      'The price starts at the product\'s sales price; change it to give this customer another price.';
+
+  @override
+  String get quoteAddLine => 'Add product';
+
+  @override
+  String get quoteRemoveLine => 'Remove line';
+
+  @override
+  String get quoteAddSection => 'Add a section';
+
+  @override
+  String get quoteAddNote => 'Add a note';
+
+  @override
+  String get quoteSectionHint => 'Section title, e.g. Kitchen';
+
+  @override
+  String get quoteNoteHint => 'Note shown on the quotation';
+
+  @override
+  String get quoteDescription => 'Description (shown under the product)';
+
+  @override
+  String get quoteAddDescription => 'Add description';
+
+  @override
+  String get quoteSubtotal => 'Subtotal';
+
+  @override
+  String get quoteNeedText => 'A section or note needs a text';
+
+  @override
+  String get quoteTabHint =>
+      'Tab on the last box of the last line adds a new product line. Drag ⋮⋮ to move a line or section.';
+
+  @override
+  String get quoteDragHint => 'Drag to move this line';
+
+  @override
+  String quotePdfSaved(String when) {
+    return 'Odoo\'s PDF is saved in WPC ($when) – Share PDF uses it without going back to Odoo';
+  }
+
+  @override
+  String get quoteTerms => 'Terms and conditions';
+
+  @override
+  String get quoteTemplate => 'Quotation template';
+
+  @override
+  String get quoteNoTemplate => 'No template';
+
+  @override
+  String get quoteEditTerms => 'Change the terms for this quotation';
+
+  @override
+  String get quoteTermsFromTemplate =>
+      'Odoo adds these terms from the template.';
+
+  @override
+  String get quoteTermsLoading =>
+      'Loading Odoo\'s templates… (they appear after the next product sync)';
+
+  @override
+  String get quoteTermsTab => 'Terms';
+
+  @override
+  String get quoteNoTerms => 'No terms on this quotation.';
+
+  @override
+  String get quoteNote => 'Terms and conditions / note';
+
+  @override
+  String quoteEstimate(String amount) {
+    return 'Estimate before VAT: $amount (Odoo sets the final prices)';
+  }
+
+  @override
+  String get quoteNeedCustomer => 'Pick a customer linked to Odoo';
+
+  @override
+  String get quoteNeedCompany => 'Pick the company';
+
+  @override
+  String get quoteNeedLines => 'Add at least one product';
+
+  @override
+  String get quoteNeedProduct => 'Pick a product';
+
+  @override
+  String get quoteBadQty => 'Each quantity must be above 0';
+
+  @override
+  String get quoteBadPrice => 'A price can\'t be negative';
+
+  @override
+  String get quoteBadDiscount => 'Discount must be 0–100 %';
+
+  @override
+  String get erpAccessQuotes => 'Quotations';
+
+  @override
+  String get erpAccessQuotesHint =>
+      'May create, edit, confirm and cancel quotations from WPC for the customers their Sales level covers (Odoo test database for now)';
 }

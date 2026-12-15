@@ -20,7 +20,7 @@ const ORDER_FIELDS = [
 const LINE_FIELDS = [
   'order_id', 'product_id', 'name', 'product_uom_qty', 'qty_delivered', 'qty_invoiced', 'price_unit',
   'discount', 'price_subtotal', 'price_total', 'product_uom', 'sequence', 'write_date',
-  'qty_to_invoice', 'untaxed_amount_to_invoice', 'untaxed_amount_invoiced',
+  'qty_to_invoice', 'untaxed_amount_to_invoice', 'untaxed_amount_invoiced', 'display_type',
 ];
 const PICKING_FIELDS = [
   'name', 'state', 'scheduled_date', 'date_deadline', 'date_done', 'origin', 'partner_id', 'sale_id',
@@ -108,9 +108,11 @@ async function changedIds(odoo, { model, since, domain, childModel, parentField,
 }
 
 /** Headers (all, or those changed since) + their children, in chunks of 1000. */
-async function readWithChildren(odoo, { model, fields, domain, since, childModel, childFields, parentField, childDomain = [] }) {
+async function readWithChildren(odoo, { model, fields, domain, since, ids: only, childModel, childFields, parentField, childDomain = [] }) {
   let rows;
-  if (!since) {
+  if (only) {
+    rows = await odoo.searchReadAll(model, [...domain, ['id', 'in', only]], fields, { context: CTX });
+  } else if (!since) {
     rows = await odoo.searchReadAll(model, domain, fields, { context: CTX });
   } else {
     const ids = await changedIds(odoo, { model, since, domain, childModel, parentField, childDomain });
@@ -130,11 +132,12 @@ async function readWithChildren(odoo, { model, fields, domain, since, childModel
 
 // --- Sale orders -------------------------------------------------------------
 
-async function readOrders(odoo, { since, links } = {}) {
+/** [sections] = also section / note lines (quotations written from WPC). */
+async function readOrders(odoo, { since, ids, links, sections = false } = {}) {
   const { rows, children, newest } = await readWithChildren(odoo, {
-    model: 'sale.order', fields: ORDER_FIELDS, domain: [COMPANY], since,
+    model: 'sale.order', fields: ORDER_FIELDS, domain: [COMPANY], since, ids,
     childModel: 'sale.order.line', childFields: LINE_FIELDS, parentField: 'order_id',
-    childDomain: [['display_type', '=', false]],
+    childDomain: sections ? [] : [['display_type', '=', false]],
   });
   const partners = rows.length ? await readPartners(odoo, rows.map((r) => m2oId(r.partner_id))) : new Map();
   const products = children.length ? await readProducts(odoo, children.map((l) => m2oId(l.product_id))) : new Map();
@@ -173,6 +176,7 @@ function lineOf(l, products) {
     subtotal: num(l.price_subtotal),
     total: num(l.price_total),
     uom: m2oName(l.product_uom),
+    ...(l.display_type === 'line_section' ? { kind: 'section' } : l.display_type === 'line_note' ? { kind: 'note' } : {}),
   };
 }
 

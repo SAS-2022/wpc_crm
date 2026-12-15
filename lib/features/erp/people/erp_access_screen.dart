@@ -159,6 +159,7 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
         DataColumn(label: Text(l10n.erpAccessPerson)),
         for (final a in ErpArea.values) DataColumn(label: Text(areaText(a))),
         DataColumn(label: Tooltip(message: l10n.erpAccessCostsHint, child: Text(l10n.erpAccessCosts))),
+        DataColumn(label: Tooltip(message: l10n.erpAccessQuotesHint, child: Text(l10n.erpAccessQuotes))),
         const DataColumn(label: SizedBox.shrink()),
       ],
       rows: [
@@ -169,6 +170,13 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
             DataCell(Switch(
               value: isDeveloper(p) || p.erpAccess.costs,
               onChanged: isDeveloper(p) || _busy ? null : (v) => _save(p.id, p.erpAccess.withCosts(v)),
+            )),
+            DataCell(Switch(
+              value: isDeveloper(p) || p.erpAccess.quotes,
+              // Needs a Sales level (what they may quote for).
+              onChanged: isDeveloper(p) || _busy || !p.erpAccess.can(ErpArea.sales)
+                  ? null
+                  : (v) => _save(p.id, p.erpAccess.withQuotes(v)),
             )),
             DataCell(isDeveloper(p) || p.erpAccess == ErpAccess.defaultsFor(p)
                 ? const SizedBox.shrink()

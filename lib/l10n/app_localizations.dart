@@ -18590,6 +18590,414 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to the role default'**
   String get erpAccessUseDefault;
+
+  /// No description provided for @quoteTestBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo TEST database (wpc-test-data): quotations here never reach the live Odoo and send no emails.'**
+  String get quoteTestBanner;
+
+  /// No description provided for @quoteTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Test quotations'**
+  String get quoteTestTitle;
+
+  /// No description provided for @quoteTestEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No quotations made from WPC yet. Tap \"New quotation\" to try one on the Odoo test database.'**
+  String get quoteTestEmpty;
+
+  /// No description provided for @quoteNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New quotation'**
+  String get quoteNew;
+
+  /// No description provided for @quoteCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create in Odoo'**
+  String get quoteCreate;
+
+  /// No description provided for @quoteSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save in Odoo'**
+  String get quoteSaveChanges;
+
+  /// No description provided for @quoteEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get quoteEdit;
+
+  /// No description provided for @quoteEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String quoteEditTitle(String name);
+
+  /// No description provided for @quoteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm order'**
+  String get quoteConfirm;
+
+  /// No description provided for @quoteConfirmAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm {name} as a sales order? Odoo creates its delivery.'**
+  String quoteConfirmAsk(String name);
+
+  /// No description provided for @quoteCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get quoteCancel;
+
+  /// No description provided for @quoteCancelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {name}? A confirmed order\'s delivery is cancelled too. No email is sent.'**
+  String quoteCancelAsk(String name);
+
+  /// No description provided for @quoteToDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to quotation'**
+  String get quoteToDraft;
+
+  /// No description provided for @quoteYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get quoteYes;
+
+  /// No description provided for @quoteNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation not found'**
+  String get quoteNotFound;
+
+  /// No description provided for @quoteNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You may not create quotations. Ask the sales manager (Settings → ERP access).'**
+  String get quoteNotAllowed;
+
+  /// No description provided for @quoteSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending to Odoo…'**
+  String get quoteSending;
+
+  /// No description provided for @quoteQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for its turn…'**
+  String get quoteQueued;
+
+  /// No description provided for @quoteRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo is working on it…'**
+  String get quoteRunning;
+
+  /// No description provided for @quoteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo didn\'t accept it'**
+  String get quoteFailed;
+
+  /// No description provided for @quoteConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed in Odoo'**
+  String get quoteConflictTitle;
+
+  /// No description provided for @quoteConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone changed this order in Odoo after you opened it. The page now shows the latest version: check it and try again.'**
+  String get quoteConflict;
+
+  /// No description provided for @quoteCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get quoteCustomer;
+
+  /// No description provided for @quoteNotLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'This client isn\'t linked to an Odoo contact yet, so a quotation can\'t be made for it.'**
+  String get quoteNotLinked;
+
+  /// No description provided for @quoteOdooContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo contact'**
+  String get quoteOdooContact;
+
+  /// No description provided for @quoteOdooContactIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo contact: {name}'**
+  String quoteOdooContactIs(String name);
+
+  /// No description provided for @quoteCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get quoteCompany;
+
+  /// No description provided for @quoteCompanyWpc.
+  ///
+  /// In en, this message translates to:
+  /// **'Wood Panels Co'**
+  String get quoteCompanyWpc;
+
+  /// No description provided for @quoteCompanyServiceCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'WPC Service Center'**
+  String get quoteCompanyServiceCenter;
+
+  /// No description provided for @quoteOdooDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo\'s default'**
+  String get quoteOdooDefault;
+
+  /// No description provided for @quoteCustomerRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer reference'**
+  String get quoteCustomerRef;
+
+  /// No description provided for @quoteProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get quoteProduct;
+
+  /// No description provided for @quoteQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get quoteQty;
+
+  /// No description provided for @quotePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit price'**
+  String get quotePrice;
+
+  /// No description provided for @quoteDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount'**
+  String get quoteDiscount;
+
+  /// No description provided for @quotePriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The price starts at the product\'s sales price; change it to give this customer another price.'**
+  String get quotePriceHint;
+
+  /// No description provided for @quoteAddLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add product'**
+  String get quoteAddLine;
+
+  /// No description provided for @quoteRemoveLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove line'**
+  String get quoteRemoveLine;
+
+  /// No description provided for @quoteAddSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a section'**
+  String get quoteAddSection;
+
+  /// No description provided for @quoteAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note'**
+  String get quoteAddNote;
+
+  /// No description provided for @quoteSectionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Section title, e.g. Kitchen'**
+  String get quoteSectionHint;
+
+  /// No description provided for @quoteNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Note shown on the quotation'**
+  String get quoteNoteHint;
+
+  /// No description provided for @quoteDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (shown under the product)'**
+  String get quoteDescription;
+
+  /// No description provided for @quoteAddDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add description'**
+  String get quoteAddDescription;
+
+  /// No description provided for @quoteSubtotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtotal'**
+  String get quoteSubtotal;
+
+  /// No description provided for @quoteNeedText.
+  ///
+  /// In en, this message translates to:
+  /// **'A section or note needs a text'**
+  String get quoteNeedText;
+
+  /// No description provided for @quoteTabHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab on the last box of the last line adds a new product line. Drag ⋮⋮ to move a line or section.'**
+  String get quoteTabHint;
+
+  /// No description provided for @quoteDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move this line'**
+  String get quoteDragHint;
+
+  /// No description provided for @quotePdfSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo\'s PDF is saved in WPC ({when}) – Share PDF uses it without going back to Odoo'**
+  String quotePdfSaved(String when);
+
+  /// No description provided for @quoteTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms and conditions'**
+  String get quoteTerms;
+
+  /// No description provided for @quoteTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation template'**
+  String get quoteTemplate;
+
+  /// No description provided for @quoteNoTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'No template'**
+  String get quoteNoTemplate;
+
+  /// No description provided for @quoteEditTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the terms for this quotation'**
+  String get quoteEditTerms;
+
+  /// No description provided for @quoteTermsFromTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo adds these terms from the template.'**
+  String get quoteTermsFromTemplate;
+
+  /// No description provided for @quoteTermsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading Odoo\'s templates… (they appear after the next product sync)'**
+  String get quoteTermsLoading;
+
+  /// No description provided for @quoteTermsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get quoteTermsTab;
+
+  /// No description provided for @quoteNoTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'No terms on this quotation.'**
+  String get quoteNoTerms;
+
+  /// No description provided for @quoteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms and conditions / note'**
+  String get quoteNote;
+
+  /// No description provided for @quoteEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate before VAT: {amount} (Odoo sets the final prices)'**
+  String quoteEstimate(String amount);
+
+  /// No description provided for @quoteNeedCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a customer linked to Odoo'**
+  String get quoteNeedCustomer;
+
+  /// No description provided for @quoteNeedCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the company'**
+  String get quoteNeedCompany;
+
+  /// No description provided for @quoteNeedLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one product'**
+  String get quoteNeedLines;
+
+  /// No description provided for @quoteNeedProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a product'**
+  String get quoteNeedProduct;
+
+  /// No description provided for @quoteBadQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Each quantity must be above 0'**
+  String get quoteBadQty;
+
+  /// No description provided for @quoteBadPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'A price can\'t be negative'**
+  String get quoteBadPrice;
+
+  /// No description provided for @quoteBadDiscount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount must be 0–100 %'**
+  String get quoteBadDiscount;
+
+  /// No description provided for @erpAccessQuotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotations'**
+  String get erpAccessQuotes;
+
+  /// No description provided for @erpAccessQuotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'May create, edit, confirm and cancel quotations from WPC for the customers their Sales level covers (Odoo test database for now)'**
+  String get erpAccessQuotesHint;
 }
 
 class _AppLocalizationsDelegate

@@ -188,11 +188,34 @@ class ErpProductsMeta {
   ErpProductsMeta(Map<String, Object?> m)
       : warehouses = [for (final w in _list(m['warehouses'])) ErpWarehouse(w)],
         pricelists = [for (final p in _list(m['pricelists'])) ErpPricelist(p)],
+        quoteTemplates = [for (final t in _list(_map(m['quoteTemplates'] ?? const {})['templates'])) ErpQuoteTemplate(t)],
+        defaultTemplates = {
+          for (final e in _map(_map(m['quoteTemplates'] ?? const {})['defaults'] ?? const {}).entries)
+            if (int.tryParse(e.key) != null && e.value is num) int.parse(e.key): (e.value as num).toInt(),
+        },
         syncedAt = _int(m['syncedAt']) == null ? null : DateTime.fromMillisecondsSinceEpoch(_int(m['syncedAt'])!);
   static final empty = ErpProductsMeta(const {});
   final List<ErpWarehouse> warehouses;
   final List<ErpPricelist> pricelists;
+
+  /// Odoo quotation templates (their terms) and each company's default one.
+  final List<ErpQuoteTemplate> quoteTemplates;
+  final Map<int, int> defaultTemplates;
   final DateTime? syncedAt;
+}
+
+/// An Odoo quotation template: its note is the quotation's terms.
+class ErpQuoteTemplate {
+  ErpQuoteTemplate(Map<String, Object?> m)
+      : id = _int(m['id']) ?? 0,
+        name = '${m['name'] ?? ''}',
+        companyId = _int(m['companyId']),
+        terms = '${m['terms'] ?? ''}';
+  final int id;
+  final String name, terms;
+
+  /// null = every company.
+  final int? companyId;
 }
 
 class ErpProductCost {

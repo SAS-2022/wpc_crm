@@ -51,15 +51,22 @@ enum ErpLevel {
 }
 
 class ErpAccess {
-  const ErpAccess(this.levels, {this.costs = false});
+  const ErpAccess(this.levels, {this.costs = false, this.quotes = false});
 
   static const none = ErpAccess({});
-  static final full = ErpAccess({for (final a in ErpArea.values) a: ErpLevel.all}, costs: true);
+  static final full = ErpAccess({for (final a in ErpArea.values) a: ErpLevel.all}, costs: true, quotes: true);
 
   final Map<ErpArea, ErpLevel> levels;
 
   /// Product costs and vendor prices on the product pages (sensitive).
   final bool costs;
+
+  /// Create / edit / confirm / cancel quotations from WPC (ERP phase 2,
+  /// 2026-12-15; Odoo test copy only for now), for the customers their Sales
+  /// level covers. Needs a Sales level.
+  final bool quotes;
+
+  bool get canQuote => quotes && can(ErpArea.sales);
 
   ErpLevel of(ErpArea a) => levels[a] ?? ErpLevel.none;
   bool can(ErpArea a) => of(a) != ErpLevel.none;
@@ -75,33 +82,35 @@ class ErpAccess {
   bool get salesAll => of(ErpArea.sales) == ErpLevel.all;
 
   ErpAccess withLevel(ErpArea a, ErpLevel l) =>
-      ErpAccess({...levels, a: a.levels.contains(l) ? l : ErpLevel.none}, costs: costs);
-  ErpAccess withCosts(bool on) => ErpAccess(levels, costs: on);
+      ErpAccess({...levels, a: a.levels.contains(l) ? l : ErpLevel.none}, costs: costs, quotes: quotes);
+  ErpAccess withCosts(bool on) => ErpAccess(levels, costs: on, quotes: quotes);
+  ErpAccess withQuotes(bool on) => ErpAccess(levels, costs: costs, quotes: on);
 
   static ErpAccess fromMap(Object? data) {
     if (data is! Map) return none;
     return ErpAccess({
       for (final a in ErpArea.values)
         if (ErpLevel.from(data[a.key]) case final l when l != ErpLevel.none && a.levels.contains(l)) a: l,
-    }, costs: data['costs'] == true);
+    }, costs: data['costs'] == true, quotes: data['quotes'] == true);
   }
 
   Map<String, Object> toMap() => {
         for (final a in ErpArea.values) a.key: of(a).value,
         'costs': costs,
+        'quotes': quotes,
       };
 
   @override
   bool operator ==(Object other) =>
-      other is ErpAccess && other.costs == costs && ErpArea.values.every((a) => other.of(a) == of(a));
+      other is ErpAccess && other.costs == costs && other.quotes == quotes && ErpArea.values.every((a) => other.of(a) == of(a));
 
   @override
-  int get hashCode => Object.hash(costs, Object.hashAll(ErpArea.values.map(of)));
+  int get hashCode => Object.hash(costs, quotes, Object.hashAll(ErpArea.values.map(of)));
 
   /// The best of both, area by area (a person with several roles).
   ErpAccess merge(ErpAccess o) => ErpAccess({
         for (final a in ErpArea.values) a: of(a) >= o.of(a) ? of(a) : o.of(a),
-      }, costs: costs || o.costs);
+      }, costs: costs || o.costs, quotes: quotes || o.quotes);
 
   /// Starting point per role (ERP plan section 5, decision 3: costs only for
   /// procurement, the GM and the sales manager). "Fill from role defaults"
@@ -109,18 +118,18 @@ class ErpAccess {
   static ErpAccess roleDefault(UserRole role) {
     const n = ErpLevel.none, own = ErpLevel.own, team = ErpLevel.team, all = ErpLevel.all;
     ErpAccess a(ErpLevel products, ErpLevel sales, ErpLevel stock, ErpLevel accounting, ErpLevel purchasing,
-            {bool costs = false}) =>
+            {bool costs = false, bool quotes = false}) =>
         ErpAccess({
           ErpArea.products: products,
           ErpArea.sales: sales,
           ErpArea.stock: stock,
           ErpArea.accounting: accounting,
           ErpArea.purchasing: purchasing,
-        }..removeWhere((_, l) => l == n), costs: costs);
+        }..removeWhere((_, l) => l == n), costs: costs, quotes: quotes);
     return switch (role) {
-      UserRole.salesExec => a(all, own, n, own, n),
-      UserRole.kam => a(all, team, n, team, n),
-      UserRole.salesManager || UserRole.gm => a(all, all, all, all, all, costs: true),
+      UserRole.salesExec => a(all, own, n, own, n, quotes: true),
+      UserRole.kam => a(all, team, n, team, n, quotes: true),
+      UserRole.salesManager || UserRole.gm => a(all, all, all, all, all, costs: true, quotes: true),
       UserRole.accounting => a(all, all, n, all, all),
       UserRole.procurement => a(all, n, all, n, all, costs: true),
       UserRole.logisticsManager => a(all, n, all, n, n),

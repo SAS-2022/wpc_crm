@@ -1,7 +1,10 @@
 // Odoo client for Cloud Functions (Odoo Online 18.0, JSON-RPC /jsonrpc).
-// READ-ONLY for now (user decision 2026-12-13): `call` refuses every method
-// that isn't in READ_METHODS. Writes will be added only after testing on a
-// duplicate database with a separate bot user.
+// `odooClient` is READ-ONLY (user decision 2026-12-13): `call` refuses every
+// method that isn't in READ_METHODS. Writes (ERP phase 2, 2026-12-15) go only
+// through `odooWriter`, which works ONLY on the test copy (TEST_URL; it reads
+// database.uuid / web.base.url and refuses the live database) and only for
+// what WRITE_ALLOWED lists. Live writes need a separate bot user and a user
+// decision; until then LIVE_WRITES stays false.
 // Keep every Odoo call in this file: JSON-RPC is removed in Odoo 22, so the
 // switch to the JSON-2 API should only touch this module.
 
@@ -67,4 +70,109 @@ function odooClient({ login, apiKey, url = ODOO_URL, db = ODOO_DB, fetchFn = fet
   return { call, searchReadAll };
 }
 
-module.exports = { odooClient, IGNORED_COMPANY_IDS, ALLOWED_COMPANY_IDS, READ_METHODS, ODOO_URL, ODOO_DB };
+// --- Writes (ERP phase 2) -----------------------------------------------------
+// The Odoo test copy (Odoo Online duplicate of the live DB, ~15 days: update
+// these when a new copy is made; the login / key are the secrets
+// ODOO_TEST_LOGIN / ODOO_TEST_API_KEY).
+const TEST_URL = 'https://wpc-test-data.odoo.com';
+const TEST_DB = 'wpc-test-data';
+const LIVE_UUID_PREFIX = 'e48e0e23'; // database.uuid of the live DB: never written
+const LIVE_WRITES = false;
+
+// What a writer may do: model → create / write fields and methods. Order
+// lines are written only through sale.order's `order_line` commands
+// (0 = add, 1 = change, 2 = remove a line of a quotation).
+const WRITE_ALLOWED = {
+  'sale.order': {
+    create: ['partner_id', 'company_id', 'user_id', 'validity_date', 'client_order_ref', 'note', 'sale_order_template_id', 'order_line'],
+    write: ['validity_date', 'client_order_ref', 'note', 'order_line'],
+    // get_portal_url makes the portal access token (for the PDF) when missing.
+    methods: ['action_confirm', 'action_cancel', 'action_draft', 'get_portal_url'],
+  },
+};
+const LINE_FIELDS_ALLOWED = ['product_id', 'product_uom_qty', 'price_unit', 'discount', 'name', 'sequence', 'display_type'];
+
+/** Throws unless [vals] only has allowed keys (and allowed order line commands). */
+function checkValues(model, op, vals) {
+  const allowed = WRITE_ALLOWED[model] && WRITE_ALLOWED[model][op];
+  if (!allowed) throw new Error(`Refused: ${op} on ${model}`);
+  for (const k of Object.keys(vals || {})) {
+    if (!allowed.includes(k)) throw new Error(`Refused: field ${k} on ${model}`);
+  }
+  for (const cmd of vals.order_line || []) {
+    if (!Array.isArray(cmd) || ![0, 1, 2].includes(cmd[0])) throw new Error('Refused: order line command');
+    if (cmd[0] === 2) continue;
+    for (const k of Object.keys(cmd[2] || {})) {
+      if (!LINE_FIELDS_ALLOWED.includes(k)) throw new Error(`Refused: line field ${k}`);
+    }
+  }
+}
+
+/**
+ * A client that may also write, on the TEST database only. Every write first
+ * checks (once per writer) that the database answering is not the live one.
+ */
+function odooWriter({ login, apiKey, url = TEST_URL, db = TEST_DB, fetchFn = fetch, live = false }) {
+  if (live && !LIVE_WRITES) throw new Error('Refused: live writes are off');
+  if (!live && (url === ODOO_URL || db === ODOO_DB)) throw new Error('Refused: the test writer points at the live database');
+  const reader = odooClient({ login, apiKey, url, db, fetchFn });
+  let checked = false;
+  let uid = null;
+  let last = 0;
+  let id = 0;
+
+  async function rpc(service, method, args) {
+    const wait = last + PAUSE_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    last = Date.now();
+    const res = await fetchFn(`${url}/jsonrpc`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', method: 'call', id: ++id, params: { service, method, args } }),
+    });
+    if (!res.ok) throw new Error(`Odoo HTTP ${res.status}`);
+    const body = await res.json();
+    if (body.error) {
+      const d = body.error.data || {};
+      throw new Error(`Odoo: ${d.message || body.error.message}`);
+    }
+    return body.result;
+  }
+
+  async function guard() {
+    if (checked) return;
+    const params = await reader.call('ir.config_parameter', 'search_read',
+      [[['key', 'in', ['database.uuid', 'web.base.url']]]], { fields: ['key', 'value'] });
+    const p = Object.fromEntries(params.map((r) => [r.key, String(r.value || '')]));
+    if (!live) {
+      if (!p['database.uuid'] || p['database.uuid'].startsWith(LIVE_UUID_PREFIX)) throw new Error('Refused: this is the live database');
+      if (p['web.base.url'] && p['web.base.url'].includes('wood-panels-co.odoo.com')) throw new Error('Refused: this is the live database');
+    }
+    uid = await rpc('common', 'authenticate', [db, login, apiKey, {}]);
+    if (!uid) throw new Error('Odoo login failed');
+    checked = true;
+  }
+
+  async function exec(model, method, args, kwargs = {}) {
+    await guard();
+    return rpc('object', 'execute_kw', [db, uid, apiKey, model, method, args, kwargs]);
+  }
+
+  return {
+    ...reader,
+    async create(model, vals, context = {}) {
+      checkValues(model, 'create', vals);
+      return exec(model, 'create', [vals], { context });
+    },
+    async write(model, ids, vals, context = {}) {
+      checkValues(model, 'write', vals);
+      return exec(model, 'write', [ids, vals], { context });
+    },
+    async action(model, method, ids, context = {}) {
+      if (!(WRITE_ALLOWED[model]?.methods || []).includes(method)) throw new Error(`Refused: ${method} on ${model}`);
+      return exec(model, method, [ids], { context });
+    },
+  };
+}
+
+module.exports = { odooWriter, checkValues, WRITE_ALLOWED, TEST_URL, TEST_DB, LIVE_WRITES, odooClient, IGNORED_COMPANY_IDS, ALLOWED_COMPANY_IDS, READ_METHODS, ODOO_URL, ODOO_DB };

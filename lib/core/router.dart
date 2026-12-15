@@ -6,6 +6,7 @@ import 'app_user.dart';
 import 'erp_access.dart';
 import '../features/erp/erp_access_providers.dart';
 import '../features/erp/people/erp_access_screen.dart';
+import '../features/erp/sales/erp_quote_screens.dart';
 import '../features/announcements/announcement.dart';
 import '../features/announcements/announcements_screen.dart';
 import '../features/devices/phone_status_screen.dart';
@@ -517,6 +518,20 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             GoRoute(path: '/erp/odoo-users', builder: (_, _) => const OdooUsersScreen()),
             GoRoute(path: '/erp/access', builder: (_, _) => const ErpAccessScreen()),
+            // Quotations from WPC on the Odoo test copy (ERP phase 2, 2026-12-15).
+            GoRoute(path: '/erp/sales/test', builder: (_, _) => const ErpTestQuotesScreen()),
+            GoRoute(
+              path: '/erp/sales/test/new',
+              builder: (_, s) => QuoteFormScreen(clientId: s.uri.queryParameters['client']),
+            ),
+            GoRoute(
+              path: '/erp/sales/test/:id',
+              builder: (_, s) => ErpTestOrderScreen(orderId: int.tryParse(s.pathParameters['id']!) ?? 0),
+            ),
+            GoRoute(
+              path: '/erp/sales/test/:id/edit',
+              builder: (_, s) => QuoteFormScreen(orderId: int.tryParse(s.pathParameters['id']!) ?? 0),
+            ),
             GoRoute(path: '/erp/sales', builder: (_, _) => const ErpSalesOverviewScreen()),
             GoRoute(path: '/erp/sales/analysis', builder: (_, _) => const SalesAnalysisScreen()),
             for (final (path, kind) in [

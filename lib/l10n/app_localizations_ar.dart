@@ -11497,4 +11497,229 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get erpAccessUseDefault => 'العودة لإعداد الدور';
+
+  @override
+  String get quoteTestBanner =>
+      'قاعدة بيانات أودو التجريبية (wpc-test-data): عروض الأسعار هنا لا تصل إلى أودو الفعلي ولا تُرسل أي بريد.';
+
+  @override
+  String get quoteTestTitle => 'عروض أسعار تجريبية';
+
+  @override
+  String get quoteTestEmpty =>
+      'لم يُنشأ أي عرض سعر من WPC بعد. اضغط \"عرض سعر جديد\" لتجربة واحد على قاعدة أودو التجريبية.';
+
+  @override
+  String get quoteNew => 'عرض سعر جديد';
+
+  @override
+  String get quoteCreate => 'إنشاء في أودو';
+
+  @override
+  String get quoteSaveChanges => 'حفظ في أودو';
+
+  @override
+  String get quoteEdit => 'تعديل';
+
+  @override
+  String quoteEditTitle(String name) {
+    return 'تعديل $name';
+  }
+
+  @override
+  String get quoteConfirm => 'تأكيد الطلب';
+
+  @override
+  String quoteConfirmAsk(String name) {
+    return 'تأكيد $name كطلب بيع؟ سينشئ أودو التسليم الخاص به.';
+  }
+
+  @override
+  String get quoteCancel => 'إلغاء';
+
+  @override
+  String quoteCancelAsk(String name) {
+    return 'إلغاء $name؟ يُلغى تسليم الطلب المؤكد أيضًا. لن يُرسل أي بريد.';
+  }
+
+  @override
+  String get quoteToDraft => 'إعادة إلى عرض سعر';
+
+  @override
+  String get quoteYes => 'نعم';
+
+  @override
+  String get quoteNotFound => 'عرض السعر غير موجود';
+
+  @override
+  String get quoteNotAllowed =>
+      'لا يحق لك إنشاء عروض أسعار. اطلب ذلك من مدير المبيعات (الإعدادات ← صلاحيات ERP).';
+
+  @override
+  String get quoteSending => 'جارٍ الإرسال إلى أودو…';
+
+  @override
+  String get quoteQueued => 'بانتظار دوره…';
+
+  @override
+  String get quoteRunning => 'أودو يعمل عليه…';
+
+  @override
+  String get quoteFailed => 'لم يقبله أودو';
+
+  @override
+  String get quoteConflictTitle => 'تغيّر في أودو';
+
+  @override
+  String get quoteConflict =>
+      'عدّل أحدهم هذا الطلب في أودو بعد أن فتحته. تعرض الصفحة الآن أحدث نسخة: راجعها وحاول مجددًا.';
+
+  @override
+  String get quoteCustomer => 'العميل';
+
+  @override
+  String get quoteNotLinked =>
+      'هذا العميل غير مرتبط بجهة اتصال في أودو بعد، لذا لا يمكن إنشاء عرض سعر له.';
+
+  @override
+  String get quoteOdooContact => 'جهة الاتصال في أودو';
+
+  @override
+  String quoteOdooContactIs(String name) {
+    return 'جهة الاتصال في أودو: $name';
+  }
+
+  @override
+  String get quoteCompany => 'الشركة';
+
+  @override
+  String get quoteCompanyWpc => 'Wood Panels Co';
+
+  @override
+  String get quoteCompanyServiceCenter => 'WPC Service Center';
+
+  @override
+  String get quoteOdooDefault => 'الافتراضي في أودو';
+
+  @override
+  String get quoteCustomerRef => 'مرجع العميل';
+
+  @override
+  String get quoteProduct => 'المنتج';
+
+  @override
+  String get quoteQty => 'الكمية';
+
+  @override
+  String get quotePrice => 'سعر الوحدة';
+
+  @override
+  String get quoteDiscount => 'الخصم';
+
+  @override
+  String get quotePriceHint =>
+      'يبدأ السعر بسعر بيع المنتج؛ غيّره لإعطاء هذا العميل سعرًا آخر.';
+
+  @override
+  String get quoteAddLine => 'إضافة منتج';
+
+  @override
+  String get quoteRemoveLine => 'حذف السطر';
+
+  @override
+  String get quoteAddSection => 'إضافة قسم';
+
+  @override
+  String get quoteAddNote => 'إضافة ملاحظة';
+
+  @override
+  String get quoteSectionHint => 'عنوان القسم، مثل المطبخ';
+
+  @override
+  String get quoteNoteHint => 'ملاحظة تظهر في عرض السعر';
+
+  @override
+  String get quoteDescription => 'الوصف (يظهر تحت المنتج)';
+
+  @override
+  String get quoteAddDescription => 'إضافة وصف';
+
+  @override
+  String get quoteSubtotal => 'المجموع الفرعي';
+
+  @override
+  String get quoteNeedText => 'القسم أو الملاحظة يحتاج إلى نص';
+
+  @override
+  String get quoteTabHint =>
+      'الضغط على Tab في آخر خانة من آخر سطر يضيف سطر منتج جديد. اسحب ⋮⋮ لنقل سطر أو قسم.';
+
+  @override
+  String get quoteDragHint => 'اسحب لنقل هذا السطر';
+
+  @override
+  String quotePdfSaved(String when) {
+    return 'ملف PDF من أودو محفوظ في WPC ($when) – زر مشاركة PDF يستخدمه دون الرجوع إلى أودو';
+  }
+
+  @override
+  String get quoteTerms => 'الشروط والأحكام';
+
+  @override
+  String get quoteTemplate => 'قالب عرض السعر';
+
+  @override
+  String get quoteNoTemplate => 'بدون قالب';
+
+  @override
+  String get quoteEditTerms => 'تغيير الشروط لهذا العرض';
+
+  @override
+  String get quoteTermsFromTemplate => 'يضيف Odoo هذه الشروط من القالب.';
+
+  @override
+  String get quoteTermsLoading =>
+      'جارٍ تحميل قوالب Odoo… (تظهر بعد مزامنة المنتجات التالية)';
+
+  @override
+  String get quoteTermsTab => 'الشروط';
+
+  @override
+  String get quoteNoTerms => 'لا توجد شروط في هذا العرض.';
+
+  @override
+  String get quoteNote => 'الشروط والأحكام / ملاحظة';
+
+  @override
+  String quoteEstimate(String amount) {
+    return 'تقدير قبل الضريبة: $amount (أودو يحدد الأسعار النهائية)';
+  }
+
+  @override
+  String get quoteNeedCustomer => 'اختر عميلًا مرتبطًا بأودو';
+
+  @override
+  String get quoteNeedCompany => 'اختر الشركة';
+
+  @override
+  String get quoteNeedLines => 'أضف منتجًا واحدًا على الأقل';
+
+  @override
+  String get quoteNeedProduct => 'اختر منتجًا';
+
+  @override
+  String get quoteBadQty => 'يجب أن تكون كل كمية أكبر من 0';
+
+  @override
+  String get quoteBadPrice => 'لا يمكن أن يكون السعر سالبًا';
+
+  @override
+  String get quoteBadDiscount => 'يجب أن يكون الخصم بين 0 و100 %';
+
+  @override
+  String get erpAccessQuotes => 'عروض الأسعار';
+
+  @override
+  String get erpAccessQuotesHint =>
+      'يمكنه إنشاء عروض الأسعار وتعديلها وتأكيدها وإلغاؤها من WPC للعملاء الذين يغطيهم مستوى المبيعات (قاعدة أودو التجريبية حاليًا)';
 }

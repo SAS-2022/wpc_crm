@@ -3551,6 +3551,215 @@ exports.erpSyncNow = onCall(
   },
 );
 
+// --- Odoo writes (ERP phase 2, Sales first, 2026-12-15) ---------------------
+// Quotations from WPC, on the Odoo TEST copy only (odoo.js odooWriter refuses
+// the live database). The app writes `odoo_commands/{id}` (rules: own byId,
+// status queued, target test); this runs them one at a time, checks the
+// person's ERP access again (Sales level + "Create quotations"), runs the
+// Odoo calls and reads the order back into `erp_test_sale_orders` /
+// `erp_test_sale_lines` (same shape as the mirror, + test, createdBy).
+// Logic and checks: odooQuotes.js (node tested).
+const ODOO_TEST_LOGIN = defineSecret('ODOO_TEST_LOGIN');
+const ODOO_TEST_API_KEY = defineSecret('ODOO_TEST_API_KEY');
+const { odooWriter, TEST_URL } = require('./odoo');
+const quotes = require('./odooQuotes');
+const { readOrders, toOrderDocs } = require('./odooSync/sales');
+const { ownersOf } = require('./odooSync/owners');
+const WRITE_CTX = { allowed_company_ids: ALLOWED_COMPANY_IDS, disable_cancel_warning: true };
+
+/**
+ * Fetches Odoo's PDF of a test order (makes the portal link first when the
+ * order has none: get_portal_url) and saves it in Storage
+ * `erp_test_orders/{id}/{name}.pdf` (the latest only). Returns
+ * {path, name, size} + the buffer. Call BEFORE readTestOrder: making the link
+ * changes the order's write_date, and the saved PDF is tied to the write_date
+ * readTestOrder then stores (2026-12-15, user: keep the PDF in WPC).
+ */
+async function fetchTestPdf(odoo, orderId) {
+  const fields = ['name', 'access_token'];
+  let [order] = await odoo.call('sale.order', 'read', [[orderId], fields], { context: WRITE_CTX });
+  if (!order) throw new Error('Order not found in Odoo');
+  if (!order.access_token) {
+    await odoo.action('sale.order', 'get_portal_url', [orderId], WRITE_CTX);
+    [order] = await odoo.call('sale.order', 'read', [[orderId], fields], { context: WRITE_CTX });
+  }
+  if (!order.access_token) throw new Error('No PDF link');
+  const res = await fetch(`${TEST_URL}/my/orders/${orderId}?access_token=${encodeURIComponent(order.access_token)}&report_type=pdf&download=true`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (!res.ok || buf.subarray(0, 5).toString() !== '%PDF-') throw new Error(`Odoo PDF ${res.status}`);
+  const name = `${String(order.name).replace(/[^\w.-]+/g, '_')}.pdf`;
+  const path = `erp_test_orders/${orderId}/${name}`;
+  await admin.storage().bucket().file(path).save(buf, { contentType: 'application/pdf', resumable: false });
+  return { path, name, size: buf.length, buf };
+}
+
+/** fetchTestPdf without failing the command (the order is already written). */
+async function fetchTestPdfSafe(odoo, orderId) {
+  try {
+    return await fetchTestPdf(odoo, orderId);
+  } catch (e) {
+    console.warn('test order pdf', orderId, e && e.message ? e.message : e);
+    return null;
+  }
+}
+
+/** Reads one order from the test DB into the test mirror; returns its header
+ *  doc. `pdf` = a PDF just saved for this state (else the saved one is kept). */
+async function readTestOrder(odoo, orderId, createdBy, pdf = null) {
+  const { rows, extra } = await readOrders(odoo, { ids: [orderId], links: await erpLinks(), sections: true });
+  if (!rows.length) throw new Error('Order not found in Odoo');
+  const out = toOrderDocs(rows[0], extra);
+  // The terms (from the quotation template unless typed) for the order page.
+  const [more] = await odoo.call('sale.order', 'read', [[orderId], ['note', 'sale_order_template_id']], { context: WRITE_CTX });
+  out.doc.terms = quotes.htmlToText(more && more.note);
+  out.doc.templateId = Array.isArray(more && more.sale_order_template_id) ? more.sale_order_template_id[0] : null;
+  out.doc.templateName = Array.isArray(more && more.sale_order_template_id) ? String(more.sale_order_template_id[1] || '') : '';
+  const db = admin.firestore();
+  const ref = db.doc(`erp_test_sale_orders/${orderId}`);
+  const old = (await ref.get()).data() || {};
+  const by = old.createdBy || createdBy;
+  const o = ownersOf(out.doc, await erpOwnerCtx());
+  // Whoever made it in WPC always sees it.
+  const ownerIds = [...new Set([...o.ownerIds, by])].sort();
+  const teamIds = [...new Set([...o.teamIds, by])].sort();
+  const savedPdf = pdf
+    ? { path: pdf.path, name: pdf.name, size: pdf.size, writeDate: out.doc.writeDate, state: out.doc.state, at: Date.now() }
+    : old.pdf || null;
+  const doc = {
+    ...out.doc, ownerIds, teamIds, test: true, createdBy: by, gone: false, syncedAt: Date.now(),
+    pdf: savedPdf, hasPdf: out.doc.hasPdf || !!savedPdf,
+  };
+  await ref.set(doc);
+  await db.doc(`erp_test_sale_lines/${orderId}`).set({ ...out.detail, ownerIds, teamIds, syncedAt: Date.now() });
+  return doc;
+}
+
+async function runQuoteCommand(cmd) {
+  const db = admin.firestore();
+  if (!quotes.KINDS.includes(cmd.kind)) throw new Error('Unknown command');
+  if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
+  const me = await db.doc(`users/${cmd.byId}`).get();
+  if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
+  const developer = ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase());
+  const access = me.get('erpAccess') || {};
+  const level = developer ? 'all' : (['own', 'team', 'all'].includes(access.sales) ? access.sales : 'none');
+  if (level === 'none' || !(developer || access.quotes === true)) throw new Error('You may not create quotations (ERP access)');
+  const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+
+  if (cmd.kind === 'quote.create') {
+    let client = null;
+    let ownerKam = null;
+    let salespersonId = null;
+    if (cmd.clientId) {
+      const c = await db.doc(`clients/${cmd.clientId}`).get();
+      if (!c.exists) throw new Error('Client not found');
+      client = { assignedTo: c.get('assignedTo') || null };
+      const link = await db.doc(`odoo_links/${cmd.clientId}`).get();
+      if (!(link.get('odooIds') || []).includes(cmd.partnerId)) throw new Error('This Odoo contact isn\'t linked to the client');
+      if (client.assignedTo) {
+        const owner = await db.doc(`users/${client.assignedTo}`).get();
+        ownerKam = owner.get('kamId') || null;
+        salespersonId = owner.get('odooUserId') ?? null;
+      }
+    }
+    if (!quotes.mayQuote({ uid: cmd.byId, level, client, ownerKam })) throw new Error('This customer isn\'t yours (ERP access)');
+    if (!Number.isInteger(salespersonId)) salespersonId = me.get('odooUserId') ?? null;
+    const id = await odoo.create('sale.order', quotes.createVals(cmd, { salespersonId }), WRITE_CTX);
+    const doc = await readTestOrder(odoo, id, cmd.byId, await fetchTestPdfSafe(odoo, id));
+    return { status: 'done', result: { orderId: id, name: doc.name, state: doc.state, total: doc.total } };
+  }
+
+  // Changes to an order made in WPC (only those are in the test mirror).
+  const orderId = Number(cmd.orderId);
+  const docSnap = await db.doc(`erp_test_sale_orders/${orderId}`).get();
+  if (!Number.isInteger(orderId) || !docSnap.exists) throw new Error('Order not found');
+  if (!quotes.mayQuote({ uid: cmd.byId, level, doc: docSnap.data() })) throw new Error('This order isn\'t yours (ERP access)');
+  const [cur] = await odoo.call('sale.order', 'read', [[orderId], ['state', 'write_date']], { context: WRITE_CTX });
+  if (!cur) throw new Error('Order not found in Odoo');
+  if (cmd.baseWriteDate && cur.write_date !== cmd.baseWriteDate) {
+    const doc = await readTestOrder(odoo, orderId, cmd.byId);
+    return { status: 'conflict', result: { orderId, name: doc.name, state: doc.state, writeDate: cur.write_date } };
+  }
+  if (!quotes.stateAllows(cmd.kind, cur.state)) throw new Error(`Not possible while the order is "${cur.state}"`);
+  if (cmd.kind === 'quote.update') {
+    const lines = await odoo.call('sale.order.line', 'search_read',
+      [[['order_id', '=', orderId]]], { fields: ['id', 'display_type'], context: WRITE_CTX });
+    const existing = lines.map((l) => ({
+      id: l.id, kind: l.display_type === 'line_section' ? 'section' : l.display_type === 'line_note' ? 'note' : null,
+    }));
+    await odoo.write('sale.order', [orderId], quotes.updateVals(cmd, existing), WRITE_CTX);
+  } else {
+    await odoo.action('sale.order', quotes.ACTION_OF[cmd.kind], [orderId], WRITE_CTX);
+  }
+  const doc = await readTestOrder(odoo, orderId, cmd.byId, await fetchTestPdfSafe(odoo, orderId));
+  return { status: 'done', result: { orderId, name: doc.name, state: doc.state, total: doc.total } };
+}
+
+/** Odoo's PDF of a quotation written from WPC (TEST database). Every command
+ *  saves the PDF in Storage (fetchTestPdf); this returns that copy while the
+ *  order hasn't changed since (`pdf.writeDate` = the order's writeDate), else
+ *  fetches a fresh one from Odoo and saves it. Same Sales scope as the test
+ *  mirror. */
+exports.odooTestOrderPdf = onCall(
+  { timeoutSeconds: 60, memory: '512MiB', maxInstances: 2, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  async (req) => {
+    const orderId = Number(req.data?.orderId);
+    if (!Number.isInteger(orderId)) throw new HttpsError('invalid-argument', 'orderId');
+    const c = await requireErp(req, 'sales');
+    const ref = admin.firestore().doc(`erp_test_sale_orders/${orderId}`);
+    const doc = (await ref.get()).data();
+    if (!doc || !erpSeesDoc(c, 'sales', doc)) throw new HttpsError('permission-denied', 'Not allowed');
+    const saved = doc.pdf;
+    if (saved && saved.path && saved.writeDate === doc.writeDate) {
+      try {
+        const [buf] = await admin.storage().bucket().file(saved.path).download();
+        return { name: saved.name, base64: buf.toString('base64'), saved: true };
+      } catch (e) {
+        console.warn('saved pdf missing', saved.path, e && e.message ? e.message : e);
+      }
+    }
+    const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+    const [before] = await odoo.call('sale.order', 'read', [[orderId], ['write_date']], { context: WRITE_CTX });
+    if (!before) throw new HttpsError('not-found', 'Order not found');
+    let pdf;
+    try {
+      pdf = await fetchTestPdf(odoo, orderId);
+    } catch (e) {
+      throw new HttpsError('unavailable', String(e && e.message ? e.message : e));
+    }
+    // Making the share link changes the order's write_date in Odoo. When our
+    // copy was current before, move it along, or the next Edit / Confirm
+    // would be refused as "changed by someone else" (2026-12-15, S12768).
+    const [after] = await odoo.call('sale.order', 'read', [[orderId], ['write_date', 'state']], { context: WRITE_CTX });
+    const writeDate = before.write_date === doc.writeDate ? after.write_date : doc.writeDate;
+    await ref.update({
+      writeDate,
+      hasPdf: true,
+      pdf: { path: pdf.path, name: pdf.name, size: pdf.size, writeDate: after.write_date, state: after.state, at: Date.now() },
+    });
+    return { name: pdf.name, base64: pdf.buf.toString('base64'), saved: false };
+  },
+);
+
+exports.odooCommandCreated = onDocumentCreated(
+  { document: 'odoo_commands/{id}', maxInstances: 1, concurrency: 1, timeoutSeconds: 120, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  async (event) => {
+    const ref = event.data.ref;
+    const cmd = event.data.data();
+    if (cmd.status !== 'queued') return;
+    await ref.update({ status: 'running', startedAt: admin.firestore.FieldValue.serverTimestamp() });
+    try {
+      const { status, result } = await runQuoteCommand(cmd);
+      await ref.update({ status, result, doneAt: admin.firestore.FieldValue.serverTimestamp() });
+      console.log('odoo command', event.params.id, cmd.kind, status, JSON.stringify(result));
+    } catch (e) {
+      const error = String(e && e.message ? e.message : e).replace(/^Odoo: /, '').slice(0, 500);
+      await ref.update({ status: 'failed', error, doneAt: admin.firestore.FieldValue.serverTimestamp() });
+      console.warn('odoo command failed', event.params.id, cmd.kind, error);
+    }
+  },
+);
+
 exports.odooAnalyticsNightly = onSchedule(
   { schedule: '30 2 * * *', timeZone: 'Asia/Riyadh', maxInstances: 1, timeoutSeconds: 540, memory: '1GiB', secrets: [ODOO_LOGIN, ODOO_API_KEY] },
   async () => { await refreshOdooAnalytics(null); },
