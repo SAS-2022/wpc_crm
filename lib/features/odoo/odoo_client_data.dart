@@ -67,20 +67,81 @@ class OdooOrder {
         invoiceStatus = _str(m['invoiceStatus']),
         deliveryStatus = _str(m['deliveryStatus']),
         hasPdf = m['hasPdf'] == true,
-        lines = [for (final l in _list(m['lines'])) OdooLine(l)];
+        lines = [for (final l in _list(m['lines'])) OdooLine(l)],
+        lineCount = (m['lineCount'] as num?)?.toInt() ?? _list(m['lines']).length,
+        // Sales mirror (erp_sale_orders) only:
+        customer = _str(m['customer']),
+        clientId = m['clientId'] is String ? m['clientId'] as String : null,
+        commitment = odooDate(_str(m['commitment'])),
+        companyId = (m['companyId'] as num?)?.toInt(),
+        salespersonId = (m['salespersonId'] as num?)?.toInt(),
+        team = _str(m['team']),
+        products = _str(m['products']),
+        toDeliver = _num(m['toDeliver']),
+        toInvoiceValue = _num(m['toInvoice']),
+        gone = m['gone'] == true;
 
   final int id;
   final String name, state, salesperson, company, contact, customerRef, currency, invoiceStatus, deliveryStatus;
-  final DateTime? date, validity;
+  final DateTime? date, validity, commitment;
   final double untaxed, tax, total;
   final bool hasPdf;
   final List<OdooLine> lines;
+
+  /// Lines on the order (the mirror's header docs carry no lines).
+  final int lineCount;
+
+  /// Commercial partner name; CRM client when linked (mirror only).
+  final String customer;
+  final String? clientId;
+  final int? companyId, salespersonId;
+  final String team;
+
+  /// Product refs / decors / names for searching (mirror only).
+  final String products;
+
+  /// Value not yet delivered, excl. VAT (mirror only).
+  final double toDeliver;
+
+  /// Odoo's amount to invoice, excl. VAT (mirror only; 0 on docs synced before it).
+  final double toInvoiceValue;
+
+  /// Confirmed and waiting for an invoice (Odoo's "To invoice").
+  bool get toInvoice => isConfirmed && invoiceStatus == 'to invoice';
+
+  /// What's left to invoice: Odoo's amount, else the untaxed total.
+  double get toInvoiceAmount => toInvoiceValue > 0 ? toInvoiceValue : untaxed;
+
+  /// Deleted in Odoo (mirror only).
+  final bool gone;
 
   bool get isQuotation => state == 'draft' || state == 'sent';
   bool get isConfirmed => state == 'sale';
   bool get isCancelled => state == 'cancel';
   /// A quotation someone opened and left without lines (many in Odoo).
-  bool get isEmpty => lines.isEmpty && total == 0;
+  bool get isEmpty => lineCount == 0 && total == 0;
+
+  /// Confirmed and not fully delivered.
+  bool get waitingDelivery => isConfirmed && (deliveryStatus == 'pending' || deliveryStatus == 'partial' || deliveryStatus == 'started');
+
+  /// The same order with its lines (mirror: read on the order page).
+  OdooOrder withLines(List<Map<String, Object?>> rows) => OdooOrder({..._raw, 'lines': rows, 'lineCount': rows.length});
+
+  Map<String, Object?> get _raw => {
+        'id': id, 'name': name, 'state': state, 'date': _iso(date), 'validity': _iso(validity),
+        'commitment': _iso(commitment), 'salesperson': salesperson, 'salespersonId': salespersonId, 'team': team,
+        'company': company, 'companyId': companyId, 'contact': contact, 'customer': customer, 'clientId': clientId,
+        'customerRef': customerRef, 'untaxed': untaxed, 'tax': tax, 'total': total, 'currency': currency,
+        'invoiceStatus': invoiceStatus, 'deliveryStatus': deliveryStatus, 'hasPdf': hasPdf, 'products': products,
+        'toDeliver': toDeliver, 'toInvoice': toInvoiceValue, 'gone': gone,
+      };
+}
+
+/// Back to Odoo's UTC text, so [odooDate] reads it again.
+String _iso(DateTime? d) {
+  if (d == null) return '';
+  final u = d.toUtc().toIso8601String();
+  return '${u.substring(0, 10)} ${u.substring(11, 19)}';
 }
 
 class OdooLedgerRow {
@@ -97,9 +158,11 @@ class OdooLedgerRow {
         balance = _num(m['balance']),
         residual = _num(m['residual']),
         due = odooDate(_str(m['due'])),
-        matching = _str(m['matching']);
+        matching = _str(m['matching']),
+        moveId = m['moveId'] is num ? (m['moveId'] as num).toInt() : null;
 
   final DateTime? date, due;
+  final int? moveId;
   final String entry, type, ref, label, journal, company, matching;
   final double debit, credit, balance, residual;
 

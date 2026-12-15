@@ -3152,7 +3152,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get moreSectionSales => 'المبيعات';
+  String get moreSectionSales => 'المبيعات الميدانية';
 
   @override
   String get moreSectionPeople => 'الموظفون والحضور';
@@ -9434,7 +9434,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String odooShowEmptyQuotations(int n) {
-    return 'إظهار عروض الأسعار الفارغة ($n)';
+    return 'عروض أسعار فارغة ($n)';
   }
 
   @override
@@ -9557,4 +9557,1944 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get odooClosingBalanceLabel => 'الرصيد الختامي';
+
+  @override
+  String get odooTabAnalytics => 'التحليلات';
+
+  @override
+  String get anMonthly => 'شهرًا بشهر';
+
+  @override
+  String get anFunnel => 'من الزيارة إلى الطلب';
+
+  @override
+  String get anRhythm => 'وتيرة الطلبات مقابل الزيارات';
+
+  @override
+  String get anVisitors => 'الزيارات حسب المندوب';
+
+  @override
+  String get anTopSold => 'الأكثر مبيعًا';
+
+  @override
+  String get anProducts => 'المنتجات';
+
+  @override
+  String get anColours => 'الألوان';
+
+  @override
+  String anPeriodNote(String period, int days) {
+    return '$period · الزيارة منتجة إذا تبعها عرض سعر أو طلب خلال $days يومًا · المبالغ بدون ضريبة';
+  }
+
+  @override
+  String anDays(int n) {
+    return '$n يوم';
+  }
+
+  @override
+  String get anOrders => 'الطلبات';
+
+  @override
+  String get anQuotations => 'عروض الأسعار';
+
+  @override
+  String anQuotesValue(int n, String value) {
+    return 'من $n عرض سعر ($value)';
+  }
+
+  @override
+  String get anQuoteToOrder => 'عرض السعر ← طلب';
+
+  @override
+  String get anVisitsCalls => 'الزيارات + المكالمات';
+
+  @override
+  String get anProductiveVisits => 'الزيارات المنتجة';
+
+  @override
+  String anOfVisits(int n, int total) {
+    return '$n من $total زيارة';
+  }
+
+  @override
+  String get anSalesPerVisit => 'المبيعات لكل زيارة';
+
+  @override
+  String anHintLate(int gap, int days) {
+    return 'يطلب عادة كل $gap يومًا، لكن آخر طلب كان قبل $days يومًا — تستحق زيارة أو اتصالًا.';
+  }
+
+  @override
+  String anHintVisitLess(int visit, int order) {
+    return 'تتم زيارته تقريبًا كل $visit يومًا، بينما يطلب تقريبًا كل $order يومًا.';
+  }
+
+  @override
+  String anHintLowProductive(int n) {
+    return '$n زيارة في هذه الفترة، لكن قليلًا منها تبعه عرض سعر أو طلب.';
+  }
+
+  @override
+  String anHintNoVisits(int n) {
+    return '$n طلب في هذه الفترة دون أي زيارة.';
+  }
+
+  @override
+  String anHintOpenQuotes(int n) {
+    return '$n عرض سعر ما زال مفتوحًا — تابعها.';
+  }
+
+  @override
+  String anQuoted(int n) {
+    return 'عروض الأسعار ($n)';
+  }
+
+  @override
+  String anSold(int n) {
+    return 'المبيعات ($n)';
+  }
+
+  @override
+  String anVisitsN(int n) {
+    return '$n زيارة';
+  }
+
+  @override
+  String anCallsN(int n) {
+    return '$n مكالمة';
+  }
+
+  @override
+  String get anLegendQuoted => 'عروض الأسعار';
+
+  @override
+  String get anLegendSold => 'المبيعات (طلبات مؤكدة)';
+
+  @override
+  String get anLegendVisits => 'الزيارات';
+
+  @override
+  String get anLegendCalls => 'المكالمات';
+
+  @override
+  String anCancelled(int n) {
+    return '$n ملغى';
+  }
+
+  @override
+  String anOpenQuotes(int n) {
+    return '$n ما زال مفتوحًا';
+  }
+
+  @override
+  String anVisitsPerOrder(String n) {
+    return '$n زيارة لكل طلب';
+  }
+
+  @override
+  String get anOrdersEvery => 'يطلب كل';
+
+  @override
+  String get anVisitedEvery => 'تتم زيارته كل';
+
+  @override
+  String anVisitToOrder(String days) {
+    return 'من الزيارة إلى الطلب التالي: $days';
+  }
+
+  @override
+  String anLastOrderAgo(String date, int days) {
+    return 'آخر طلب $date (قبل $days يومًا)';
+  }
+
+  @override
+  String get anRhythmNote =>
+      'الفترات المعتادة (الوسيط) على كل المدة؛ الزيارة ← الطلب ضمن الفترة.';
+
+  @override
+  String get anUnknownPerson => 'غير معروف';
+
+  @override
+  String anVisitorLine(int visits, int productive, String pct) {
+    return '$visits زيارة · $productive منتجة ($pct)';
+  }
+
+  @override
+  String anMoreRows(int n) {
+    return '+$n أخرى';
+  }
+
+  @override
+  String get anChangeNote => 'الأسهم تقارن بنفس المدة التي سبقتها مباشرة.';
+
+  @override
+  String get anNew => 'جديد';
+
+  @override
+  String get anDashboardTitle => 'التحليلات';
+
+  @override
+  String get anReadOdooAgain => 'قراءة أودو مجددًا (حوالي دقيقة)';
+
+  @override
+  String get anReadingOdoo =>
+      'جارٍ قراءة المبيعات من أودو… المرة الأولى تستغرق حوالي دقيقة.';
+
+  @override
+  String get anNoSalesperson => 'بدون مندوب';
+
+  @override
+  String get anThisMonth => 'هذا الشهر';
+
+  @override
+  String get anLast3Months => 'آخر 3 أشهر';
+
+  @override
+  String anPeoplePicked(int n) {
+    return '$n مندوبين';
+  }
+
+  @override
+  String anDashboardNote(int days) {
+    return 'المبيعات تُحسب للمندوب الحالي للعميل وموقعه الرئيسي · الزيارة منتجة إذا تبعها عرض سعر أو طلب خلال $days يومًا · المبالغ بدون ضريبة';
+  }
+
+  @override
+  String get anUnlinkedLeftOut =>
+      'عملاء أودو غير المرتبطين بعميل في النظام غير محسوبين';
+
+  @override
+  String anUnlinkedIncluded(String amount) {
+    return 'يشمل $amount من عملاء أودو غير مرتبطين بعميل في النظام';
+  }
+
+  @override
+  String anProductsFrom(String date) {
+    return 'مجاميع المنتجات محفوظة لمدة 24 شهرًا: معروضة من $date.';
+  }
+
+  @override
+  String anLateTitle(int n) {
+    return 'متأخر عن الطلب ($n)';
+  }
+
+  @override
+  String get anLateHelp =>
+      'طلب 3 مرات أو أكثر؛ آخر طلب تجاوز بكثير فترته المعتادة. الأعلى قيمة أولًا.';
+
+  @override
+  String anLateLine(int gap, int days, String amount) {
+    return 'عادة كل $gap يومًا · آخر طلب قبل $days يومًا · $amount خلال 12 شهرًا';
+  }
+
+  @override
+  String anVisitedNotBuyingTitle(int n) {
+    return 'تمت زيارته ولا يشتري ($n)';
+  }
+
+  @override
+  String anVisitedNotBuyingHelp(int n) {
+    return '$n زيارات أو أكثر في الفترة دون عرض سعر أو طلب.';
+  }
+
+  @override
+  String anBuyingNotVisitedTitle(int n) {
+    return 'يشتري ولم تتم زيارته ($n)';
+  }
+
+  @override
+  String anBuyingNotVisitedHelp(int days) {
+    return 'اشترى في الفترة، دون زيارة أو اتصال خلال آخر $days يومًا.';
+  }
+
+  @override
+  String get anNeverVisited => 'لم تتم زيارته';
+
+  @override
+  String anLastVisit(String date) {
+    return 'آخر زيارة $date';
+  }
+
+  @override
+  String anOpenQuotesTitle(int n) {
+    return 'عروض أسعار مفتوحة ($n)';
+  }
+
+  @override
+  String get anOpenQuotesHelp =>
+      'لم تؤكد أو تُلغَ بعد (آخر 12 شهرًا)، الأكبر أولًا.';
+
+  @override
+  String anDaysOld(int n) {
+    return 'عمره $n يوم';
+  }
+
+  @override
+  String get anBuyingClients => 'العملاء المشترون';
+
+  @override
+  String get anVisitedClients => 'العملاء الذين تمت زيارتهم';
+
+  @override
+  String get anBySalesperson => 'حسب المندوب';
+
+  @override
+  String get anByRegion => 'حسب المنطقة';
+
+  @override
+  String get anLateShort => 'متأخر عن الطلب';
+
+  @override
+  String get anPeopleNote =>
+      'مبيعات وزيارات ومكالمات عملاء كل مندوب الحاليين (من أي شخص). اضغط على صف لعرض هذا الشخص فقط.';
+
+  @override
+  String get anNoLocation => 'بدون موقع';
+
+  @override
+  String anRegionLine(
+    int orders,
+    int buying,
+    int clients,
+    int visits,
+    int calls,
+  ) {
+    return '$orders طلب · $buying من $clients عميل يشترون · $visits زيارة + $calls مكالمة';
+  }
+
+  @override
+  String get anNothingHere => 'لا يوجد شيء.';
+
+  @override
+  String get anShowFewer => 'عرض أقل';
+
+  @override
+  String anShowAll(int n) {
+    return 'عرض الكل ($n)';
+  }
+
+  @override
+  String get odooAnalyticsTile => 'التحليلات';
+
+  @override
+  String get searchGroupPages => 'الصفحات';
+
+  @override
+  String get searchGroupPeople => 'الموظفون';
+
+  @override
+  String get globalSearchHint => 'ابحث في الصفحات والعملاء والموظفين…';
+
+  @override
+  String get globalSearchTooltip => 'بحث (Ctrl+K)';
+
+  @override
+  String get workspaceFieldSales => 'المبيعات الميدانية';
+
+  @override
+  String get workspacePeople => 'الموظفون';
+
+  @override
+  String get workspaceSales => 'المبيعات';
+
+  @override
+  String get erpThisMonth => 'هذا الشهر';
+
+  @override
+  String get erpColumns => 'الأعمدة';
+
+  @override
+  String get erpExportExcel => 'تنزيل كملف Excel';
+
+  @override
+  String erpRowCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n صفوف',
+      one: 'صف واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get erpTotal => 'الإجمالي';
+
+  @override
+  String erpShowMore(int n) {
+    return 'عرض $n أخرى';
+  }
+
+  @override
+  String get erpTabLines => 'البنود';
+
+  @override
+  String get erpTabDetails => 'التفاصيل';
+
+  @override
+  String get erpColNumber => 'الرقم';
+
+  @override
+  String get erpColSalesperson => 'مندوب المبيعات';
+
+  @override
+  String get erpColContact => 'جهة الاتصال';
+
+  @override
+  String get erpColStatus => 'الحالة';
+
+  @override
+  String get erpColValidUntil => 'صالح حتى';
+
+  @override
+  String get erpFieldOrderDate => 'تاريخ الطلب';
+
+  @override
+  String get erpFieldCustomerRef => 'مرجع العميل';
+
+  @override
+  String get erpFieldInvoiceStatus => 'الفوترة';
+
+  @override
+  String get erpFieldDeliveryStatus => 'التسليم';
+
+  @override
+  String get erpAllCompanies => 'الشركتان';
+
+  @override
+  String get erpArchived => 'مؤرشف';
+
+  @override
+  String erpArchivedCount(int n) {
+    return 'مؤرشفة ($n)';
+  }
+
+  @override
+  String erpBuyerLine(int months, String last) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months أشهر',
+      one: 'شهر واحد',
+    );
+    return 'اشترى في $_temp0 · آخرها $last';
+  }
+
+  @override
+  String get erpBuyers => 'العملاء';
+
+  @override
+  String get erpByMonth => 'حسب الشهر';
+
+  @override
+  String get erpColBarcode => 'الباركود';
+
+  @override
+  String get erpColBrand => 'العلامة التجارية';
+
+  @override
+  String get erpColCategory => 'الفئة';
+
+  @override
+  String get erpColColor => 'اللون';
+
+  @override
+  String get erpColInStock => 'متوفر';
+
+  @override
+  String get erpColProduct => 'المنتج';
+
+  @override
+  String get erpColProducts => 'المنتجات';
+
+  @override
+  String get erpColRef => 'المرجع';
+
+  @override
+  String get erpColUom => 'الوحدة';
+
+  @override
+  String get erpCost => 'التكلفة';
+
+  @override
+  String erpDecorLine(int products, int inStock) {
+    return '$products منتجات · $inStock متوفرة';
+  }
+
+  @override
+  String get erpForecast => 'المتوقع';
+
+  @override
+  String get erpFree => 'متاح للاستخدام';
+
+  @override
+  String erpFreeOf(String qty, String uom) {
+    return 'متاح للاستخدام: $qty $uom';
+  }
+
+  @override
+  String erpInStockCount(int n) {
+    return 'متوفر ($n)';
+  }
+
+  @override
+  String get erpIncoming => 'وارد';
+
+  @override
+  String erpIncomingCount(int n) {
+    return 'وارد ($n)';
+  }
+
+  @override
+  String erpIncomingQty(String qty) {
+    return 'وارد $qty';
+  }
+
+  @override
+  String get erpLoadingSales => 'جارٍ تحميل المبيعات…';
+
+  @override
+  String get erpNoProducts => 'لا توجد منتجات';
+
+  @override
+  String get erpNoSales24 => 'لا مبيعات في آخر 24 شهرًا';
+
+  @override
+  String get erpNoStock => 'لا مخزون في أي مستودع';
+
+  @override
+  String get erpNotForSale => 'ليس للبيع';
+
+  @override
+  String erpNotForSaleCount(int n) {
+    return 'ليس للبيع ($n)';
+  }
+
+  @override
+  String get erpOnHand => 'في المخزن';
+
+  @override
+  String get erpOutOfStock => 'نفد المخزون';
+
+  @override
+  String erpOutOfStockCount(int n) {
+    return 'نفد المخزون ($n)';
+  }
+
+  @override
+  String get erpOutgoing => 'صادر';
+
+  @override
+  String get erpProducts => 'المنتجات';
+
+  @override
+  String get erpQtySold => 'الكمية المباعة';
+
+  @override
+  String get erpReserved => 'محجوز';
+
+  @override
+  String get erpSearchProducts => 'ابحث، مثل 291 18mm · starwood · PVC 22mm';
+
+  @override
+  String get erpService => 'خدمة';
+
+  @override
+  String erpServicesCount(int n) {
+    return 'خدمات ($n)';
+  }
+
+  @override
+  String get erpSold24 => 'المبيعات، 24 شهرًا (بدون الضريبة)';
+
+  @override
+  String erpSyncDone(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'تحديث $n منتجات',
+      one: 'تحديث منتج واحد',
+      zero: 'لا تغيير',
+    );
+    return 'تمت المزامنة: $_temp0';
+  }
+
+  @override
+  String get erpSyncNow => 'اقرأ من Odoo الآن';
+
+  @override
+  String get erpSyncRunning => 'مزامنة جارية بالفعل';
+
+  @override
+  String erpSyncedAgo(String when) {
+    return 'تمت المزامنة $when';
+  }
+
+  @override
+  String get erpTabSales => 'المبيعات';
+
+  @override
+  String get erpTabStock => 'المخزون';
+
+  @override
+  String get erpTopCustomers => 'أكبر العملاء';
+
+  @override
+  String get erpVendor => 'المورد';
+
+  @override
+  String get erpVendorPrice => 'سعر المورد';
+
+  @override
+  String get erpViewDecors => 'الديكورات';
+
+  @override
+  String get erpViewProducts => 'المنتجات';
+
+  @override
+  String get erpWarehouse => 'المستودع';
+
+  @override
+  String get erpImportFromOdoo => 'تحديث من Odoo';
+
+  @override
+  String erpImportFromOdooHelp(String when) {
+    return 'يستخدم المنتجات المزامنة من Odoo $when: المعروضة للبيع والنشطة، بدون الخدمات.';
+  }
+
+  @override
+  String get erpImportSourceOdoo => 'Odoo (مزامنة)';
+
+  @override
+  String get workspaceProducts => 'المنتجات';
+
+  @override
+  String get erpCatType => 'النوع';
+
+  @override
+  String get erpCatThickness => 'السماكة';
+
+  @override
+  String get erpCatEdgeWidth => 'عرض الشريط';
+
+  @override
+  String erpUnderstoodSize(String size) {
+    return 'سماكة $size ملم (أو عرض الشريط)';
+  }
+
+  @override
+  String erpUnderstoodDecor(String code) {
+    return 'ديكور $code';
+  }
+
+  @override
+  String erpUnderstoodBrand(String brand) {
+    return 'العلامة $brand';
+  }
+
+  @override
+  String get erpDeliveryDraft => 'مسودة';
+
+  @override
+  String get erpDeliveryWaiting => 'بانتظار التوفر';
+
+  @override
+  String get erpDeliveryReady => 'جاهز';
+
+  @override
+  String get erpDeliveryDone => 'تم التسليم';
+
+  @override
+  String get erpLate => 'متأخر';
+
+  @override
+  String get erpUrgent => 'عاجل';
+
+  @override
+  String get erpShopSale => 'بيع من المعرض';
+
+  @override
+  String get erpSearchSales => 'ابحث بالرقم أو العميل أو المندوب أو المنتج…';
+
+  @override
+  String get erpSearchDeliveries => 'ابحث بالرقم أو الطلب أو العميل أو المنتج…';
+
+  @override
+  String get erpExpired => 'منتهي';
+
+  @override
+  String get erpColCustomer => 'العميل';
+
+  @override
+  String get erpColToDeliver => 'المتبقي للتسليم';
+
+  @override
+  String erpSentCount(int n) {
+    return 'مرسل ($n)';
+  }
+
+  @override
+  String erpExpiringCount(int n) {
+    return 'ينتهي خلال 7 أيام ($n)';
+  }
+
+  @override
+  String erpExpiredCount(int n) {
+    return 'منتهي ($n)';
+  }
+
+  @override
+  String erpWaitingDeliveryCount(int n) {
+    return 'بانتظار التسليم ($n)';
+  }
+
+  @override
+  String get erpNoDeliveries => 'لا توجد عمليات تسليم';
+
+  @override
+  String get erpColDeliveryDate => 'التاريخ';
+
+  @override
+  String get erpColCarrier => 'شركة الشحن';
+
+  @override
+  String erpToDoCount(int n) {
+    return 'قيد التنفيذ ($n)';
+  }
+
+  @override
+  String erpReadyCount(int n) {
+    return 'جاهز ($n)';
+  }
+
+  @override
+  String erpWaitingCount(int n) {
+    return 'بانتظار التوفر ($n)';
+  }
+
+  @override
+  String erpLateCount(int n) {
+    return 'متأخر ($n)';
+  }
+
+  @override
+  String erpShopSalesCount(int n) {
+    return 'مبيعات المعرض ($n)';
+  }
+
+  @override
+  String get erpColDemand => 'المطلوب';
+
+  @override
+  String get erpColReserved => 'محجوز';
+
+  @override
+  String get erpSalesOverview => 'نظرة عامة';
+
+  @override
+  String get erpQuotations => 'عروض الأسعار';
+
+  @override
+  String get erpOrders => 'الطلبات';
+
+  @override
+  String get erpDeliveries => 'التسليمات';
+
+  @override
+  String get erpQuotedThisMonth => 'عروض هذا الشهر';
+
+  @override
+  String get erpOrderedThisMonth => 'طلبات هذا الشهر';
+
+  @override
+  String get erpOpenQuotations => 'عروض أسعار مفتوحة';
+
+  @override
+  String get erpExpiringQuotations => 'عروض تنتهي هذا الأسبوع';
+
+  @override
+  String get erpWaitingDelivery => 'بانتظار التسليم';
+
+  @override
+  String get erpToInvoiceTitle => 'بانتظار الفوترة';
+
+  @override
+  String get erpLateDeliveries => 'تسليمات متأخرة';
+
+  @override
+  String get erpReadyDeliveries => 'جاهزة للتسليم';
+
+  @override
+  String erpViewAll(int n) {
+    return 'عرض الكل ($n)';
+  }
+
+  @override
+  String get erpNothingHere => 'لا شيء هنا';
+
+  @override
+  String get erpExclVat => 'بدون الضريبة';
+
+  @override
+  String erpNOrders(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n طلب',
+      few: '$n طلبات',
+      two: 'طلبان',
+      one: 'طلب واحد',
+      zero: 'لا طلبات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String erpNQuotations(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n عرض',
+      few: '$n عروض',
+      two: 'عرضان',
+      one: 'عرض واحد',
+      zero: 'لا عروض',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String erpNDeliveries(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n تسليم',
+      few: '$n تسليمات',
+      two: 'تسليمان',
+      one: 'تسليم واحد',
+      zero: 'لا تسليمات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String erpSyncDoneRecords(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'تحديث $n سجل',
+      one: 'تحديث سجل واحد',
+      zero: 'لا تغييرات',
+    );
+    return 'تمت المزامنة: $_temp0';
+  }
+
+  @override
+  String get erpOpenClient => 'فتح العميل';
+
+  @override
+  String get erpFieldScheduled => 'الموعد المخطط';
+
+  @override
+  String get erpFieldDoneAt => 'تاريخ التسليم';
+
+  @override
+  String get erpFieldDeadline => 'الموعد النهائي';
+
+  @override
+  String get erpFieldSource => 'المستند المصدر';
+
+  @override
+  String get erpFieldBackorderOf => 'طلب متأخر من';
+
+  @override
+  String get erpFieldTracking => 'رقم التتبع';
+
+  @override
+  String get erpFieldResponsible => 'المسؤول';
+
+  @override
+  String get erpFieldLocation => 'من الموقع';
+
+  @override
+  String get erpFieldOperation => 'نوع العملية';
+
+  @override
+  String get erpFieldCommitment => 'تاريخ التسليم الموعود';
+
+  @override
+  String get erpTabDeliveries => 'التسليمات';
+
+  @override
+  String get erpOpenLocation => 'فتح الموقع';
+
+  @override
+  String erpOpenOrder(String name) {
+    return 'فتح الطلب $name';
+  }
+
+  @override
+  String get erpFirstSync =>
+      'تتم قراءة طلبات وتسليمات أودو لأول مرة. تحقق مرة أخرى بعد بضع دقائق.';
+
+  @override
+  String get erpNotFound => 'غير موجود في نسخة أودو';
+
+  @override
+  String get erpGoneFromOdoo => 'محذوف في أودو';
+
+  @override
+  String get erpPeriod => 'الفترة';
+
+  @override
+  String get erpSortBy => 'ترتيب حسب';
+
+  @override
+  String get erpAllTime => 'كل الأوقات';
+
+  @override
+  String get erpColCustomerRef => 'مرجع العميل';
+
+  @override
+  String get erpAgingCurrent => 'غير مستحق';
+
+  @override
+  String get erpCreditNote => 'إشعار دائن';
+
+  @override
+  String get erpPaid => 'مدفوع';
+
+  @override
+  String get erpInPayment => 'قيد الدفع';
+
+  @override
+  String get erpPartlyPaid => 'مدفوع جزئيًا';
+
+  @override
+  String get erpReversed => 'معكوس';
+
+  @override
+  String get erpNotPaid => 'غير مدفوع';
+
+  @override
+  String get erpSearchInvoices =>
+      'ابحث بالرقم أو الطلب أو العميل أو المندوب أو المنتج…';
+
+  @override
+  String get erpNoInvoices => 'لا توجد فواتير';
+
+  @override
+  String get erpColSource => 'الطلب';
+
+  @override
+  String get erpColAmountDue => 'المبلغ المستحق';
+
+  @override
+  String erpUnpaidCount(int n) {
+    return 'غير مدفوعة ($n)';
+  }
+
+  @override
+  String erpOverdueCount(int n) {
+    return 'متأخرة ($n)';
+  }
+
+  @override
+  String erpCreditNotesCount(int n) {
+    return 'إشعارات دائنة ($n)';
+  }
+
+  @override
+  String erpDraftsCount(int n) {
+    return 'مسودات ($n)';
+  }
+
+  @override
+  String get erpSearchPayments =>
+      'ابحث بالرقم أو العميل أو الفاتورة أو اليومية…';
+
+  @override
+  String get erpNoPayments => 'لا توجد دفعات';
+
+  @override
+  String get erpRefundToCustomer => 'استرداد للعميل';
+
+  @override
+  String get erpNotMatched => 'غير مطابقة مع فاتورة';
+
+  @override
+  String get erpColJournal => 'اليومية';
+
+  @override
+  String get erpColInvoices => 'الفواتير';
+
+  @override
+  String get erpColMemo => 'البيان';
+
+  @override
+  String get erpColAmount => 'المبلغ';
+
+  @override
+  String erpNotMatchedCount(int n) {
+    return 'غير مطابقة ($n)';
+  }
+
+  @override
+  String erpRefundsCount(int n) {
+    return 'مستردات ($n)';
+  }
+
+  @override
+  String get erpSearchCustomers => 'ابحث بالعميل أو المندوب أو الفاتورة…';
+
+  @override
+  String get erpNoCustomer => 'بدون عميل';
+
+  @override
+  String erpOldestDue(String date) {
+    return 'أقدم استحقاق $date';
+  }
+
+  @override
+  String get erpColTotalDue => 'إجمالي المستحق';
+
+  @override
+  String erpOver90Count(int n) {
+    return 'أكثر من 90 يومًا ($n)';
+  }
+
+  @override
+  String erpInCreditCount(int n) {
+    return 'رصيد دائن ($n)';
+  }
+
+  @override
+  String erpDaysLate(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'متأخر $n يومًا',
+      few: 'متأخر $n أيام',
+      two: 'متأخر يومين',
+      one: 'متأخر يومًا واحدًا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get erpCredit => 'دائن';
+
+  @override
+  String get erpColDaysLate => 'أيام التأخير';
+
+  @override
+  String get erpColOriginal => 'المبلغ الأصلي';
+
+  @override
+  String get workspaceAccounting => 'المحاسبة';
+
+  @override
+  String get erpInvoices => 'الفواتير';
+
+  @override
+  String get erpPayments => 'الدفعات';
+
+  @override
+  String get erpAging => 'أعمار الديون';
+
+  @override
+  String get erpCollections => 'التحصيل';
+
+  @override
+  String get erpReceivableTotal => 'المستحق من العملاء';
+
+  @override
+  String get erpDueNext30 => 'مستحق خلال 30 يومًا';
+
+  @override
+  String get erpInvoicedThisMonth => 'فواتير هذا الشهر';
+
+  @override
+  String get erpCollectedThisMonth => 'تحصيل هذا الشهر';
+
+  @override
+  String get erpUnmatchedPayments => 'دفعات غير مطابقة';
+
+  @override
+  String get erpUnmatchedPaymentsSub =>
+      'في حسابات العملاء ولم تُطابق مع فاتورة بعد';
+
+  @override
+  String erpCreditNotesSub(String amount) {
+    return 'إشعارات دائنة $amount';
+  }
+
+  @override
+  String erpDraftInvoicesNote(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n فواتير مسودة في أودو (غير محسوبة)',
+      one: 'فاتورة مسودة واحدة في أودو (غير محسوبة)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get erpTopOverdue => 'العملاء الأكثر تأخرًا';
+
+  @override
+  String get erpAgingTitle => 'المستحقات حسب العمر (أيام التأخير)';
+
+  @override
+  String erpNInvoices(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n فاتورة',
+      few: '$n فواتير',
+      two: 'فاتورتان',
+      one: 'فاتورة واحدة',
+      zero: 'لا فواتير',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String erpNPayments(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n دفعة',
+      few: '$n دفعات',
+      two: 'دفعتان',
+      one: 'دفعة واحدة',
+      zero: 'لا دفعات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String erpNCustomers(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n عميلًا',
+      few: '$n عملاء',
+      two: 'عميلان',
+      one: 'عميل واحد',
+      zero: 'لا عملاء',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get erpOpenItems => 'البنود المفتوحة';
+
+  @override
+  String get erpStatement => 'كشف الحساب';
+
+  @override
+  String get erpPaidInvoices => 'الفواتير المدفوعة';
+
+  @override
+  String get erpFieldPaymentTerm => 'شروط الدفع';
+
+  @override
+  String get erpFieldReversedOf => 'يعكس';
+
+  @override
+  String get erpFieldMethod => 'طريقة الدفع';
+
+  @override
+  String get erpFieldDue => 'تاريخ الاستحقاق';
+
+  @override
+  String get erpCollectionsHint =>
+      'العملاء المتأخرون لكل مندوب (مندوب العميل في النظام، وإلا مندوب أودو). اضغط على المندوب لعرض عملائه.';
+
+  @override
+  String get erpColCustomers => 'العملاء';
+
+  @override
+  String get erpColOver90 => 'أكثر من 90 يومًا';
+
+  @override
+  String get erpNotLinkedClient => 'غير مرتبط بعميل في النظام';
+
+  @override
+  String get erpAccountingFirstSync =>
+      'تتم قراءة فواتير ودفعات أودو لأول مرة. تحقق مرة أخرى بعد بضع دقائق.';
+
+  @override
+  String get erpPosted => 'مُرحّل';
+
+  @override
+  String get erpNothingToInvoice => 'لا توجد طلبات بانتظار الفوترة';
+
+  @override
+  String get erpColDaysWaiting => 'أيام الانتظار';
+
+  @override
+  String erpFullyDeliveredCount(int n) {
+    return 'تم التسليم بالكامل ($n)';
+  }
+
+  @override
+  String erpPartlyDeliveredCount(int n) {
+    return 'تسليم جزئي ($n)';
+  }
+
+  @override
+  String erpWaitingOver30Count(int n) {
+    return 'بانتظار أكثر من 30 يومًا ($n)';
+  }
+
+  @override
+  String get erpColCollected => 'المحصّل';
+
+  @override
+  String get erpColPayments => 'الدفعات';
+
+  @override
+  String get erpCollectionsPeriodHint =>
+      'المبالغ المتأخرة حتى اليوم. المحصّل = دفعات العملاء في الفترة المختارة (بعد خصم المبالغ المستردة)، تُحسب لمندوب العميل في النظام، وإلا لمندوب الفاتورة المدفوعة. اضغط على المندوب لعرض عملائه المتأخرين.';
+
+  @override
+  String get erpToInvoiceHint =>
+      'طلبات مؤكدة يمكن فوترتها الآن في Odoo (تم تسليمها، أو المنتجات التي تُفوتر عند الطلب)، بدون ضريبة القيمة المضافة.';
+
+  @override
+  String get odooUsersTitle => 'مستخدمو Odoo';
+
+  @override
+  String get odooUsersHint =>
+      'اربط كل شخص في التطبيق بمستخدمه في Odoo. عندها يعرض خيار \"لي\" في قوائم المبيعات والمحاسبة الطلبات والفواتير التي يكون فيها هو المندوب. كل مستخدم Odoo يرتبط بشخص واحد فقط.';
+
+  @override
+  String get odooUsersByOdooName => 'نفس اسم Odoo';
+
+  @override
+  String get odooUsersBySameName => 'نفس الاسم';
+
+  @override
+  String get odooUsersByNameWords => 'اسم مشابه';
+
+  @override
+  String get odooUsersNotLinked => 'غير مرتبط';
+
+  @override
+  String get odooUsersLinkedElsewhere => 'مرتبط بمستخدم Odoo آخر';
+
+  @override
+  String get odooUsersLinked => 'مرتبط';
+
+  @override
+  String get odooUsersLink => 'ربط';
+
+  @override
+  String get odooUsersFirstSync =>
+      'لم تتم قراءة مستخدمي Odoo بعد. اضغط زر المزامنة (أعلى اليمين) أو انتظر المزامنة التالية (كل 15 دقيقة).';
+
+  @override
+  String odooUsersLinkAll(int n) {
+    return 'ربط كل المقترحات ($n)';
+  }
+
+  @override
+  String odooUsersShowArchived(int n) {
+    return 'مستخدمو Odoo المؤرشفون ($n)';
+  }
+
+  @override
+  String get odooUsersOdooUser => 'مستخدم Odoo';
+
+  @override
+  String get odooUsersAppPerson => 'الشخص في التطبيق';
+
+  @override
+  String get odooUsersSuggestion => 'اقتراح';
+
+  @override
+  String get odooUsersArchived => 'مؤرشف';
+
+  @override
+  String odooUsersSalesWithout(int n) {
+    return 'موظفو مبيعات بدون مستخدم Odoo ($n)';
+  }
+
+  @override
+  String erpMineCount(int n) {
+    return 'لي ($n)';
+  }
+
+  @override
+  String get workspacePurchasing => 'المشتريات';
+
+  @override
+  String get erpPurchaseOrders => 'أوامر الشراء';
+
+  @override
+  String get erpReceipts => 'الاستلامات';
+
+  @override
+  String get erpVendorBills => 'فواتير الموردين';
+
+  @override
+  String get erpLandedCosts => 'تكاليف الشحن والجمارك';
+
+  @override
+  String get erpVendors => 'الموردون';
+
+  @override
+  String get erpPurchaseFirstSync =>
+      'لم تتم القراءة من أودو بعد. اضغط \"اقرأ أودو الآن\" في الأعلى.';
+
+  @override
+  String get erpPurchasedThisMonth => 'المشتريات هذا الشهر';
+
+  @override
+  String get erpToReceiveTitle => 'بانتظار الاستلام';
+
+  @override
+  String get erpLateReceipts => 'استلامات متأخرة';
+
+  @override
+  String erpReadyReceiptsSub(int n) {
+    return '$n جاهزة للاستلام';
+  }
+
+  @override
+  String get erpToBill => 'بانتظار الفاتورة';
+
+  @override
+  String get erpWeOwe => 'المستحق للموردين';
+
+  @override
+  String get erpWeOweSub => 'فواتير موردين مفتوحة';
+
+  @override
+  String erpNBills(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n فاتورة',
+      few: '$n فواتير',
+      two: 'فاتورتان',
+      one: 'فاتورة واحدة',
+      zero: 'لا فواتير',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get erpLandedThisMonth => 'تكاليف الشحن هذا الشهر';
+
+  @override
+  String get erpPayablesTitle => 'المستحق علينا حسب تاريخ الاستحقاق';
+
+  @override
+  String get erpOverdueBills => 'فواتير موردين متأخرة';
+
+  @override
+  String erpDueOn(String day) {
+    return 'تستحق $day';
+  }
+
+  @override
+  String get erpRecentLandedCosts => 'آخر تكاليف الشحن';
+
+  @override
+  String get erpOpenRfqs => 'طلبات عروض أسعار مفتوحة';
+
+  @override
+  String get erpVendorsHint =>
+      'المشتريات = أوامر الشراء المؤكدة في الفترة، بالريال بدون الضريبة. بانتظار الاستلام والمستحق حتى اليوم.';
+
+  @override
+  String get erpPurchased12Months => 'المشتريات آخر 12 شهرًا';
+
+  @override
+  String get erpColToReceiveSar => 'بانتظار الاستلام (ريال)';
+
+  @override
+  String get erpColOwedSar => 'المستحق (ريال)';
+
+  @override
+  String get erpColLastOrder => 'آخر طلب';
+
+  @override
+  String get erpFileTooBig => 'الملف كبير جدًا للتنزيل هنا. افتحه في أودو.';
+
+  @override
+  String get erpNoFiles => 'لا ملفات مرفقة في أودو.';
+
+  @override
+  String get erpFilesHint => 'ملفات مرفقة في أودو (للقراءة فقط). اضغط للتنزيل.';
+
+  @override
+  String get erpPoRfq => 'طلب عرض سعر';
+
+  @override
+  String get erpPoRfqSent => 'أُرسل طلب العرض';
+
+  @override
+  String get erpPoOrder => 'أمر شراء';
+
+  @override
+  String get erpPoToApprove => 'بانتظار الموافقة';
+
+  @override
+  String get erpPoLocked => 'مقفل';
+
+  @override
+  String get erpColTotalSar => 'الإجمالي (ريال)';
+
+  @override
+  String get erpColToBillSar => 'بانتظار الفاتورة (ريال)';
+
+  @override
+  String get erpFieldArrived => 'وصل';
+
+  @override
+  String get erpColExpected => 'المتوقع';
+
+  @override
+  String get erpColBuyer => 'المشتري';
+
+  @override
+  String get erpOpenVendor => 'فتح المورد';
+
+  @override
+  String get erpTabFiles => 'الملفات';
+
+  @override
+  String get erpColVendor => 'المورد';
+
+  @override
+  String get erpFieldVendorRef => 'مرجع المورد';
+
+  @override
+  String get erpFieldOrderDeadline => 'تاريخ الطلب';
+
+  @override
+  String get erpFieldConfirmed => 'تاريخ التأكيد';
+
+  @override
+  String get erpColDeliverTo => 'التسليم إلى';
+
+  @override
+  String get erpFieldIncoterm => 'شروط التسليم الدولية';
+
+  @override
+  String get erpColCurrency => 'العملة';
+
+  @override
+  String get odooTax => 'الضريبة';
+
+  @override
+  String get erpReceived => 'تم الاستلام';
+
+  @override
+  String get erpColAmountDueSar => 'المبلغ المستحق (ريال)';
+
+  @override
+  String get erpColBillDate => 'تاريخ الفاتورة';
+
+  @override
+  String get erpColDue => 'الاستحقاق';
+
+  @override
+  String get erpDraft => 'مسودة';
+
+  @override
+  String get erpFieldBillRef => 'مرجع الفاتورة';
+
+  @override
+  String get erpFieldPaymentTerms => 'شروط الدفع';
+
+  @override
+  String get erpFieldJournal => 'دفتر اليومية';
+
+  @override
+  String get erpNoPurchaseOrder => 'بدون أمر شراء';
+
+  @override
+  String get erpShipmentTotal => 'إجمالي الشحنة';
+
+  @override
+  String get erpOpenBill => 'فتح الفاتورة';
+
+  @override
+  String get erpTabCosts => 'التكاليف';
+
+  @override
+  String erpSplitBy(String how) {
+    return 'موزعة حسب $how';
+  }
+
+  @override
+  String get erpSameShipment => 'نفس الشحنة';
+
+  @override
+  String get erpColBill => 'الفاتورة';
+
+  @override
+  String get erpFieldDescription => 'الوصف';
+
+  @override
+  String get erpBilled => 'مفوتر';
+
+  @override
+  String get erpColAmountSar => 'المبلغ (ريال)';
+
+  @override
+  String get erpColCostType => 'نوع التكلفة';
+
+  @override
+  String get erpColFiles => 'ملفات';
+
+  @override
+  String get erpColPurchasedSar => 'المشتريات (ريال)';
+
+  @override
+  String get erpColReceiptDate => 'التاريخ';
+
+  @override
+  String erpForeignCurrencyCount(int n) {
+    return 'عملة أجنبية ($n)';
+  }
+
+  @override
+  String get erpNoBills => 'لا فواتير موردين.';
+
+  @override
+  String get erpNoPurchaseOrders => 'لا أوامر شراء.';
+
+  @override
+  String get erpNoReceipts => 'لا استلامات.';
+
+  @override
+  String get erpNotReceived => 'لم يُستلم';
+
+  @override
+  String get erpPartlyReceived => 'استُلم جزئيًا';
+
+  @override
+  String erpRfqsCount(int n) {
+    return 'طلبات العروض ($n)';
+  }
+
+  @override
+  String get erpSearchBills =>
+      'ابحث برقم الفاتورة أو المورد أو المرجع أو المنتج';
+
+  @override
+  String get erpSearchLandedCosts => 'ابحث بالرقم أو نوع التكلفة أو أمر الشراء';
+
+  @override
+  String get erpSearchPurchase =>
+      'ابحث برقم أمر الشراء أو المورد أو المرجع أو المنتج';
+
+  @override
+  String get erpSearchReceipts =>
+      'ابحث بالاستلام أو المورد أو أمر الشراء أو المنتج';
+
+  @override
+  String get erpSearchVendors => 'ابحث عن مورد';
+
+  @override
+  String erpToBillCount(int n) {
+    return 'بانتظار الفاتورة ($n)';
+  }
+
+  @override
+  String erpToReceiveCount(int n) {
+    return 'بانتظار الاستلام ($n)';
+  }
+
+  @override
+  String get erpVendorRefund => 'إشعار دائن من المورد';
+
+  @override
+  String erpVendorRefundsCount(int n) {
+    return 'إشعارات دائنة من الموردين ($n)';
+  }
+
+  @override
+  String erpWeOweCount(int n) {
+    return 'مستحق علينا ($n)';
+  }
+
+  @override
+  String erpWithFilesCount(int n) {
+    return 'بها ملفات ($n)';
+  }
+
+  @override
+  String erpWithoutPoCount(int n) {
+    return 'بدون أمر شراء ($n)';
+  }
+
+  @override
+  String get erpStatements => 'كشوف الحساب';
+
+  @override
+  String get erpCustomers => 'العملاء';
+
+  @override
+  String get erpSuppliers => 'الموردون';
+
+  @override
+  String get erpColLastActivity => 'آخر مستند';
+
+  @override
+  String erpLastActivity(String day) {
+    return 'آخر مستند $day';
+  }
+
+  @override
+  String get erpColOpenBalance => 'الرصيد المفتوح (ريال)';
+
+  @override
+  String erpOpenBalanceCount(int n) {
+    return 'عليه رصيد مفتوح ($n)';
+  }
+
+  @override
+  String get erpReadingStatement => 'جارٍ قراءة كشف الحساب من أودو…';
+
+  @override
+  String get erpWeOweThem => 'المستحق لهم';
+
+  @override
+  String get erpTheyOweUs => 'المستحق عليهم';
+
+  @override
+  String get erpVatNumber => 'الرقم الضريبي';
+
+  @override
+  String get erpReadOdooNow => 'اقرأ أودو الآن';
+
+  @override
+  String get srTitle => 'تقرير المبيعات';
+
+  @override
+  String get srPivot => 'جدول محوري';
+
+  @override
+  String get srGraph => 'رسم بياني';
+
+  @override
+  String get srMeasures => 'المقاييس';
+
+  @override
+  String get srMeasure => 'المقياس';
+
+  @override
+  String get srRows => 'الصفوف';
+
+  @override
+  String get srColumns => 'الأعمدة';
+
+  @override
+  String get srNone => 'لا شيء';
+
+  @override
+  String get srAddGroup => 'أضف تجميعًا';
+
+  @override
+  String get srSwap => 'بدّل الصفوف والأعمدة';
+
+  @override
+  String get srExpandAll => 'توسيع الكل';
+
+  @override
+  String get srCollapseAll => 'طي الكل';
+
+  @override
+  String get srTotal => 'الإجمالي';
+
+  @override
+  String get srOthers => 'أخرى';
+
+  @override
+  String get srBar => 'أعمدة';
+
+  @override
+  String get srLine => 'خطي';
+
+  @override
+  String get srPie => 'دائري';
+
+  @override
+  String get srStacked => 'مكدّس';
+
+  @override
+  String get srNoRows =>
+      'تُقرأ بنود الطلبات لهذا التقرير مع مزامنة أودو القادمة (كل 15 دقيقة، أو \"اقرأ أودو الآن\").';
+
+  @override
+  String get srNothing => 'لا توجد بنود طلبات تطابق هذه الفلاتر.';
+
+  @override
+  String get srSalesOrders => 'أوامر البيع';
+
+  @override
+  String get srCancelled => 'ملغاة';
+
+  @override
+  String get srThisQuarter => 'هذا الربع';
+
+  @override
+  String get srLastYear => 'السنة الماضية';
+
+  @override
+  String get srUntaxed => 'الإجمالي قبل الضريبة';
+
+  @override
+  String get srTotalInclVat => 'الإجمالي شامل الضريبة';
+
+  @override
+  String get srQtyOrdered => 'الكمية المطلوبة';
+
+  @override
+  String get srQtyDelivered => 'الكمية المسلّمة';
+
+  @override
+  String get srQtyInvoiced => 'الكمية المفوترة';
+
+  @override
+  String get srQtyToInvoice => 'الكمية للفوترة';
+
+  @override
+  String get srAmountToInvoice => 'المبلغ للفوترة قبل الضريبة';
+
+  @override
+  String get srLineCount => 'عدد البنود';
+
+  @override
+  String get srOrderCount => 'الطلبات';
+
+  @override
+  String get srOrderDate => 'تاريخ الطلب';
+
+  @override
+  String get srTeam => 'فريق المبيعات';
+
+  @override
+  String get srCategory => 'فئة المنتج';
+
+  @override
+  String get srBrand => 'العلامة التجارية';
+
+  @override
+  String get srDecor => 'الديكور';
+
+  @override
+  String get srColor => 'اللون';
+
+  @override
+  String get srStatus => 'الحالة';
+
+  @override
+  String get srCompany => 'الشركة';
+
+  @override
+  String get srYear => 'السنة';
+
+  @override
+  String get srQuarter => 'الربع';
+
+  @override
+  String get srMonth => 'الشهر';
+
+  @override
+  String get srWeek => 'الأسبوع';
+
+  @override
+  String get srDay => 'اليوم';
+
+  @override
+  String get srDownload => 'تنزيل Excel';
+
+  @override
+  String get srReadAgain => 'اقرأ البنود مجددًا';
+
+  @override
+  String get srSearch => 'ابحث بالعميل، المندوب، المنتج، الديكور…';
+
+  @override
+  String srSummary(String lines, String orders) {
+    return '$lines بند · $orders طلب';
+  }
+
+  @override
+  String get srSortByGroup => 'ترتيب بالاسم';
+
+  @override
+  String srTopShown(int n) {
+    return 'يظهر أول $n';
+  }
+
+  @override
+  String get srDiscountPct => 'الخصم %';
+
+  @override
+  String get srDiscountAmount => 'مبلغ الخصم';
+
+  @override
+  String get srWeight => 'الوزن الإجمالي';
+
+  @override
+  String get srQtyToDeliver => 'الكمية للتسليم';
+
+  @override
+  String get srUnitPrice => 'سعر الوحدة';
+
+  @override
+  String get srAmountInvoiced => 'المبلغ المفوتر قبل الضريبة';
+
+  @override
+  String get srCount => 'العدد';
+
+  @override
+  String get srVolume => 'الحجم';
+
+  @override
+  String get srUom => 'وحدة القياس';
+
+  @override
+  String get srOrder => 'الطلب';
+
+  @override
+  String get srList => 'قائمة';
+
+  @override
+  String get srFavorites => 'المفضلة';
+
+  @override
+  String get srSaveFavorite => 'احفظ العرض الحالي…';
+
+  @override
+  String get srFavoriteName => 'الاسم';
+
+  @override
+  String get srUseByDefault => 'استخدمه افتراضيًا';
+
+  @override
+  String get srNoFavorites => 'لا توجد عروض محفوظة بعد';
+
+  @override
+  String get srSave => 'حفظ';
+
+  @override
+  String get srCancel => 'إلغاء';
+
+  @override
+  String get srGroupBy => 'تجميع حسب';
+
+  @override
+  String get srDeleteFavorite => 'حذف';
+
+  @override
+  String get erpAccessTitle => 'صلاحيات ERP';
+
+  @override
+  String get erpAccessSubtitle =>
+      'ما يراه كل شخص في المنتجات والمبيعات والمحاسبة والمشتريات';
+
+  @override
+  String get erpAccessHint =>
+      'حدّد هنا، في WPC، ما يحق لكل شخص رؤيته من بيانات أودو، لكل قسم على حدة. لا يرى أحد شيئًا حتى يُحدَّد له مستوى. التغييرات تُطبّق فورًا.';
+
+  @override
+  String get erpLevelNone => 'لا شيء';
+
+  @override
+  String get erpLevelOwn => 'الخاص به';
+
+  @override
+  String get erpLevelTeam => 'الفريق';
+
+  @override
+  String get erpLevelAll => 'الكل';
+
+  @override
+  String get erpLevelOwnHint =>
+      'مستندات عملائه في WPC، والطلبات / الفواتير التي هو مندوبها في أودو (يتطلب ربط مستخدم أودو الخاص به).';
+
+  @override
+  String get erpLevelTeamHint =>
+      'الخاصة به، ومستندات مندوبي المبيعات الذين هو مدير حساباتهم الرئيسي.';
+
+  @override
+  String get erpLevelAllHint => 'كل مستندات الشركتين.';
+
+  @override
+  String get erpAccessAreasHint =>
+      'المبيعات = عروض الأسعار والطلبات وتسليماتها وتقرير المبيعات؛ التحليلات تتطلب المبيعات: الكل. التسليمات والاستلامات = كل التسليمات والاستلامات (المستودع) بدون الطلبات أو الأسعار. المشتريات تشمل أسعار الموردين. التكاليف = تكلفة المنتج في صفحة المنتج.';
+
+  @override
+  String get erpAreaStock => 'التسليمات والاستلامات';
+
+  @override
+  String get erpAccessCosts => 'التكاليف';
+
+  @override
+  String get erpAccessCostsHint =>
+      'تكاليف المنتجات وأسعار الموردين في صفحات المنتجات (بيانات حساسة)';
+
+  @override
+  String get erpAccessPerson => 'الشخص';
+
+  @override
+  String get erpAccessDeveloper => 'المطوّر: يرى كل شيء';
+
+  @override
+  String erpAccessOdooUser(String name) {
+    return 'مستخدم أودو: $name';
+  }
+
+  @override
+  String get erpAccessNoOdooUser => 'لا يوجد مستخدم أودو مرتبط';
+
+  @override
+  String get erpAccessSearch => 'ابحث عن شخص';
+
+  @override
+  String erpAccessShowAll(int n) {
+    return 'الجميع ($n)';
+  }
+
+  @override
+  String erpAccessShowWith(int n) {
+    return 'لديهم صلاحية ($n)';
+  }
+
+  @override
+  String erpAccessShowWithout(int n) {
+    return 'بدون صلاحية ($n)';
+  }
+
+  @override
+  String get erpAccessFillDefaults => 'تعبئة من إعدادات الدور';
+
+  @override
+  String get erpAccessFillDefaultsBody =>
+      'إعدادات الأدوار: مندوب المبيعات = المنتجات، المبيعات الخاصة به، المحاسبة الخاصة به؛ مدير الحسابات الرئيسية = نفس الشيء لفريقه؛ مدير المبيعات / المدير العام = كل شيء مع التكاليف؛ المحاسبة = المنتجات والمبيعات والمحاسبة والمشتريات (بدون التكاليف)؛ المشتريات = المنتجات والتسليمات والاستلامات والمشتريات مع التكاليف؛ مدير اللوجستيات = المنتجات والتسليمات والاستلامات. الأدوار الأخرى لا تحصل على شيء. يمكنك تعديل أي شخص بعد ذلك.';
+
+  @override
+  String erpAccessFillWithout(int n) {
+    return 'من ليس لديهم صلاحية ($n)';
+  }
+
+  @override
+  String erpAccessFillEveryone(int n) {
+    return 'الجميع مع استبدال التعديلات ($n)';
+  }
+
+  @override
+  String get erpAccessUseDefault => 'العودة لإعداد الدور';
 }

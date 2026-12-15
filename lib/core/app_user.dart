@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../features/attendance/attendance_rules.dart' show defaultOvertimeMaxMin;
 import '../features/tracking/work_hours.dart';
 import 'app_version.dart';
+import 'erp_access.dart';
 
 enum UserRole {
   salesExec('sales_exec'),
@@ -306,6 +307,8 @@ class AppUser {
     required this.active,
     this.extraRoles = const [],
     this.odooName = '',
+    this.odooUserId,
+    this.erpAccess = ErpAccess.none,
     this.monthlyTarget = 0,
     this.appVersions = const {},
     this.updateRemindedAt,
@@ -367,6 +370,16 @@ class AppUser {
 
   /// Salesperson name as written in Odoo exports, used to assign imported clients.
   final String odooName;
+
+  /// The person's Odoo user (res.users id), set on /odoo/users (2026-12-14):
+  /// "Mine" in the ERP lists = orders / invoices with this salesperson.
+  /// Not in [toMap]: only `UsersRepository.setOdooUser` writes it.
+  final int? odooUserId;
+
+  /// ERP workspaces this person may see (Settings → ERP access, 2026-12-15).
+  /// Not in [toMap]: only `UsersRepository.setErpAccess` writes it. Use
+  /// [erpAccessOf] (developer = everything), not this field directly.
+  final ErpAccess erpAccess;
 
   /// Visits per month expected from this person; 0 = no target.
   final int monthlyTarget;
@@ -582,6 +595,8 @@ class AppUser {
       kamId: d['kamId'] as String?,
       active: d['active'] as bool? ?? false,
       odooName: d['odooName'] as String? ?? '',
+      odooUserId: (d['odooUserId'] as num?)?.toInt(),
+      erpAccess: ErpAccess.fromMap(d['erpAccess']),
       monthlyTarget: (d['monthlyTarget'] as num?)?.toInt() ?? 0,
       appVersions: InstalledVersion.parseAll(d['appVersions']),
       updateRemindedAt: (d['updateRemindedAt'] as Timestamp?)?.toDate(),

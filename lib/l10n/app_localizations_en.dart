@@ -3149,7 +3149,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get moreSectionSales => 'Sales';
+  String get moreSectionSales => 'Field sales';
 
   @override
   String get moreSectionPeople => 'People & attendance';
@@ -9432,7 +9432,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String odooShowEmptyQuotations(int n) {
-    return 'Show empty quotations ($n)';
+    return 'Empty quotations ($n)';
   }
 
   @override
@@ -9555,4 +9555,1921 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get odooClosingBalanceLabel => 'Closing balance';
+
+  @override
+  String get odooTabAnalytics => 'Analytics';
+
+  @override
+  String get anMonthly => 'Month by month';
+
+  @override
+  String get anFunnel => 'From visit to order';
+
+  @override
+  String get anRhythm => 'Ordering rhythm vs visits';
+
+  @override
+  String get anVisitors => 'Visits by salesperson';
+
+  @override
+  String get anTopSold => 'Top sold';
+
+  @override
+  String get anProducts => 'Products';
+
+  @override
+  String get anColours => 'Colours';
+
+  @override
+  String anPeriodNote(String period, int days) {
+    return '$period · a visit is productive when a quotation or order follows within $days days · amounts excl. VAT';
+  }
+
+  @override
+  String anDays(int n) {
+    return '$n days';
+  }
+
+  @override
+  String get anOrders => 'Orders';
+
+  @override
+  String get anQuotations => 'Quotations';
+
+  @override
+  String anQuotesValue(int n, String value) {
+    return 'from $n quotations ($value)';
+  }
+
+  @override
+  String get anQuoteToOrder => 'Quotation → order';
+
+  @override
+  String get anVisitsCalls => 'Visits + calls';
+
+  @override
+  String get anProductiveVisits => 'Productive visits';
+
+  @override
+  String anOfVisits(int n, int total) {
+    return '$n of $total visits';
+  }
+
+  @override
+  String get anSalesPerVisit => 'Sales per visit';
+
+  @override
+  String anHintLate(int gap, int days) {
+    return 'Usually orders every $gap days, but the last order was $days days ago — worth a visit or a call.';
+  }
+
+  @override
+  String anHintVisitLess(int visit, int order) {
+    return 'Visited about every $visit days, while they order about every $order days.';
+  }
+
+  @override
+  String anHintLowProductive(int n) {
+    return '$n visits in this period, but few were followed by a quotation or order.';
+  }
+
+  @override
+  String anHintNoVisits(int n) {
+    return '$n orders in this period without any visit.';
+  }
+
+  @override
+  String anHintOpenQuotes(int n) {
+    return '$n quotations still open — follow them up.';
+  }
+
+  @override
+  String anQuoted(int n) {
+    return 'Quoted ($n)';
+  }
+
+  @override
+  String anSold(int n) {
+    return 'Sold ($n)';
+  }
+
+  @override
+  String anVisitsN(int n) {
+    return '$n visits';
+  }
+
+  @override
+  String anCallsN(int n) {
+    return '$n calls';
+  }
+
+  @override
+  String get anLegendQuoted => 'Quoted';
+
+  @override
+  String get anLegendSold => 'Sold (confirmed orders)';
+
+  @override
+  String get anLegendVisits => 'Visits';
+
+  @override
+  String get anLegendCalls => 'Calls';
+
+  @override
+  String anCancelled(int n) {
+    return '$n cancelled';
+  }
+
+  @override
+  String anOpenQuotes(int n) {
+    return '$n still open';
+  }
+
+  @override
+  String anVisitsPerOrder(String n) {
+    return '$n visits per order';
+  }
+
+  @override
+  String get anOrdersEvery => 'Orders every';
+
+  @override
+  String get anVisitedEvery => 'Visited every';
+
+  @override
+  String anVisitToOrder(String days) {
+    return 'From a visit to the next order: $days';
+  }
+
+  @override
+  String anLastOrderAgo(String date, int days) {
+    return 'Last order $date ($days days ago)';
+  }
+
+  @override
+  String get anRhythmNote =>
+      'Typical (median) gaps over all time; visit → order within the period.';
+
+  @override
+  String get anUnknownPerson => 'Unknown';
+
+  @override
+  String anVisitorLine(int visits, int productive, String pct) {
+    return '$visits visits · $productive productive ($pct)';
+  }
+
+  @override
+  String anMoreRows(int n) {
+    return '+$n more';
+  }
+
+  @override
+  String get anChangeNote =>
+      'Arrows compare with the same length of time just before.';
+
+  @override
+  String get anNew => 'new';
+
+  @override
+  String get anDashboardTitle => 'Analytics';
+
+  @override
+  String get anReadOdooAgain => 'Read Odoo again (about 1 minute)';
+
+  @override
+  String get anReadingOdoo =>
+      'Reading sales from Odoo… the first time takes about a minute.';
+
+  @override
+  String get anNoSalesperson => 'No salesperson';
+
+  @override
+  String get anThisMonth => 'This month';
+
+  @override
+  String get anLast3Months => 'Last 3 months';
+
+  @override
+  String anPeoplePicked(int n) {
+    return '$n salespeople';
+  }
+
+  @override
+  String anDashboardNote(int days) {
+    return 'sales counted for the client\'s current salesperson and main location · a visit is productive when a quotation or order follows within $days days · amounts excl. VAT';
+  }
+
+  @override
+  String get anUnlinkedLeftOut =>
+      'Odoo customers not linked to a CRM client are left out';
+
+  @override
+  String anUnlinkedIncluded(String amount) {
+    return 'includes $amount from Odoo customers not linked to a CRM client';
+  }
+
+  @override
+  String anProductsFrom(String date) {
+    return 'Product sums are kept for 24 months: shown from $date.';
+  }
+
+  @override
+  String anLateTitle(int n) {
+    return 'Late to order ($n)';
+  }
+
+  @override
+  String get anLateHelp =>
+      'Ordered 3+ times; the last order is now well past their usual gap. Most valuable first.';
+
+  @override
+  String anLateLine(int gap, int days, String amount) {
+    return 'usually every $gap days · last order $days days ago · $amount in 12 months';
+  }
+
+  @override
+  String anVisitedNotBuyingTitle(int n) {
+    return 'Visited, not buying ($n)';
+  }
+
+  @override
+  String anVisitedNotBuyingHelp(int n) {
+    return '$n+ visits in the period and no quotation or order.';
+  }
+
+  @override
+  String anBuyingNotVisitedTitle(int n) {
+    return 'Buying, not visited ($n)';
+  }
+
+  @override
+  String anBuyingNotVisitedHelp(int days) {
+    return 'Bought in the period, no visit or call in the last $days days.';
+  }
+
+  @override
+  String get anNeverVisited => 'never visited';
+
+  @override
+  String anLastVisit(String date) {
+    return 'last visit $date';
+  }
+
+  @override
+  String anOpenQuotesTitle(int n) {
+    return 'Open quotations ($n)';
+  }
+
+  @override
+  String get anOpenQuotesHelp =>
+      'Not confirmed or cancelled yet (last 12 months), biggest first.';
+
+  @override
+  String anDaysOld(int n) {
+    return '$n days old';
+  }
+
+  @override
+  String get anBuyingClients => 'Clients buying';
+
+  @override
+  String get anVisitedClients => 'Clients visited';
+
+  @override
+  String get anBySalesperson => 'By salesperson';
+
+  @override
+  String get anByRegion => 'By region';
+
+  @override
+  String get anLateShort => 'Late to order';
+
+  @override
+  String get anPeopleNote =>
+      'Sales, visits and calls of each salesperson\'s current clients (by anyone). Tap a row to see only that person.';
+
+  @override
+  String get anNoLocation => 'No location';
+
+  @override
+  String anRegionLine(
+    int orders,
+    int buying,
+    int clients,
+    int visits,
+    int calls,
+  ) {
+    return '$orders orders · $buying of $clients clients buying · $visits visits + $calls calls';
+  }
+
+  @override
+  String get anNothingHere => 'Nothing here.';
+
+  @override
+  String get anShowFewer => 'Show fewer';
+
+  @override
+  String anShowAll(int n) {
+    return 'Show all ($n)';
+  }
+
+  @override
+  String get odooAnalyticsTile => 'Analytics';
+
+  @override
+  String get searchGroupPages => 'Pages';
+
+  @override
+  String get searchGroupPeople => 'People';
+
+  @override
+  String get globalSearchHint => 'Search pages, clients, people…';
+
+  @override
+  String get globalSearchTooltip => 'Search (Ctrl+K)';
+
+  @override
+  String get workspaceFieldSales => 'Field sales';
+
+  @override
+  String get workspacePeople => 'People';
+
+  @override
+  String get workspaceSales => 'Sales';
+
+  @override
+  String get erpThisMonth => 'This month';
+
+  @override
+  String get erpColumns => 'Columns';
+
+  @override
+  String get erpExportExcel => 'Download as Excel';
+
+  @override
+  String erpRowCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n rows',
+      one: '1 row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get erpTotal => 'Total';
+
+  @override
+  String erpShowMore(int n) {
+    return 'Show $n more';
+  }
+
+  @override
+  String get erpTabLines => 'Lines';
+
+  @override
+  String get erpTabDetails => 'Details';
+
+  @override
+  String get erpColNumber => 'Number';
+
+  @override
+  String get erpColSalesperson => 'Salesperson';
+
+  @override
+  String get erpColContact => 'Contact';
+
+  @override
+  String get erpColStatus => 'Status';
+
+  @override
+  String get erpColValidUntil => 'Valid until';
+
+  @override
+  String get erpFieldOrderDate => 'Order date';
+
+  @override
+  String get erpFieldCustomerRef => 'Customer reference';
+
+  @override
+  String get erpFieldInvoiceStatus => 'Invoicing';
+
+  @override
+  String get erpFieldDeliveryStatus => 'Delivery';
+
+  @override
+  String get erpAllCompanies => 'Both companies';
+
+  @override
+  String get erpArchived => 'Archived';
+
+  @override
+  String erpArchivedCount(int n) {
+    return 'Archived ($n)';
+  }
+
+  @override
+  String erpBuyerLine(int months, String last) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months months',
+      one: '1 month',
+    );
+    return 'Bought in $_temp0 · last $last';
+  }
+
+  @override
+  String get erpBuyers => 'Customers';
+
+  @override
+  String get erpByMonth => 'By month';
+
+  @override
+  String get erpColBarcode => 'Barcode';
+
+  @override
+  String get erpColBrand => 'Brand';
+
+  @override
+  String get erpColCategory => 'Category';
+
+  @override
+  String get erpColColor => 'Colour';
+
+  @override
+  String get erpColInStock => 'In stock';
+
+  @override
+  String get erpColProduct => 'Product';
+
+  @override
+  String get erpColProducts => 'Products';
+
+  @override
+  String get erpColRef => 'Reference';
+
+  @override
+  String get erpColUom => 'Unit';
+
+  @override
+  String get erpCost => 'Cost';
+
+  @override
+  String erpDecorLine(int products, int inStock) {
+    return '$products products · $inStock in stock';
+  }
+
+  @override
+  String get erpForecast => 'Forecast';
+
+  @override
+  String get erpFree => 'Free to use';
+
+  @override
+  String erpFreeOf(String qty, String uom) {
+    return 'Free to use: $qty $uom';
+  }
+
+  @override
+  String erpInStockCount(int n) {
+    return 'In stock ($n)';
+  }
+
+  @override
+  String get erpIncoming => 'Incoming';
+
+  @override
+  String erpIncomingCount(int n) {
+    return 'Incoming ($n)';
+  }
+
+  @override
+  String erpIncomingQty(String qty) {
+    return 'Incoming $qty';
+  }
+
+  @override
+  String get erpLoadingSales => 'Loading sales…';
+
+  @override
+  String get erpNoProducts => 'No products';
+
+  @override
+  String get erpNoSales24 => 'No sales in the last 24 months';
+
+  @override
+  String get erpNoStock => 'No stock in any warehouse';
+
+  @override
+  String get erpNotForSale => 'Not for sale';
+
+  @override
+  String erpNotForSaleCount(int n) {
+    return 'Not for sale ($n)';
+  }
+
+  @override
+  String get erpOnHand => 'On hand';
+
+  @override
+  String get erpOutOfStock => 'Out of stock';
+
+  @override
+  String erpOutOfStockCount(int n) {
+    return 'Out of stock ($n)';
+  }
+
+  @override
+  String get erpOutgoing => 'Outgoing';
+
+  @override
+  String get erpProducts => 'Products';
+
+  @override
+  String get erpQtySold => 'Quantity sold';
+
+  @override
+  String get erpReserved => 'Reserved';
+
+  @override
+  String get erpSearchProducts => 'Search, e.g. 291 18mm · starwood · PVC 22mm';
+
+  @override
+  String get erpService => 'Service';
+
+  @override
+  String erpServicesCount(int n) {
+    return 'Services ($n)';
+  }
+
+  @override
+  String get erpSold24 => 'Sales, 24 months (excl. VAT)';
+
+  @override
+  String erpSyncDone(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n products updated',
+      one: '1 product updated',
+      zero: 'nothing changed',
+    );
+    return 'Synced: $_temp0';
+  }
+
+  @override
+  String get erpSyncNow => 'Read Odoo now';
+
+  @override
+  String get erpSyncRunning => 'A sync is already running';
+
+  @override
+  String erpSyncedAgo(String when) {
+    return 'Synced $when';
+  }
+
+  @override
+  String get erpTabSales => 'Sales';
+
+  @override
+  String get erpTabStock => 'Stock';
+
+  @override
+  String get erpTopCustomers => 'Top customers';
+
+  @override
+  String get erpVendor => 'Vendor';
+
+  @override
+  String get erpVendorPrice => 'Vendor price';
+
+  @override
+  String get erpViewDecors => 'Decors';
+
+  @override
+  String get erpViewProducts => 'Products';
+
+  @override
+  String get erpWarehouse => 'Warehouse';
+
+  @override
+  String get erpImportFromOdoo => 'Update from Odoo';
+
+  @override
+  String erpImportFromOdooHelp(String when) {
+    return 'Uses the products synced from Odoo $when: for sale, active, not services.';
+  }
+
+  @override
+  String get erpImportSourceOdoo => 'Odoo (synced)';
+
+  @override
+  String get workspaceProducts => 'Products';
+
+  @override
+  String get erpCatType => 'Type';
+
+  @override
+  String get erpCatThickness => 'Thickness';
+
+  @override
+  String get erpCatEdgeWidth => 'Edge band width';
+
+  @override
+  String erpUnderstoodSize(String size) {
+    return '$size mm thick (or edge band width)';
+  }
+
+  @override
+  String erpUnderstoodDecor(String code) {
+    return 'Decor $code';
+  }
+
+  @override
+  String erpUnderstoodBrand(String brand) {
+    return 'Brand $brand';
+  }
+
+  @override
+  String get erpDeliveryDraft => 'Draft';
+
+  @override
+  String get erpDeliveryWaiting => 'Waiting';
+
+  @override
+  String get erpDeliveryReady => 'Ready';
+
+  @override
+  String get erpDeliveryDone => 'Delivered';
+
+  @override
+  String get erpLate => 'Late';
+
+  @override
+  String get erpUrgent => 'Urgent';
+
+  @override
+  String get erpShopSale => 'Shop sale';
+
+  @override
+  String get erpSearchSales => 'Search number, customer, salesperson, product…';
+
+  @override
+  String get erpSearchDeliveries => 'Search number, order, customer, product…';
+
+  @override
+  String get erpExpired => 'Expired';
+
+  @override
+  String get erpColCustomer => 'Customer';
+
+  @override
+  String get erpColToDeliver => 'Left to deliver';
+
+  @override
+  String erpSentCount(int n) {
+    return 'Sent ($n)';
+  }
+
+  @override
+  String erpExpiringCount(int n) {
+    return 'Expiring in 7 days ($n)';
+  }
+
+  @override
+  String erpExpiredCount(int n) {
+    return 'Expired ($n)';
+  }
+
+  @override
+  String erpWaitingDeliveryCount(int n) {
+    return 'Waiting delivery ($n)';
+  }
+
+  @override
+  String get erpNoDeliveries => 'No deliveries';
+
+  @override
+  String get erpColDeliveryDate => 'Date';
+
+  @override
+  String get erpColCarrier => 'Carrier';
+
+  @override
+  String erpToDoCount(int n) {
+    return 'To do ($n)';
+  }
+
+  @override
+  String erpReadyCount(int n) {
+    return 'Ready ($n)';
+  }
+
+  @override
+  String erpWaitingCount(int n) {
+    return 'Waiting ($n)';
+  }
+
+  @override
+  String erpLateCount(int n) {
+    return 'Late ($n)';
+  }
+
+  @override
+  String erpShopSalesCount(int n) {
+    return 'Shop sales ($n)';
+  }
+
+  @override
+  String get erpColDemand => 'Demand';
+
+  @override
+  String get erpColReserved => 'Reserved';
+
+  @override
+  String get erpSalesOverview => 'Overview';
+
+  @override
+  String get erpQuotations => 'Quotations';
+
+  @override
+  String get erpOrders => 'Orders';
+
+  @override
+  String get erpDeliveries => 'Deliveries';
+
+  @override
+  String get erpQuotedThisMonth => 'Quoted this month';
+
+  @override
+  String get erpOrderedThisMonth => 'Ordered this month';
+
+  @override
+  String get erpOpenQuotations => 'Open quotations';
+
+  @override
+  String get erpExpiringQuotations => 'Quotations expiring this week';
+
+  @override
+  String get erpWaitingDelivery => 'Waiting delivery';
+
+  @override
+  String get erpToInvoiceTitle => 'To invoice';
+
+  @override
+  String get erpLateDeliveries => 'Late deliveries';
+
+  @override
+  String get erpReadyDeliveries => 'Ready to deliver';
+
+  @override
+  String erpViewAll(int n) {
+    return 'View all ($n)';
+  }
+
+  @override
+  String get erpNothingHere => 'Nothing here';
+
+  @override
+  String get erpExclVat => 'excl. VAT';
+
+  @override
+  String erpNOrders(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n orders',
+      one: '1 order',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String erpNQuotations(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n quotations',
+      one: '1 quotation',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String erpNDeliveries(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n deliveries',
+      one: '1 delivery',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String erpSyncDoneRecords(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n records updated',
+      one: '1 record updated',
+      zero: 'nothing changed',
+    );
+    return 'Synced: $_temp0';
+  }
+
+  @override
+  String get erpOpenClient => 'Open client';
+
+  @override
+  String get erpFieldScheduled => 'Scheduled';
+
+  @override
+  String get erpFieldDoneAt => 'Delivered on';
+
+  @override
+  String get erpFieldDeadline => 'Deadline';
+
+  @override
+  String get erpFieldSource => 'Source document';
+
+  @override
+  String get erpFieldBackorderOf => 'Backorder of';
+
+  @override
+  String get erpFieldTracking => 'Tracking number';
+
+  @override
+  String get erpFieldResponsible => 'Responsible';
+
+  @override
+  String get erpFieldLocation => 'From location';
+
+  @override
+  String get erpFieldOperation => 'Operation';
+
+  @override
+  String get erpFieldCommitment => 'Delivery date promised';
+
+  @override
+  String get erpTabDeliveries => 'Deliveries';
+
+  @override
+  String get erpOpenLocation => 'Open location';
+
+  @override
+  String erpOpenOrder(String name) {
+    return 'Open order $name';
+  }
+
+  @override
+  String get erpFirstSync =>
+      'Odoo orders and deliveries are being read for the first time. Check again in a few minutes.';
+
+  @override
+  String get erpNotFound => 'Not found in the Odoo copy';
+
+  @override
+  String get erpGoneFromOdoo => 'Deleted in Odoo';
+
+  @override
+  String get erpPeriod => 'Period';
+
+  @override
+  String get erpSortBy => 'Sort by';
+
+  @override
+  String get erpAllTime => 'All time';
+
+  @override
+  String get erpColCustomerRef => 'Customer reference';
+
+  @override
+  String get erpAgingCurrent => 'Not due';
+
+  @override
+  String get erpCreditNote => 'Credit note';
+
+  @override
+  String get erpPaid => 'Paid';
+
+  @override
+  String get erpInPayment => 'In payment';
+
+  @override
+  String get erpPartlyPaid => 'Partly paid';
+
+  @override
+  String get erpReversed => 'Reversed';
+
+  @override
+  String get erpNotPaid => 'Not paid';
+
+  @override
+  String get erpSearchInvoices =>
+      'Search number, order, customer, salesperson, product…';
+
+  @override
+  String get erpNoInvoices => 'No invoices';
+
+  @override
+  String get erpColSource => 'Order';
+
+  @override
+  String get erpColAmountDue => 'Amount due';
+
+  @override
+  String erpUnpaidCount(int n) {
+    return 'Unpaid ($n)';
+  }
+
+  @override
+  String erpOverdueCount(int n) {
+    return 'Overdue ($n)';
+  }
+
+  @override
+  String erpCreditNotesCount(int n) {
+    return 'Credit notes ($n)';
+  }
+
+  @override
+  String erpDraftsCount(int n) {
+    return 'Drafts ($n)';
+  }
+
+  @override
+  String get erpSearchPayments => 'Search number, customer, invoice, journal…';
+
+  @override
+  String get erpNoPayments => 'No payments';
+
+  @override
+  String get erpRefundToCustomer => 'Refund to customer';
+
+  @override
+  String get erpNotMatched => 'Not matched to an invoice';
+
+  @override
+  String get erpColJournal => 'Journal';
+
+  @override
+  String get erpColInvoices => 'Invoices';
+
+  @override
+  String get erpColMemo => 'Memo';
+
+  @override
+  String get erpColAmount => 'Amount';
+
+  @override
+  String erpNotMatchedCount(int n) {
+    return 'Not matched ($n)';
+  }
+
+  @override
+  String erpRefundsCount(int n) {
+    return 'Refunds ($n)';
+  }
+
+  @override
+  String get erpSearchCustomers => 'Search customer, salesperson, invoice…';
+
+  @override
+  String get erpNoCustomer => 'No customer';
+
+  @override
+  String erpOldestDue(String date) {
+    return 'Oldest due $date';
+  }
+
+  @override
+  String get erpColTotalDue => 'Total due';
+
+  @override
+  String erpOver90Count(int n) {
+    return 'Over 90 days ($n)';
+  }
+
+  @override
+  String erpInCreditCount(int n) {
+    return 'In credit ($n)';
+  }
+
+  @override
+  String erpDaysLate(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days late',
+      one: '1 day late',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get erpCredit => 'Credit';
+
+  @override
+  String get erpColDaysLate => 'Days late';
+
+  @override
+  String get erpColOriginal => 'Original';
+
+  @override
+  String get workspaceAccounting => 'Accounting';
+
+  @override
+  String get erpInvoices => 'Invoices';
+
+  @override
+  String get erpPayments => 'Payments';
+
+  @override
+  String get erpAging => 'Aging';
+
+  @override
+  String get erpCollections => 'Collections';
+
+  @override
+  String get erpReceivableTotal => 'Receivable';
+
+  @override
+  String get erpDueNext30 => 'Due in the next 30 days';
+
+  @override
+  String get erpInvoicedThisMonth => 'Invoiced this month';
+
+  @override
+  String get erpCollectedThisMonth => 'Collected this month';
+
+  @override
+  String get erpUnmatchedPayments => 'Payments not matched';
+
+  @override
+  String get erpUnmatchedPaymentsSub =>
+      'on customer accounts, not yet matched to an invoice';
+
+  @override
+  String erpCreditNotesSub(String amount) {
+    return 'credit notes $amount';
+  }
+
+  @override
+  String erpDraftInvoicesNote(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n draft invoices in Odoo (not counted)',
+      one: '1 draft invoice in Odoo (not counted)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get erpTopOverdue => 'Most overdue customers';
+
+  @override
+  String get erpAgingTitle => 'Receivables by age (days past due)';
+
+  @override
+  String erpNInvoices(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n invoices',
+      one: '1 invoice',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String erpNPayments(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n payments',
+      one: '1 payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String erpNCustomers(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n customers',
+      one: '1 customer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get erpOpenItems => 'Open items';
+
+  @override
+  String get erpStatement => 'Statement';
+
+  @override
+  String get erpPaidInvoices => 'Invoices paid';
+
+  @override
+  String get erpFieldPaymentTerm => 'Payment terms';
+
+  @override
+  String get erpFieldReversedOf => 'Reverses';
+
+  @override
+  String get erpFieldMethod => 'Method';
+
+  @override
+  String get erpFieldDue => 'Due date';
+
+  @override
+  String get erpCollectionsHint =>
+      'Overdue customers per salesperson (the client\'s salesperson in the CRM, else Odoo\'s). Tap a salesperson to see their customers.';
+
+  @override
+  String get erpColCustomers => 'Customers';
+
+  @override
+  String get erpColOver90 => 'Over 90 days';
+
+  @override
+  String get erpNotLinkedClient => 'Not linked to a CRM client';
+
+  @override
+  String get erpAccountingFirstSync =>
+      'Odoo invoices and payments are being read for the first time. Check again in a few minutes.';
+
+  @override
+  String get erpPosted => 'Posted';
+
+  @override
+  String get erpNothingToInvoice => 'No orders waiting for an invoice';
+
+  @override
+  String get erpColDaysWaiting => 'Days waiting';
+
+  @override
+  String erpFullyDeliveredCount(int n) {
+    return 'Fully delivered ($n)';
+  }
+
+  @override
+  String erpPartlyDeliveredCount(int n) {
+    return 'Partly delivered ($n)';
+  }
+
+  @override
+  String erpWaitingOver30Count(int n) {
+    return 'Waiting over 30 days ($n)';
+  }
+
+  @override
+  String get erpColCollected => 'Collected';
+
+  @override
+  String get erpColPayments => 'Payments';
+
+  @override
+  String get erpCollectionsPeriodHint =>
+      'Overdue amounts are as of today. Collected = customer payments in the chosen period (refunds subtracted), counted for the client\'s salesperson in the CRM, else the salesperson on the invoice paid. Tap a salesperson to see their overdue customers.';
+
+  @override
+  String get erpToInvoiceHint =>
+      'Confirmed orders Odoo can invoice now (delivered, or ordered for products invoiced on order), excl. VAT.';
+
+  @override
+  String get odooUsersTitle => 'Odoo users';
+
+  @override
+  String get odooUsersHint =>
+      'Link each person in the app to their Odoo user. \"Mine\" in the Sales and Accounting lists then shows the orders and invoices where they are the salesperson. Each Odoo user can belong to one person.';
+
+  @override
+  String get odooUsersByOdooName => 'same Odoo name';
+
+  @override
+  String get odooUsersBySameName => 'same name';
+
+  @override
+  String get odooUsersByNameWords => 'similar name';
+
+  @override
+  String get odooUsersNotLinked => 'Not linked';
+
+  @override
+  String get odooUsersLinkedElsewhere => 'linked to another Odoo user';
+
+  @override
+  String get odooUsersLinked => 'Linked';
+
+  @override
+  String get odooUsersLink => 'Link';
+
+  @override
+  String get odooUsersFirstSync =>
+      'Odoo users haven\'t been read yet. Tap the sync button (top right) or wait for the next sync (every 15 minutes).';
+
+  @override
+  String odooUsersLinkAll(int n) {
+    return 'Link all $n suggested';
+  }
+
+  @override
+  String odooUsersShowArchived(int n) {
+    return 'Archived Odoo users ($n)';
+  }
+
+  @override
+  String get odooUsersOdooUser => 'Odoo user';
+
+  @override
+  String get odooUsersAppPerson => 'Person in the app';
+
+  @override
+  String get odooUsersSuggestion => 'Suggestion';
+
+  @override
+  String get odooUsersArchived => 'Archived';
+
+  @override
+  String odooUsersSalesWithout(int n) {
+    return 'Sales people without an Odoo user ($n)';
+  }
+
+  @override
+  String erpMineCount(int n) {
+    return 'Mine ($n)';
+  }
+
+  @override
+  String get workspacePurchasing => 'Purchasing';
+
+  @override
+  String get erpPurchaseOrders => 'Purchase orders';
+
+  @override
+  String get erpReceipts => 'Receipts';
+
+  @override
+  String get erpVendorBills => 'Vendor bills';
+
+  @override
+  String get erpLandedCosts => 'Landed costs';
+
+  @override
+  String get erpVendors => 'Vendors';
+
+  @override
+  String get erpPurchaseFirstSync =>
+      'Nothing read from Odoo yet. Tap \"Read Odoo now\" at the top.';
+
+  @override
+  String get erpPurchasedThisMonth => 'Purchased this month';
+
+  @override
+  String get erpToReceiveTitle => 'To receive';
+
+  @override
+  String get erpLateReceipts => 'Late receipts';
+
+  @override
+  String erpReadyReceiptsSub(int n) {
+    return '$n ready to receive';
+  }
+
+  @override
+  String get erpToBill => 'To bill';
+
+  @override
+  String get erpWeOwe => 'We owe vendors';
+
+  @override
+  String get erpWeOweSub => 'Open vendor bills';
+
+  @override
+  String erpNBills(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n bills',
+      one: '1 bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get erpLandedThisMonth => 'Landed costs this month';
+
+  @override
+  String get erpPayablesTitle => 'What we owe, by due date';
+
+  @override
+  String get erpOverdueBills => 'Overdue vendor bills';
+
+  @override
+  String erpDueOn(String day) {
+    return 'due $day';
+  }
+
+  @override
+  String get erpRecentLandedCosts => 'Recent landed costs';
+
+  @override
+  String get erpOpenRfqs => 'Open requests for quotation';
+
+  @override
+  String get erpVendorsHint =>
+      'Purchased = confirmed purchase orders in the period, in SAR excl. VAT. To receive and owed are as of today.';
+
+  @override
+  String get erpPurchased12Months => 'Purchased, last 12 months';
+
+  @override
+  String get erpColToReceiveSar => 'To receive (SAR)';
+
+  @override
+  String get erpColOwedSar => 'Owed (SAR)';
+
+  @override
+  String get erpColLastOrder => 'Last order';
+
+  @override
+  String get erpFileTooBig =>
+      'The file is too big to download here. Open it in Odoo.';
+
+  @override
+  String get erpNoFiles => 'No files attached in Odoo.';
+
+  @override
+  String get erpFilesHint =>
+      'Files attached in Odoo (read only). Tap to download.';
+
+  @override
+  String get erpPoRfq => 'RFQ';
+
+  @override
+  String get erpPoRfqSent => 'RFQ sent';
+
+  @override
+  String get erpPoOrder => 'Purchase order';
+
+  @override
+  String get erpPoToApprove => 'To approve';
+
+  @override
+  String get erpPoLocked => 'Locked';
+
+  @override
+  String get erpColTotalSar => 'Total (SAR)';
+
+  @override
+  String get erpColToBillSar => 'To bill (SAR)';
+
+  @override
+  String get erpFieldArrived => 'Arrived';
+
+  @override
+  String get erpColExpected => 'Expected';
+
+  @override
+  String get erpColBuyer => 'Buyer';
+
+  @override
+  String get erpOpenVendor => 'Open vendor';
+
+  @override
+  String get erpTabFiles => 'Files';
+
+  @override
+  String get erpColVendor => 'Vendor';
+
+  @override
+  String get erpFieldVendorRef => 'Vendor reference';
+
+  @override
+  String get erpFieldOrderDeadline => 'Order date';
+
+  @override
+  String get erpFieldConfirmed => 'Confirmed';
+
+  @override
+  String get erpColDeliverTo => 'Deliver to';
+
+  @override
+  String get erpFieldIncoterm => 'Incoterm';
+
+  @override
+  String get erpColCurrency => 'Currency';
+
+  @override
+  String get odooTax => 'Tax';
+
+  @override
+  String get erpReceived => 'Received';
+
+  @override
+  String get erpColAmountDueSar => 'Amount due (SAR)';
+
+  @override
+  String get erpColBillDate => 'Bill date';
+
+  @override
+  String get erpColDue => 'Due';
+
+  @override
+  String get erpDraft => 'Draft';
+
+  @override
+  String get erpFieldBillRef => 'Bill reference';
+
+  @override
+  String get erpFieldPaymentTerms => 'Payment terms';
+
+  @override
+  String get erpFieldJournal => 'Journal';
+
+  @override
+  String get erpNoPurchaseOrder => 'No purchase order';
+
+  @override
+  String get erpShipmentTotal => 'Shipment total';
+
+  @override
+  String get erpOpenBill => 'Open bill';
+
+  @override
+  String get erpTabCosts => 'Costs';
+
+  @override
+  String erpSplitBy(String how) {
+    return 'Split by $how';
+  }
+
+  @override
+  String get erpSameShipment => 'Same shipment';
+
+  @override
+  String get erpColBill => 'Bill';
+
+  @override
+  String get erpFieldDescription => 'Description';
+
+  @override
+  String get erpBilled => 'Billed';
+
+  @override
+  String get erpColAmountSar => 'Amount (SAR)';
+
+  @override
+  String get erpColCostType => 'Cost type';
+
+  @override
+  String get erpColFiles => 'Files';
+
+  @override
+  String get erpColPurchasedSar => 'Purchased (SAR)';
+
+  @override
+  String get erpColReceiptDate => 'Date';
+
+  @override
+  String erpForeignCurrencyCount(int n) {
+    return 'Foreign currency ($n)';
+  }
+
+  @override
+  String get erpNoBills => 'No vendor bills.';
+
+  @override
+  String get erpNoPurchaseOrders => 'No purchase orders.';
+
+  @override
+  String get erpNoReceipts => 'No receipts.';
+
+  @override
+  String get erpNotReceived => 'Not received';
+
+  @override
+  String get erpPartlyReceived => 'Partly received';
+
+  @override
+  String erpRfqsCount(int n) {
+    return 'RFQs ($n)';
+  }
+
+  @override
+  String get erpSearchBills => 'Search bill number, vendor, reference, product';
+
+  @override
+  String get erpSearchLandedCosts => 'Search number, cost type, purchase order';
+
+  @override
+  String get erpSearchPurchase =>
+      'Search PO number, vendor, reference, product';
+
+  @override
+  String get erpSearchReceipts => 'Search receipt, vendor, PO, product';
+
+  @override
+  String get erpSearchVendors => 'Search vendor';
+
+  @override
+  String erpToBillCount(int n) {
+    return 'To bill ($n)';
+  }
+
+  @override
+  String erpToReceiveCount(int n) {
+    return 'To receive ($n)';
+  }
+
+  @override
+  String get erpVendorRefund => 'Vendor refund';
+
+  @override
+  String erpVendorRefundsCount(int n) {
+    return 'Vendor refunds ($n)';
+  }
+
+  @override
+  String erpWeOweCount(int n) {
+    return 'We owe ($n)';
+  }
+
+  @override
+  String erpWithFilesCount(int n) {
+    return 'With files ($n)';
+  }
+
+  @override
+  String erpWithoutPoCount(int n) {
+    return 'Without purchase order ($n)';
+  }
+
+  @override
+  String get erpStatements => 'Statements';
+
+  @override
+  String get erpCustomers => 'Customers';
+
+  @override
+  String get erpSuppliers => 'Suppliers';
+
+  @override
+  String get erpColLastActivity => 'Last document';
+
+  @override
+  String erpLastActivity(String day) {
+    return 'last $day';
+  }
+
+  @override
+  String get erpColOpenBalance => 'Open balance (SAR)';
+
+  @override
+  String erpOpenBalanceCount(int n) {
+    return 'With open balance ($n)';
+  }
+
+  @override
+  String get erpReadingStatement => 'Reading the statement from Odoo…';
+
+  @override
+  String get erpWeOweThem => 'We owe them';
+
+  @override
+  String get erpTheyOweUs => 'They owe us';
+
+  @override
+  String get erpVatNumber => 'VAT number';
+
+  @override
+  String get erpReadOdooNow => 'Read Odoo now';
+
+  @override
+  String get srTitle => 'Sales Report';
+
+  @override
+  String get srPivot => 'Pivot';
+
+  @override
+  String get srGraph => 'Graph';
+
+  @override
+  String get srMeasures => 'Measures';
+
+  @override
+  String get srMeasure => 'Measure';
+
+  @override
+  String get srRows => 'Rows';
+
+  @override
+  String get srColumns => 'Columns';
+
+  @override
+  String get srNone => 'None';
+
+  @override
+  String get srAddGroup => 'Add a group';
+
+  @override
+  String get srSwap => 'Swap rows and columns';
+
+  @override
+  String get srExpandAll => 'Expand all';
+
+  @override
+  String get srCollapseAll => 'Collapse all';
+
+  @override
+  String get srTotal => 'Total';
+
+  @override
+  String get srOthers => 'Others';
+
+  @override
+  String get srBar => 'Bar';
+
+  @override
+  String get srLine => 'Line';
+
+  @override
+  String get srPie => 'Pie';
+
+  @override
+  String get srStacked => 'Stacked';
+
+  @override
+  String get srNoRows =>
+      'The order lines for this report are read with the next Odoo sync (every 15 minutes, or \"Read Odoo now\").';
+
+  @override
+  String get srNothing => 'No order lines match these filters.';
+
+  @override
+  String get srSalesOrders => 'Sales orders';
+
+  @override
+  String get srCancelled => 'Cancelled';
+
+  @override
+  String get srThisQuarter => 'This quarter';
+
+  @override
+  String get srLastYear => 'Last year';
+
+  @override
+  String get srUntaxed => 'Untaxed total';
+
+  @override
+  String get srTotalInclVat => 'Total incl. VAT';
+
+  @override
+  String get srQtyOrdered => 'Qty ordered';
+
+  @override
+  String get srQtyDelivered => 'Qty delivered';
+
+  @override
+  String get srQtyInvoiced => 'Qty invoiced';
+
+  @override
+  String get srQtyToInvoice => 'Qty to invoice';
+
+  @override
+  String get srAmountToInvoice => 'Untaxed amount to invoice';
+
+  @override
+  String get srLineCount => '# of lines';
+
+  @override
+  String get srOrderCount => 'Orders';
+
+  @override
+  String get srOrderDate => 'Order date';
+
+  @override
+  String get srTeam => 'Sales team';
+
+  @override
+  String get srCategory => 'Product category';
+
+  @override
+  String get srBrand => 'Brand';
+
+  @override
+  String get srDecor => 'Decor';
+
+  @override
+  String get srColor => 'Colour';
+
+  @override
+  String get srStatus => 'Status';
+
+  @override
+  String get srCompany => 'Company';
+
+  @override
+  String get srYear => 'Year';
+
+  @override
+  String get srQuarter => 'Quarter';
+
+  @override
+  String get srMonth => 'Month';
+
+  @override
+  String get srWeek => 'Week';
+
+  @override
+  String get srDay => 'Day';
+
+  @override
+  String get srDownload => 'Download Excel';
+
+  @override
+  String get srReadAgain => 'Read the lines again';
+
+  @override
+  String get srSearch => 'Search customer, salesperson, product, decor…';
+
+  @override
+  String srSummary(String lines, String orders) {
+    return '$lines lines · $orders orders';
+  }
+
+  @override
+  String get srSortByGroup => 'Sort by name';
+
+  @override
+  String srTopShown(int n) {
+    return 'Showing the first $n';
+  }
+
+  @override
+  String get srDiscountPct => 'Discount %';
+
+  @override
+  String get srDiscountAmount => 'Discount amount';
+
+  @override
+  String get srWeight => 'Gross weight';
+
+  @override
+  String get srQtyToDeliver => 'Qty to deliver';
+
+  @override
+  String get srUnitPrice => 'Unit price';
+
+  @override
+  String get srAmountInvoiced => 'Untaxed amount invoiced';
+
+  @override
+  String get srCount => 'Count';
+
+  @override
+  String get srVolume => 'Volume';
+
+  @override
+  String get srUom => 'Unit of measure';
+
+  @override
+  String get srOrder => 'Order';
+
+  @override
+  String get srList => 'List';
+
+  @override
+  String get srFavorites => 'Favorites';
+
+  @override
+  String get srSaveFavorite => 'Save current view…';
+
+  @override
+  String get srFavoriteName => 'Name';
+
+  @override
+  String get srUseByDefault => 'Use by default';
+
+  @override
+  String get srNoFavorites => 'No saved views yet';
+
+  @override
+  String get srSave => 'Save';
+
+  @override
+  String get srCancel => 'Cancel';
+
+  @override
+  String get srGroupBy => 'Group by';
+
+  @override
+  String get srDeleteFavorite => 'Delete';
+
+  @override
+  String get erpAccessTitle => 'ERP access';
+
+  @override
+  String get erpAccessSubtitle =>
+      'What each person sees in Products, Sales, Accounting and Purchasing';
+
+  @override
+  String get erpAccessHint =>
+      'Set here, in WPC, what each person may see of the Odoo data, area by area. Nobody sees anything until a level is set. Changes apply at once.';
+
+  @override
+  String get erpLevelNone => 'None';
+
+  @override
+  String get erpLevelOwn => 'Own';
+
+  @override
+  String get erpLevelTeam => 'Team';
+
+  @override
+  String get erpLevelAll => 'All';
+
+  @override
+  String get erpLevelOwnHint =>
+      'documents of their own clients in WPC, and orders / invoices where they are the Odoo salesperson (needs their Odoo user linked).';
+
+  @override
+  String get erpLevelTeamHint =>
+      'their own, plus those of the sales executives whose KAM they are.';
+
+  @override
+  String get erpLevelAllHint => 'every document of both companies.';
+
+  @override
+  String get erpAccessAreasHint =>
+      'Sales = quotations, orders, their deliveries and the Sales Report; Analytics needs Sales: All. Deliveries & receipts = every delivery and receipt (warehouse), without orders or prices. Purchasing includes vendor prices. Costs = product costs on the product page.';
+
+  @override
+  String get erpAreaStock => 'Deliveries & receipts';
+
+  @override
+  String get erpAccessCosts => 'Costs';
+
+  @override
+  String get erpAccessCostsHint =>
+      'Product costs and vendor prices on the product pages (sensitive)';
+
+  @override
+  String get erpAccessPerson => 'Person';
+
+  @override
+  String get erpAccessDeveloper => 'developer: sees everything';
+
+  @override
+  String erpAccessOdooUser(String name) {
+    return 'Odoo user: $name';
+  }
+
+  @override
+  String get erpAccessNoOdooUser => 'No Odoo user linked';
+
+  @override
+  String get erpAccessSearch => 'Search people';
+
+  @override
+  String erpAccessShowAll(int n) {
+    return 'Everyone ($n)';
+  }
+
+  @override
+  String erpAccessShowWith(int n) {
+    return 'With access ($n)';
+  }
+
+  @override
+  String erpAccessShowWithout(int n) {
+    return 'No access ($n)';
+  }
+
+  @override
+  String get erpAccessFillDefaults => 'Fill from role defaults';
+
+  @override
+  String get erpAccessFillDefaultsBody =>
+      'Role defaults: sales executive = Products, Sales own, Accounting own; KAM = the same for their team; sales manager / GM = everything incl. costs; accounting = Products, Sales, Accounting, Purchasing (no costs); procurement = Products, Deliveries & receipts, Purchasing, costs; logistics manager = Products, Deliveries & receipts. Other roles get nothing. You can change any person afterwards.';
+
+  @override
+  String erpAccessFillWithout(int n) {
+    return 'People with no access ($n)';
+  }
+
+  @override
+  String erpAccessFillEveryone(int n) {
+    return 'Everyone, replacing changes ($n)';
+  }
+
+  @override
+  String get erpAccessUseDefault => 'Back to the role default';
 }

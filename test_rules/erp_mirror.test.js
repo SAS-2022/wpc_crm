@@ -1,0 +1,125 @@
+// Odoo mirror (ERP plan step 4, 2026-12-13): erp_* docs are written only by
+// the sync functions. ERP access (step 8, 2026-12-15): each person's level per
+// area is users/{uid}.erpAccess, set by the sales manager / GM; own / team =
+// the doc's ownerIds / teamIds; the developer account reads everything.
+import { readFileSync } from 'node:fs';
+import { after, before, beforeEach, test } from 'node:test';
+import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
+
+let env;
+const users = {
+  wissam: { role: 'sales_manager', email: 'wissam.b@woodpanelsco.com' },
+  gm: { role: 'gm', email: 'gm@woodpanelsco.com' },
+  exec: { role: 'sales_exec', email: 'exec@woodpanelsco.com', kamId: 'kam', erpAccess: { products: 'all', sales: 'own', accounting: 'own' } },
+  other: { role: 'sales_exec', email: 'other@woodpanelsco.com' },
+  kam: { role: 'kam', email: 'kam@woodpanelsco.com', erpAccess: { products: 'all', sales: 'team', accounting: 'team' } },
+  procurement: { role: 'procurement', email: 'buy@woodpanelsco.com', erpAccess: { products: 'all', purchasing: 'all', stock: 'all', costs: true } },
+  logistics: { role: 'logistics_manager', email: 'lm@woodpanelsco.com', erpAccess: { products: 'all', stock: 'all' } },
+  hr: { role: 'hr', email: 'hr@woodpanelsco.com' },
+  lmEditor: { role: 'logistics_manager', email: 'lm2@woodpanelsco.com' },
+  driver: { role: 'driver', email: 'd@woodpanelsco.com' },
+};
+const paths = [
+  'erp_products/909', 'erp_product_costs/909', 'erp_meta/products',
+  'erp_sale_orders/909', 'erp_sale_lines/909', 'erp_sale_report/909', 'erp_deliveries/909', 'erp_delivery_moves/909',
+  'erp_invoices/909', 'erp_invoice_lines/909', 'erp_payments/909', 'erp_receivables/909',
+  'erp_purchase_orders/909', 'erp_purchase_lines/909', 'erp_receipts/909', 'erp_receipt_moves/909',
+  'erp_vendor_bills/909', 'erp_vendor_bill_lines/909', 'erp_landed_costs/909',
+];
+// 909 belongs to exec (team: kam); 910 to nobody.
+const owners = { ownerIds: ['exec'], teamIds: ['exec', 'kam'] };
+
+before(async () => {
+  env = await initializeTestEnvironment({ projectId: 'demo-wpc-rules', firestore: { rules: readFileSync('../firestore.rules', 'utf8') } });
+});
+after(() => env.cleanup());
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    for (const [uid, u] of Object.entries(users)) await setDoc(doc(ctx.firestore(), 'users', uid), { name: uid, active: true, ...u });
+    for (const p of paths) {
+      await setDoc(doc(ctx.firestore(), p), { odooId: 909, ...owners });
+      await setDoc(doc(ctx.firestore(), p.replace('909', '910')), { odooId: 910, ownerIds: [], teamIds: [] });
+    }
+  });
+});
+
+const fs = (uid) => env.authenticatedContext(uid, { email: users[uid].email }).firestore();
+const read = (uid, p) => getDoc(doc(fs(uid), p));
+
+test('the developer reads the whole mirror, nobody writes it', async () => {
+  for (const p of paths) {
+    await assertSucceeds(read('wissam', p));
+    await assertSucceeds(read('wissam', p.replace('909', '910')));
+    await assertFails(setDoc(doc(fs('wissam'), p), { odooId: 1 }));
+  }
+});
+
+test('no ERP access = nothing (GM without a level, HR, a driver)', async () => {
+  for (const uid of ['gm', 'hr', 'driver', 'other']) {
+    // erp_meta: the GM reads it anyway (see the last test).
+    for (const p of paths) if (!(uid === 'gm' && p.startsWith('erp_meta'))) await assertFails(read(uid, p));
+  }
+});
+
+test('sales exec "own": their orders, lines, report rows, deliveries, invoices, payments, open items only', async () => {
+  for (const p of ['erp_sale_orders', 'erp_sale_lines', 'erp_sale_report', 'erp_deliveries', 'erp_delivery_moves',
+    'erp_invoices', 'erp_invoice_lines', 'erp_payments', 'erp_receivables']) {
+    await assertSucceeds(read('exec', `${p}/909`));
+    await assertFails(read('exec', `${p}/910`));
+  }
+  await assertSucceeds(read('exec', 'erp_products/909'));
+  await assertSucceeds(read('exec', 'erp_meta/products'));
+  for (const p of ['erp_product_costs/909', 'erp_purchase_orders/909', 'erp_vendor_bills/909', 'erp_receipts/909', 'erp_landed_costs/909']) {
+    await assertFails(read('exec', p));
+  }
+});
+
+test('own / team list queries: only with the matching array-contains', async () => {
+  await assertSucceeds(getDocs(query(collection(fs('exec'), 'erp_sale_orders'), where('ownerIds', 'array-contains', 'exec'))));
+  await assertFails(getDocs(collection(fs('exec'), 'erp_sale_orders')));
+  await assertFails(getDocs(query(collection(fs('exec'), 'erp_sale_orders'), where('teamIds', 'array-contains', 'exec'))));
+  await assertSucceeds(getDocs(query(collection(fs('kam'), 'erp_invoices'), where('teamIds', 'array-contains', 'kam'))));
+  await assertSucceeds(getDocs(query(collection(fs('kam'), 'erp_receivables'), where('gone', '==', false), where('teamIds', 'array-contains', 'kam'))));
+  await assertFails(getDocs(collection(fs('kam'), 'erp_invoices')));
+  const r = await getDocs(query(collection(fs('kam'), 'erp_sale_report'), where('teamIds', 'array-contains', 'kam')));
+  assert(r.size === 1);
+});
+
+test('KAM "team": the team\'s docs, not others', async () => {
+  await assertSucceeds(read('kam', 'erp_sale_orders/909'));
+  await assertSucceeds(read('kam', 'erp_invoice_lines/909'));
+  await assertFails(read('kam', 'erp_sale_orders/910'));
+});
+
+test('procurement: purchasing, receipts, deliveries (stock), costs; no sales orders or invoices', async () => {
+  for (const p of ['erp_purchase_orders', 'erp_purchase_lines', 'erp_receipts', 'erp_receipt_moves', 'erp_vendor_bills',
+    'erp_vendor_bill_lines', 'erp_landed_costs', 'erp_deliveries', 'erp_delivery_moves', 'erp_product_costs', 'erp_products']) {
+    await assertSucceeds(read('procurement', `${p}/910`));
+  }
+  for (const p of ['erp_sale_orders/909', 'erp_sale_lines/909', 'erp_invoices/909', 'erp_payments/909']) await assertFails(read('procurement', p));
+  await assertSucceeds(getDocs(collection(fs('procurement'), 'erp_deliveries')));
+});
+
+test('logistics "stock": every delivery and receipt, no orders, bills or costs', async () => {
+  await assertSucceeds(getDocs(collection(fs('logistics'), 'erp_receipts')));
+  await assertSucceeds(read('logistics', 'erp_delivery_moves/910'));
+  for (const p of ['erp_sale_orders/909', 'erp_purchase_orders/909', 'erp_vendor_bills/909', 'erp_product_costs/909']) {
+    await assertFails(read('logistics', p));
+  }
+});
+
+test('erpAccess: set by the sales manager / GM only, never by the person or LM / HR', async () => {
+  await assertSucceeds(updateDoc(doc(fs('gm'), 'users/exec'), { erpAccess: { sales: 'all' } }));
+  await assertFails(updateDoc(doc(fs('exec'), 'users/exec'), { erpAccess: { sales: 'all', accounting: 'all' } }));
+  await assertFails(updateDoc(doc(fs('lmEditor'), 'users/driver'), { erpAccess: { sales: 'all' } }));
+  await assertFails(updateDoc(doc(fs('hr'), 'users/driver'), { erpAccess: { sales: 'all' } }));
+});
+
+test('erp_meta: also the sales manager / GM without ERP access (linking Odoo users)', async () => {
+  await assertSucceeds(read('gm', 'erp_meta/odooUsers'));
+  await assertFails(read('hr', 'erp_meta/odooUsers'));
+});
+
+function assert(ok) { if (!ok) throw new Error('assertion failed'); }

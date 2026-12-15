@@ -2060,7 +2060,7 @@
   "addPosition": "Add position",
   "deletePositionBody": "{count} people have this position; it will show as removed. This cannot be undone.",
   "@deletePositionBody": {"placeholders": {"count": {"type": "int"}}},
-  "moreSectionSales": "Sales",
+  "moreSectionSales": "Field sales",
   "moreSectionPeople": "People & attendance",
   "moreSectionSettings": "Settings",
   "searchUsers": "Search name, email, phone, position",
@@ -4152,7 +4152,7 @@
   "odooSearchProducts": "Search product, code, colour",
   "odooShowCancelled": "Cancelled ({n})",
   "@odooShowCancelled": {"placeholders": {"n": {"type": "int"}}},
-  "odooShowEmptyQuotations": "Show empty quotations ({n})",
+  "odooShowEmptyQuotations": "Empty quotations ({n})",
   "@odooShowEmptyQuotations": {"placeholders": {"n": {"type": "int"}}},
   "odooStateCancelled": "Cancelled",
   "odooStateOrder": "Sales order",
@@ -4195,5 +4195,1369 @@
   "odooPrintedOn": "Printed on {date}",
   "@odooPrintedOn": {"placeholders": {"date": {"type": "String"}}},
   "odooOpeningBalanceLabel": "Opening balance",
-  "odooClosingBalanceLabel": "Closing balance"
+  "odooClosingBalanceLabel": "Closing balance",
+  "odooTabAnalytics": "Analytics",
+  "anMonthly": "Month by month",
+  "anFunnel": "From visit to order",
+  "anRhythm": "Ordering rhythm vs visits",
+  "anVisitors": "Visits by salesperson",
+  "anTopSold": "Top sold",
+  "anProducts": "Products",
+  "anColours": "Colours",
+  "anPeriodNote": "{period} · a visit is productive when a quotation or order follows within {days} days · amounts excl. VAT",
+  "@anPeriodNote": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "anDays": "{n} days",
+  "@anDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anOrders": "Orders",
+  "anQuotations": "Quotations",
+  "anQuotesValue": "from {n} quotations ({value})",
+  "@anQuotesValue": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "anQuoteToOrder": "Quotation → order",
+  "anVisitsCalls": "Visits + calls",
+  "anProductiveVisits": "Productive visits",
+  "anOfVisits": "{n} of {total} visits",
+  "@anOfVisits": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "anSalesPerVisit": "Sales per visit",
+  "anHintLate": "Usually orders every {gap} days, but the last order was {days} days ago — worth a visit or a call.",
+  "@anHintLate": {
+    "placeholders": {
+      "gap": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "anHintVisitLess": "Visited about every {visit} days, while they order about every {order} days.",
+  "@anHintVisitLess": {
+    "placeholders": {
+      "visit": {
+        "type": "int"
+      },
+      "order": {
+        "type": "int"
+      }
+    }
+  },
+  "anHintLowProductive": "{n} visits in this period, but few were followed by a quotation or order.",
+  "@anHintLowProductive": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anHintNoVisits": "{n} orders in this period without any visit.",
+  "@anHintNoVisits": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anHintOpenQuotes": "{n} quotations still open — follow them up.",
+  "@anHintOpenQuotes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anQuoted": "Quoted ({n})",
+  "@anQuoted": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anSold": "Sold ({n})",
+  "@anSold": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anVisitsN": "{n} visits",
+  "@anVisitsN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anCallsN": "{n} calls",
+  "@anCallsN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anLegendQuoted": "Quoted",
+  "anLegendSold": "Sold (confirmed orders)",
+  "anLegendVisits": "Visits",
+  "anLegendCalls": "Calls",
+  "anCancelled": "{n} cancelled",
+  "@anCancelled": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anOpenQuotes": "{n} still open",
+  "@anOpenQuotes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anVisitsPerOrder": "{n} visits per order",
+  "@anVisitsPerOrder": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "anOrdersEvery": "Orders every",
+  "anVisitedEvery": "Visited every",
+  "anVisitToOrder": "From a visit to the next order: {days}",
+  "@anVisitToOrder": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "anLastOrderAgo": "Last order {date} ({days} days ago)",
+  "@anLastOrderAgo": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "anRhythmNote": "Typical (median) gaps over all time; visit → order within the period.",
+  "anUnknownPerson": "Unknown",
+  "anVisitorLine": "{visits} visits · {productive} productive ({pct})",
+  "@anVisitorLine": {
+    "placeholders": {
+      "visits": {
+        "type": "int"
+      },
+      "productive": {
+        "type": "int"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "anMoreRows": "+{n} more",
+  "@anMoreRows": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anChangeNote": "Arrows compare with the same length of time just before.",
+  "anNew": "new",
+  "anDashboardTitle": "Analytics",
+  "anReadOdooAgain": "Read Odoo again (about 1 minute)",
+  "anReadingOdoo": "Reading sales from Odoo… the first time takes about a minute.",
+  "anNoSalesperson": "No salesperson",
+  "anThisMonth": "This month",
+  "anLast3Months": "Last 3 months",
+  "anPeoplePicked": "{n} salespeople",
+  "@anPeoplePicked": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anDashboardNote": "sales counted for the client's current salesperson and main location · a visit is productive when a quotation or order follows within {days} days · amounts excl. VAT",
+  "@anDashboardNote": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "anUnlinkedLeftOut": "Odoo customers not linked to a CRM client are left out",
+  "anUnlinkedIncluded": "includes {amount} from Odoo customers not linked to a CRM client",
+  "@anUnlinkedIncluded": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "anProductsFrom": "Product sums are kept for 24 months: shown from {date}.",
+  "@anProductsFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "anLateTitle": "Late to order ({n})",
+  "@anLateTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anLateHelp": "Ordered 3+ times; the last order is now well past their usual gap. Most valuable first.",
+  "anLateLine": "usually every {gap} days · last order {days} days ago · {amount} in 12 months",
+  "@anLateLine": {
+    "placeholders": {
+      "gap": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "anVisitedNotBuyingTitle": "Visited, not buying ({n})",
+  "@anVisitedNotBuyingTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anVisitedNotBuyingHelp": "{n}+ visits in the period and no quotation or order.",
+  "@anVisitedNotBuyingHelp": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anBuyingNotVisitedTitle": "Buying, not visited ({n})",
+  "@anBuyingNotVisitedTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anBuyingNotVisitedHelp": "Bought in the period, no visit or call in the last {days} days.",
+  "@anBuyingNotVisitedHelp": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "anNeverVisited": "never visited",
+  "anLastVisit": "last visit {date}",
+  "@anLastVisit": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "anOpenQuotesTitle": "Open quotations ({n})",
+  "@anOpenQuotesTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anOpenQuotesHelp": "Not confirmed or cancelled yet (last 12 months), biggest first.",
+  "anDaysOld": "{n} days old",
+  "@anDaysOld": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anBuyingClients": "Clients buying",
+  "anVisitedClients": "Clients visited",
+  "anBySalesperson": "By salesperson",
+  "anByRegion": "By region",
+  "anLateShort": "Late to order",
+  "anPeopleNote": "Sales, visits and calls of each salesperson's current clients (by anyone). Tap a row to see only that person.",
+  "anNoLocation": "No location",
+  "anRegionLine": "{orders} orders · {buying} of {clients} clients buying · {visits} visits + {calls} calls",
+  "@anRegionLine": {
+    "placeholders": {
+      "orders": {
+        "type": "int"
+      },
+      "buying": {
+        "type": "int"
+      },
+      "clients": {
+        "type": "int"
+      },
+      "visits": {
+        "type": "int"
+      },
+      "calls": {
+        "type": "int"
+      }
+    }
+  },
+  "anNothingHere": "Nothing here.",
+  "anShowFewer": "Show fewer",
+  "anShowAll": "Show all ({n})",
+  "@anShowAll": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "odooAnalyticsTile": "Analytics",
+  "searchGroupPages": "Pages",
+  "searchGroupPeople": "People",
+  "globalSearchHint": "Search pages, clients, people…",
+  "globalSearchTooltip": "Search (Ctrl+K)",
+  "workspaceFieldSales": "Field sales",
+  "workspacePeople": "People",
+  "workspaceSales": "Sales",
+  "erpThisMonth": "This month",
+  "erpColumns": "Columns",
+  "erpExportExcel": "Download as Excel",
+  "erpRowCount": "{n, plural, =1{1 row} other{{n} rows}}",
+  "@erpRowCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpTotal": "Total",
+  "erpShowMore": "Show {n} more",
+  "@erpShowMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpTabLines": "Lines",
+  "erpTabDetails": "Details",
+  "erpColNumber": "Number",
+  "erpColSalesperson": "Salesperson",
+  "erpColContact": "Contact",
+  "erpColStatus": "Status",
+  "erpColValidUntil": "Valid until",
+  "erpFieldOrderDate": "Order date",
+  "erpFieldCustomerRef": "Customer reference",
+  "erpFieldInvoiceStatus": "Invoicing",
+  "erpFieldDeliveryStatus": "Delivery",
+  "erpAllCompanies": "Both companies",
+  "erpArchived": "Archived",
+  "erpArchivedCount": "Archived ({n})",
+  "@erpArchivedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpBuyerLine": "Bought in {months, plural, =1{1 month} other{{months} months}} · last {last}",
+  "@erpBuyerLine": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "erpBuyers": "Customers",
+  "erpByMonth": "By month",
+  "erpColBarcode": "Barcode",
+  "erpColBrand": "Brand",
+  "erpColCategory": "Category",
+  "erpColColor": "Colour",
+  "erpColInStock": "In stock",
+  "erpColProduct": "Product",
+  "erpColProducts": "Products",
+  "erpColRef": "Reference",
+  "erpColUom": "Unit",
+  "erpCost": "Cost",
+  "erpDecorLine": "{products} products · {inStock} in stock",
+  "@erpDecorLine": {
+    "placeholders": {
+      "products": {
+        "type": "int"
+      },
+      "inStock": {
+        "type": "int"
+      }
+    }
+  },
+  "erpForecast": "Forecast",
+  "erpFree": "Free to use",
+  "erpFreeOf": "Free to use: {qty} {uom}",
+  "@erpFreeOf": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "uom": {
+        "type": "String"
+      }
+    }
+  },
+  "erpInStockCount": "In stock ({n})",
+  "@erpInStockCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpIncoming": "Incoming",
+  "erpIncomingCount": "Incoming ({n})",
+  "@erpIncomingCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpIncomingQty": "Incoming {qty}",
+  "@erpIncomingQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "erpLoadingSales": "Loading sales…",
+  "erpNoProducts": "No products",
+  "erpNoSales24": "No sales in the last 24 months",
+  "erpNoStock": "No stock in any warehouse",
+  "erpNotForSale": "Not for sale",
+  "erpNotForSaleCount": "Not for sale ({n})",
+  "@erpNotForSaleCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpOnHand": "On hand",
+  "erpOutOfStock": "Out of stock",
+  "erpOutOfStockCount": "Out of stock ({n})",
+  "@erpOutOfStockCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpOutgoing": "Outgoing",
+  "erpProducts": "Products",
+  "erpQtySold": "Quantity sold",
+  "erpReserved": "Reserved",
+  "erpSearchProducts": "Search, e.g. 291 18mm · starwood · PVC 22mm",
+  "erpService": "Service",
+  "erpServicesCount": "Services ({n})",
+  "@erpServicesCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpSold24": "Sales, 24 months (excl. VAT)",
+  "erpSyncDone": "Synced: {n, plural, =0{nothing changed} =1{1 product updated} other{{n} products updated}}",
+  "@erpSyncDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpSyncNow": "Read Odoo now",
+  "erpSyncRunning": "A sync is already running",
+  "erpSyncedAgo": "Synced {when}",
+  "@erpSyncedAgo": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "erpTabSales": "Sales",
+  "erpTabStock": "Stock",
+  "erpTopCustomers": "Top customers",
+  "erpVendor": "Vendor",
+  "erpVendorPrice": "Vendor price",
+  "erpViewDecors": "Decors",
+  "erpViewProducts": "Products",
+  "erpWarehouse": "Warehouse",
+  "erpImportFromOdoo": "Update from Odoo",
+  "erpImportFromOdooHelp": "Uses the products synced from Odoo {when}: for sale, active, not services.",
+  "@erpImportFromOdooHelp": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "erpImportSourceOdoo": "Odoo (synced)",
+  "workspaceProducts": "Products",
+  "erpCatType": "Type",
+  "erpCatThickness": "Thickness",
+  "erpCatEdgeWidth": "Edge band width",
+  "erpUnderstoodSize": "{size} mm thick (or edge band width)",
+  "@erpUnderstoodSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "erpUnderstoodDecor": "Decor {code}",
+  "@erpUnderstoodDecor": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "erpUnderstoodBrand": "Brand {brand}",
+  "@erpUnderstoodBrand": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      }
+    }
+  },
+  "erpDeliveryDraft": "Draft",
+  "erpDeliveryWaiting": "Waiting",
+  "erpDeliveryReady": "Ready",
+  "erpDeliveryDone": "Delivered",
+  "erpLate": "Late",
+  "erpUrgent": "Urgent",
+  "erpShopSale": "Shop sale",
+  "erpSearchSales": "Search number, customer, salesperson, product…",
+  "erpSearchDeliveries": "Search number, order, customer, product…",
+  "erpExpired": "Expired",
+  "erpColCustomer": "Customer",
+  "erpColToDeliver": "Left to deliver",
+  "erpSentCount": "Sent ({n})",
+  "@erpSentCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpExpiringCount": "Expiring in 7 days ({n})",
+  "@erpExpiringCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpExpiredCount": "Expired ({n})",
+  "@erpExpiredCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpWaitingDeliveryCount": "Waiting delivery ({n})",
+  "@erpWaitingDeliveryCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpNoDeliveries": "No deliveries",
+  "erpColDeliveryDate": "Date",
+  "erpColCarrier": "Carrier",
+  "erpToDoCount": "To do ({n})",
+  "@erpToDoCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpReadyCount": "Ready ({n})",
+  "@erpReadyCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpWaitingCount": "Waiting ({n})",
+  "@erpWaitingCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpLateCount": "Late ({n})",
+  "@erpLateCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpShopSalesCount": "Shop sales ({n})",
+  "@erpShopSalesCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpColDemand": "Demand",
+  "erpColReserved": "Reserved",
+  "erpSalesOverview": "Overview",
+  "erpQuotations": "Quotations",
+  "erpOrders": "Orders",
+  "erpDeliveries": "Deliveries",
+  "erpQuotedThisMonth": "Quoted this month",
+  "erpOrderedThisMonth": "Ordered this month",
+  "erpOpenQuotations": "Open quotations",
+  "erpExpiringQuotations": "Quotations expiring this week",
+  "erpWaitingDelivery": "Waiting delivery",
+  "erpToInvoiceTitle": "To invoice",
+  "erpLateDeliveries": "Late deliveries",
+  "erpReadyDeliveries": "Ready to deliver",
+  "erpViewAll": "View all ({n})",
+  "@erpViewAll": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpNothingHere": "Nothing here",
+  "erpExclVat": "excl. VAT",
+  "erpNOrders": "{n, plural, =1{1 order} other{{n} orders}}",
+  "@erpNOrders": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpNQuotations": "{n, plural, =1{1 quotation} other{{n} quotations}}",
+  "@erpNQuotations": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpNDeliveries": "{n, plural, =1{1 delivery} other{{n} deliveries}}",
+  "@erpNDeliveries": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpSyncDoneRecords": "Synced: {n, plural, =0{nothing changed} =1{1 record updated} other{{n} records updated}}",
+  "@erpSyncDoneRecords": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpOpenClient": "Open client",
+  "erpFieldScheduled": "Scheduled",
+  "erpFieldDoneAt": "Delivered on",
+  "erpFieldDeadline": "Deadline",
+  "erpFieldSource": "Source document",
+  "erpFieldBackorderOf": "Backorder of",
+  "erpFieldTracking": "Tracking number",
+  "erpFieldResponsible": "Responsible",
+  "erpFieldLocation": "From location",
+  "erpFieldOperation": "Operation",
+  "erpFieldCommitment": "Delivery date promised",
+  "erpTabDeliveries": "Deliveries",
+  "erpOpenLocation": "Open location",
+  "erpOpenOrder": "Open order {name}",
+  "@erpOpenOrder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "erpFirstSync": "Odoo orders and deliveries are being read for the first time. Check again in a few minutes.",
+  "erpNotFound": "Not found in the Odoo copy",
+  "erpGoneFromOdoo": "Deleted in Odoo",
+  "erpPeriod": "Period",
+  "erpSortBy": "Sort by",
+  "erpAllTime": "All time",
+  "erpColCustomerRef": "Customer reference",
+  "erpAgingCurrent": "Not due",
+  "erpCreditNote": "Credit note",
+  "erpPaid": "Paid",
+  "erpInPayment": "In payment",
+  "erpPartlyPaid": "Partly paid",
+  "erpReversed": "Reversed",
+  "erpNotPaid": "Not paid",
+  "erpSearchInvoices": "Search number, order, customer, salesperson, product…",
+  "erpNoInvoices": "No invoices",
+  "erpColSource": "Order",
+  "erpColAmountDue": "Amount due",
+  "erpUnpaidCount": "Unpaid ({n})",
+  "@erpUnpaidCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpOverdueCount": "Overdue ({n})",
+  "@erpOverdueCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpCreditNotesCount": "Credit notes ({n})",
+  "@erpCreditNotesCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpDraftsCount": "Drafts ({n})",
+  "@erpDraftsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpSearchPayments": "Search number, customer, invoice, journal…",
+  "erpNoPayments": "No payments",
+  "erpRefundToCustomer": "Refund to customer",
+  "erpNotMatched": "Not matched to an invoice",
+  "erpColJournal": "Journal",
+  "erpColInvoices": "Invoices",
+  "erpColMemo": "Memo",
+  "erpColAmount": "Amount",
+  "erpNotMatchedCount": "Not matched ({n})",
+  "@erpNotMatchedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpRefundsCount": "Refunds ({n})",
+  "@erpRefundsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpSearchCustomers": "Search customer, salesperson, invoice…",
+  "erpNoCustomer": "No customer",
+  "erpOldestDue": "Oldest due {date}",
+  "@erpOldestDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "erpColTotalDue": "Total due",
+  "erpOver90Count": "Over 90 days ({n})",
+  "@erpOver90Count": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpInCreditCount": "In credit ({n})",
+  "@erpInCreditCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpDaysLate": "{n, plural, =1{1 day late} other{{n} days late}}",
+  "@erpDaysLate": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpCredit": "Credit",
+  "erpColDaysLate": "Days late",
+  "erpColOriginal": "Original",
+  "workspaceAccounting": "Accounting",
+  "erpInvoices": "Invoices",
+  "erpPayments": "Payments",
+  "erpAging": "Aging",
+  "erpCollections": "Collections",
+  "erpReceivableTotal": "Receivable",
+  "erpDueNext30": "Due in the next 30 days",
+  "erpInvoicedThisMonth": "Invoiced this month",
+  "erpCollectedThisMonth": "Collected this month",
+  "erpUnmatchedPayments": "Payments not matched",
+  "erpUnmatchedPaymentsSub": "on customer accounts, not yet matched to an invoice",
+  "erpCreditNotesSub": "credit notes {amount}",
+  "@erpCreditNotesSub": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "erpDraftInvoicesNote": "{n, plural, =1{1 draft invoice in Odoo (not counted)} other{{n} draft invoices in Odoo (not counted)}}",
+  "@erpDraftInvoicesNote": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpTopOverdue": "Most overdue customers",
+  "erpAgingTitle": "Receivables by age (days past due)",
+  "erpNInvoices": "{n, plural, =1{1 invoice} other{{n} invoices}}",
+  "@erpNInvoices": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpNPayments": "{n, plural, =1{1 payment} other{{n} payments}}",
+  "@erpNPayments": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpNCustomers": "{n, plural, =1{1 customer} other{{n} customers}}",
+  "@erpNCustomers": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpOpenItems": "Open items",
+  "erpStatement": "Statement",
+  "erpPaidInvoices": "Invoices paid",
+  "erpFieldPaymentTerm": "Payment terms",
+  "erpFieldReversedOf": "Reverses",
+  "erpFieldMethod": "Method",
+  "erpFieldDue": "Due date",
+  "erpCollectionsHint": "Overdue customers per salesperson (the client's salesperson in the CRM, else Odoo's). Tap a salesperson to see their customers.",
+  "erpColCustomers": "Customers",
+  "erpColOver90": "Over 90 days",
+  "erpNotLinkedClient": "Not linked to a CRM client",
+  "erpAccountingFirstSync": "Odoo invoices and payments are being read for the first time. Check again in a few minutes.",
+  "erpPosted": "Posted",
+  "erpNothingToInvoice": "No orders waiting for an invoice",
+  "erpColDaysWaiting": "Days waiting",
+  "erpFullyDeliveredCount": "Fully delivered ({n})",
+  "@erpFullyDeliveredCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpPartlyDeliveredCount": "Partly delivered ({n})",
+  "@erpPartlyDeliveredCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpWaitingOver30Count": "Waiting over 30 days ({n})",
+  "@erpWaitingOver30Count": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpColCollected": "Collected",
+  "erpColPayments": "Payments",
+  "erpCollectionsPeriodHint": "Overdue amounts are as of today. Collected = customer payments in the chosen period (refunds subtracted), counted for the client's salesperson in the CRM, else the salesperson on the invoice paid. Tap a salesperson to see their overdue customers.",
+  "erpToInvoiceHint": "Confirmed orders Odoo can invoice now (delivered, or ordered for products invoiced on order), excl. VAT.",
+  "odooUsersTitle": "Odoo users",
+  "odooUsersHint": "Link each person in the app to their Odoo user. \"Mine\" in the Sales and Accounting lists then shows the orders and invoices where they are the salesperson. Each Odoo user can belong to one person.",
+  "odooUsersByOdooName": "same Odoo name",
+  "odooUsersBySameName": "same name",
+  "odooUsersByNameWords": "similar name",
+  "odooUsersNotLinked": "Not linked",
+  "odooUsersLinkedElsewhere": "linked to another Odoo user",
+  "odooUsersLinked": "Linked",
+  "odooUsersLink": "Link",
+  "odooUsersFirstSync": "Odoo users haven't been read yet. Tap the sync button (top right) or wait for the next sync (every 15 minutes).",
+  "odooUsersLinkAll": "Link all {n} suggested",
+  "@odooUsersLinkAll": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "odooUsersShowArchived": "Archived Odoo users ({n})",
+  "@odooUsersShowArchived": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "odooUsersOdooUser": "Odoo user",
+  "odooUsersAppPerson": "Person in the app",
+  "odooUsersSuggestion": "Suggestion",
+  "odooUsersArchived": "Archived",
+  "odooUsersSalesWithout": "Sales people without an Odoo user ({n})",
+  "@odooUsersSalesWithout": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpMineCount": "Mine ({n})",
+  "@erpMineCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "workspacePurchasing": "Purchasing",
+  "erpPurchaseOrders": "Purchase orders",
+  "erpReceipts": "Receipts",
+  "erpVendorBills": "Vendor bills",
+  "erpLandedCosts": "Landed costs",
+  "erpVendors": "Vendors",
+  "erpPurchaseFirstSync": "Nothing read from Odoo yet. Tap \"Read Odoo now\" at the top.",
+  "erpPurchasedThisMonth": "Purchased this month",
+  "erpToReceiveTitle": "To receive",
+  "erpLateReceipts": "Late receipts",
+  "erpReadyReceiptsSub": "{n} ready to receive",
+  "@erpReadyReceiptsSub": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpToBill": "To bill",
+  "erpWeOwe": "We owe vendors",
+  "erpWeOweSub": "Open vendor bills",
+  "erpNBills": "{n, plural, =1{1 bill} other{{n} bills}}",
+  "@erpNBills": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpLandedThisMonth": "Landed costs this month",
+  "erpPayablesTitle": "What we owe, by due date",
+  "erpOverdueBills": "Overdue vendor bills",
+  "erpDueOn": "due {day}",
+  "@erpDueOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "erpRecentLandedCosts": "Recent landed costs",
+  "erpOpenRfqs": "Open requests for quotation",
+  "erpVendorsHint": "Purchased = confirmed purchase orders in the period, in SAR excl. VAT. To receive and owed are as of today.",
+  "erpPurchased12Months": "Purchased, last 12 months",
+  "erpColToReceiveSar": "To receive (SAR)",
+  "erpColOwedSar": "Owed (SAR)",
+  "erpColLastOrder": "Last order",
+  "erpFileTooBig": "The file is too big to download here. Open it in Odoo.",
+  "erpNoFiles": "No files attached in Odoo.",
+  "erpFilesHint": "Files attached in Odoo (read only). Tap to download.",
+  "erpPoRfq": "RFQ",
+  "erpPoRfqSent": "RFQ sent",
+  "erpPoOrder": "Purchase order",
+  "erpPoToApprove": "To approve",
+  "erpPoLocked": "Locked",
+  "erpColTotalSar": "Total (SAR)",
+  "erpColToBillSar": "To bill (SAR)",
+  "erpFieldArrived": "Arrived",
+  "erpColExpected": "Expected",
+  "erpColBuyer": "Buyer",
+  "erpOpenVendor": "Open vendor",
+  "erpTabFiles": "Files",
+  "erpColVendor": "Vendor",
+  "erpFieldVendorRef": "Vendor reference",
+  "erpFieldOrderDeadline": "Order date",
+  "erpFieldConfirmed": "Confirmed",
+  "erpColDeliverTo": "Deliver to",
+  "erpFieldIncoterm": "Incoterm",
+  "erpColCurrency": "Currency",
+  "odooTax": "Tax",
+  "erpReceived": "Received",
+  "erpColAmountDueSar": "Amount due (SAR)",
+  "erpColBillDate": "Bill date",
+  "erpColDue": "Due",
+  "erpDraft": "Draft",
+  "erpFieldBillRef": "Bill reference",
+  "erpFieldPaymentTerms": "Payment terms",
+  "erpFieldJournal": "Journal",
+  "erpNoPurchaseOrder": "No purchase order",
+  "erpShipmentTotal": "Shipment total",
+  "erpOpenBill": "Open bill",
+  "erpTabCosts": "Costs",
+  "erpSplitBy": "Split by {how}",
+  "@erpSplitBy": {
+    "placeholders": {
+      "how": {
+        "type": "String"
+      }
+    }
+  },
+  "erpSameShipment": "Same shipment",
+  "erpColBill": "Bill",
+  "erpFieldDescription": "Description",
+  "erpBilled": "Billed",
+  "erpColAmountSar": "Amount (SAR)",
+  "erpColCostType": "Cost type",
+  "erpColFiles": "Files",
+  "erpColPurchasedSar": "Purchased (SAR)",
+  "erpColReceiptDate": "Date",
+  "erpForeignCurrencyCount": "Foreign currency ({n})",
+  "@erpForeignCurrencyCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpNoBills": "No vendor bills.",
+  "erpNoPurchaseOrders": "No purchase orders.",
+  "erpNoReceipts": "No receipts.",
+  "erpNotReceived": "Not received",
+  "erpPartlyReceived": "Partly received",
+  "erpRfqsCount": "RFQs ({n})",
+  "@erpRfqsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpSearchBills": "Search bill number, vendor, reference, product",
+  "erpSearchLandedCosts": "Search number, cost type, purchase order",
+  "erpSearchPurchase": "Search PO number, vendor, reference, product",
+  "erpSearchReceipts": "Search receipt, vendor, PO, product",
+  "erpSearchVendors": "Search vendor",
+  "erpToBillCount": "To bill ({n})",
+  "@erpToBillCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpToReceiveCount": "To receive ({n})",
+  "@erpToReceiveCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpVendorRefund": "Vendor refund",
+  "erpVendorRefundsCount": "Vendor refunds ({n})",
+  "@erpVendorRefundsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpWeOweCount": "We owe ({n})",
+  "@erpWeOweCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpWithFilesCount": "With files ({n})",
+  "@erpWithFilesCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpWithoutPoCount": "Without purchase order ({n})",
+  "@erpWithoutPoCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpStatements": "Statements",
+  "erpCustomers": "Customers",
+  "erpSuppliers": "Suppliers",
+  "erpColLastActivity": "Last document",
+  "erpLastActivity": "last {day}",
+  "@erpLastActivity": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "erpColOpenBalance": "Open balance (SAR)",
+  "erpOpenBalanceCount": "With open balance ({n})",
+  "@erpOpenBalanceCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpReadingStatement": "Reading the statement from Odoo…",
+  "erpWeOweThem": "We owe them",
+  "erpTheyOweUs": "They owe us",
+  "erpVatNumber": "VAT number",
+  "erpReadOdooNow": "Read Odoo now",
+  "srTitle": "Sales Report",
+  "srPivot": "Pivot",
+  "srGraph": "Graph",
+  "srMeasures": "Measures",
+  "srMeasure": "Measure",
+  "srRows": "Rows",
+  "srColumns": "Columns",
+  "srNone": "None",
+  "srAddGroup": "Add a group",
+  "srSwap": "Swap rows and columns",
+  "srExpandAll": "Expand all",
+  "srCollapseAll": "Collapse all",
+  "srTotal": "Total",
+  "srOthers": "Others",
+  "srBar": "Bar",
+  "srLine": "Line",
+  "srPie": "Pie",
+  "srStacked": "Stacked",
+  "srNoRows": "The order lines for this report are read with the next Odoo sync (every 15 minutes, or \"Read Odoo now\").",
+  "srNothing": "No order lines match these filters.",
+  "srSalesOrders": "Sales orders",
+  "srCancelled": "Cancelled",
+  "srThisQuarter": "This quarter",
+  "srLastYear": "Last year",
+  "srUntaxed": "Untaxed total",
+  "srTotalInclVat": "Total incl. VAT",
+  "srQtyOrdered": "Qty ordered",
+  "srQtyDelivered": "Qty delivered",
+  "srQtyInvoiced": "Qty invoiced",
+  "srQtyToInvoice": "Qty to invoice",
+  "srAmountToInvoice": "Untaxed amount to invoice",
+  "srLineCount": "# of lines",
+  "srOrderCount": "Orders",
+  "srOrderDate": "Order date",
+  "srTeam": "Sales team",
+  "srCategory": "Product category",
+  "srBrand": "Brand",
+  "srDecor": "Decor",
+  "srColor": "Colour",
+  "srStatus": "Status",
+  "srCompany": "Company",
+  "srYear": "Year",
+  "srQuarter": "Quarter",
+  "srMonth": "Month",
+  "srWeek": "Week",
+  "srDay": "Day",
+  "srDownload": "Download Excel",
+  "srReadAgain": "Read the lines again",
+  "srSearch": "Search customer, salesperson, product, decor…",
+  "srSummary": "{lines} lines · {orders} orders",
+  "@srSummary": {
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      },
+      "orders": {
+        "type": "String"
+      }
+    }
+  },
+  "srSortByGroup": "Sort by name",
+  "srTopShown": "Showing the first {n}",
+  "@srTopShown": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "srDiscountPct": "Discount %",
+  "srDiscountAmount": "Discount amount",
+  "srWeight": "Gross weight",
+  "srQtyToDeliver": "Qty to deliver",
+  "srUnitPrice": "Unit price",
+  "srAmountInvoiced": "Untaxed amount invoiced",
+  "srCount": "Count",
+  "srVolume": "Volume",
+  "srUom": "Unit of measure",
+  "srOrder": "Order",
+  "srList": "List",
+  "srFavorites": "Favorites",
+  "srSaveFavorite": "Save current view…",
+  "srFavoriteName": "Name",
+  "srUseByDefault": "Use by default",
+  "srNoFavorites": "No saved views yet",
+  "srSave": "Save",
+  "srCancel": "Cancel",
+  "srGroupBy": "Group by",
+  "srDeleteFavorite": "Delete",
+  "erpAccessTitle": "ERP access",
+  "erpAccessSubtitle": "What each person sees in Products, Sales, Accounting and Purchasing",
+  "erpAccessHint": "Set here, in WPC, what each person may see of the Odoo data, area by area. Nobody sees anything until a level is set. Changes apply at once.",
+  "erpLevelNone": "None",
+  "erpLevelOwn": "Own",
+  "erpLevelTeam": "Team",
+  "erpLevelAll": "All",
+  "erpLevelOwnHint": "documents of their own clients in WPC, and orders / invoices where they are the Odoo salesperson (needs their Odoo user linked).",
+  "erpLevelTeamHint": "their own, plus those of the sales executives whose KAM they are.",
+  "erpLevelAllHint": "every document of both companies.",
+  "erpAccessAreasHint": "Sales = quotations, orders, their deliveries and the Sales Report; Analytics needs Sales: All. Deliveries & receipts = every delivery and receipt (warehouse), without orders or prices. Purchasing includes vendor prices. Costs = product costs on the product page.",
+  "erpAreaStock": "Deliveries & receipts",
+  "erpAccessCosts": "Costs",
+  "erpAccessCostsHint": "Product costs and vendor prices on the product pages (sensitive)",
+  "erpAccessPerson": "Person",
+  "erpAccessDeveloper": "developer: sees everything",
+  "erpAccessOdooUser": "Odoo user: {name}",
+  "@erpAccessOdooUser": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "erpAccessNoOdooUser": "No Odoo user linked",
+  "erpAccessSearch": "Search people",
+  "erpAccessShowAll": "Everyone ({n})",
+  "@erpAccessShowAll": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpAccessShowWith": "With access ({n})",
+  "@erpAccessShowWith": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpAccessShowWithout": "No access ({n})",
+  "@erpAccessShowWithout": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpAccessFillDefaults": "Fill from role defaults",
+  "erpAccessFillDefaultsBody": "Role defaults: sales executive = Products, Sales own, Accounting own; KAM = the same for their team; sales manager / GM = everything incl. costs; accounting = Products, Sales, Accounting, Purchasing (no costs); procurement = Products, Deliveries & receipts, Purchasing, costs; logistics manager = Products, Deliveries & receipts. Other roles get nothing. You can change any person afterwards.",
+  "erpAccessFillWithout": "People with no access ({n})",
+  "@erpAccessFillWithout": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpAccessFillEveryone": "Everyone, replacing changes ({n})",
+  "@erpAccessFillEveryone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "erpAccessUseDefault": "Back to the role default"
 }

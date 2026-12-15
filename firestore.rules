@@ -85,7 +85,7 @@ service cloud.firestore {
       allow update: if active() && stampOk() && extraRolesKept() && request.auth.uid != uid
         && resource.data.role in managedRoles() && request.resource.data.role in managedRoles()
         // Archiving (2026-12-11) is the sales manager / GM's.
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['approval', 'updateRemindedAt', 'archived', 'archivedAt', 'archivedBy'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['approval', 'updateRemindedAt', 'archived', 'archivedAt', 'archivedBy', 'erpAccess', 'odooUserId'])
         // The user form writes `liveTracking` as it is (null when not set):
         // allowed as long as it doesn't change (2026-11-25, LM saves failed).
         && request.resource.data.get('liveTracking', null) == resource.data.get('liveTracking', null);
@@ -783,6 +783,116 @@ service cloud.firestore {
     // Closed leave years (2026-10-24), written by the closeLeaveYears function.
     match /leave_history/{id} {
       allow read: if isHrArea() || (active() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Odoo mirror (ERP plan step 4, 2026-12-13): written only by the sync
+    // functions. ERP access (step 8, 2026-12-15): each person's level per
+    // area is `users/{uid}.erpAccess` {products, sales, stock, accounting,
+    // purchasing: 'none' | 'own' | 'team' | 'all', costs: bool}, set by the
+    // sales manager / GM on Settings → ERP access (missing = none). Own /
+    // team = the doc's `ownerIds` / `teamIds` (CRM salesperson of the client
+    // + the app user linked to the Odoo salesperson; team adds their KAM),
+    // written by the sync and kept up to date by erpOwners* functions.
+    // The developer account always reads everything.
+    function erpLevel(area) {
+      return isDeveloper() ? 'all' : (active() ? me().get('erpAccess', {}).get(area, 'none') : 'none');
+    }
+    function erpAny() {
+      return erpLevel('products') != 'none' || erpLevel('sales') != 'none' || erpLevel('stock') != 'none'
+        || erpLevel('accounting') != 'none' || erpLevel('purchasing') != 'none';
+    }
+    // `data` = the doc (or, for lines, its header doc).
+    function erpSees(area, data) {
+      return erpLevel(area) == 'all'
+        || (erpLevel(area) == 'team' && request.auth.uid in data.get('teamIds', []))
+        || (erpLevel(area) == 'own' && request.auth.uid in data.get('ownerIds', []));
+    }
+    function erpHeader(col, id) { return get(/databases/$(database)/documents/$(col)/$(id)).data; }
+    match /erp_products/{id} {
+      allow read: if erpAny();
+      allow write: if false;
+    }
+    match /erp_product_costs/{id} {
+      allow read: if isDeveloper() || (active() && me().get('erpAccess', {}).get('costs', false) == true);
+      allow write: if false;
+    }
+    // erp_meta/odooUsers is also read by the sales manager / GM who link
+    // people to Odoo users on Settings → ERP access.
+    match /erp_meta/{id} {
+      allow read: if erpAny() || isAdmin();
+      allow write: if false;
+    }
+    // Sales mirror (step 5, 2026-12-14): order / delivery headers and their
+    // lines / moves. Deliveries: Sales (own / team / all) or Stock (all).
+    match /erp_sale_orders/{id} {
+      allow read: if erpSees('sales', resource.data);
+      allow write: if false;
+    }
+    match /erp_sale_lines/{id} {
+      allow read: if erpLevel('sales') == 'all' || erpSees('sales', erpHeader('erp_sale_orders', id));
+      allow write: if false;
+    }
+    // Sales Report rows (2026-12-15): numbers only, one doc per order, with the order's owners.
+    match /erp_sale_report/{id} {
+      allow read: if erpSees('sales', resource.data);
+      allow write: if false;
+    }
+    match /erp_deliveries/{id} {
+      allow read: if erpLevel('stock') == 'all' || erpSees('sales', resource.data);
+      allow write: if false;
+    }
+    match /erp_delivery_moves/{id} {
+      allow read: if erpLevel('stock') == 'all' || erpLevel('sales') == 'all'
+        || erpSees('sales', erpHeader('erp_deliveries', id));
+      allow write: if false;
+    }
+    // Accounting mirror (step 6, 2026-12-14): customer invoices / credit
+    // notes + lines, customer payments, open receivable items.
+    match /erp_invoices/{id} {
+      allow read: if erpSees('accounting', resource.data);
+      allow write: if false;
+    }
+    match /erp_invoice_lines/{id} {
+      allow read: if erpLevel('accounting') == 'all' || erpSees('accounting', erpHeader('erp_invoices', id));
+      allow write: if false;
+    }
+    match /erp_payments/{id} {
+      allow read: if erpSees('accounting', resource.data);
+      allow write: if false;
+    }
+    match /erp_receivables/{id} {
+      allow read: if erpSees('accounting', resource.data);
+      allow write: if false;
+    }
+    // Purchasing mirror (step 7): all or nothing (vendor prices are in it).
+    // Receipts also for Stock.
+    match /erp_purchase_orders/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
+      allow write: if false;
+    }
+    match /erp_purchase_lines/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
+      allow write: if false;
+    }
+    match /erp_receipts/{id} {
+      allow read: if erpLevel('purchasing') == 'all' || erpLevel('stock') == 'all';
+      allow write: if false;
+    }
+    match /erp_receipt_moves/{id} {
+      allow read: if erpLevel('purchasing') == 'all' || erpLevel('stock') == 'all';
+      allow write: if false;
+    }
+    match /erp_vendor_bills/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
+      allow write: if false;
+    }
+    match /erp_vendor_bill_lines/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
+      allow write: if false;
+    }
+    match /erp_landed_costs/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
       allow write: if false;
     }
   }

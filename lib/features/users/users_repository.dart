@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_user.dart';
+import '../../core/erp_access.dart';
 import '../../core/providers.dart';
 import '../../firebase_options.dart';
 import '../../core/saving.dart';
@@ -93,6 +94,35 @@ class UsersRepository {
   /// (2026-11-05; the rules allow only these two fields for them).
   /// Live tracking switched on / off for one person (null = as their role;
   /// 2026-11-18, SM / GM: App settings → Tracking schedules, user form).
+  /// Links the person to an Odoo user (null = no link). One Odoo user per
+  /// person: whoever had [odooUserId] before loses it in the same batch.
+  Future<void> setOdooUser(String uid, int? odooUserId, {List<AppUser> users = const []}) => saving(() {
+        final batch = FirebaseFirestore.instance.batch();
+        if (odooUserId != null) {
+          for (final u in users) {
+            if (u.id != uid && u.odooUserId == odooUserId) batch.update(_users.doc(u.id), {'odooUserId': null, ...userChangeStamp()});
+          }
+        }
+        batch.update(_users.doc(uid), {'odooUserId': odooUserId, ...userChangeStamp()});
+        return batch.commit();
+      });
+
+  /// ERP access of one person (Settings → ERP access, SM / GM; rules: admins only).
+  Future<void> setErpAccess(String uid, ErpAccess access) =>
+      saving(() => _users.doc(uid).update({'erpAccess': access.toMap(), ...userChangeStamp()}));
+
+  /// The same for several people in one batch ("Fill from role defaults").
+  Future<void> setErpAccessMany(Map<String, ErpAccess> byUid) => saving(() async {
+        final entries = byUid.entries.toList();
+        for (var i = 0; i < entries.length; i += 400) {
+          final batch = FirebaseFirestore.instance.batch();
+          for (final e in entries.skip(i).take(400)) {
+            batch.update(_users.doc(e.key), {'erpAccess': e.value.toMap(), ...userChangeStamp()});
+          }
+          await batch.commit();
+        }
+      });
+
   Future<void> setLiveTracking(String uid, bool? value) =>
       saving(() => _users.doc(uid).update({'liveTracking': value, ...userChangeStamp()}));
 

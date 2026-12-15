@@ -45,6 +45,7 @@ class AppSettingsScreen extends ConsumerWidget {
         children: [
           header(l10n.settingsSectionAccess),
           page(Icons.lock_person_outlined, l10n.pageAccess, '/settings/page-access', subtitle: l10n.pageAccessSubtitle),
+          page(Icons.admin_panel_settings_outlined, l10n.erpAccessTitle, '/erp/access', subtitle: l10n.erpAccessSubtitle),
           header(l10n.settingsSectionTracking),
           page(Icons.schedule, l10n.workHours, '/work-hours',
               subtitle: company == null ? null : WorkHoursEditor.summary(context, company)),

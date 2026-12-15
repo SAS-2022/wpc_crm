@@ -1,0 +1,262 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/app_user.dart';
+import '../../../core/erp_access.dart';
+import '../../../core/providers.dart';
+import '../../../core/search_text.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../users/users_repository.dart';
+import '../erp_access_providers.dart';
+import 'odoo_users.dart';
+
+/// /erp/access "ERP access" (step 8, 2026-12-15; Settings → Access and the
+/// Sales workspace, SM / GM): one row per active person with a level per
+/// area (Products, Sales, Deliveries & receipts, Accounting, Purchasing) and
+/// the costs switch, saved at once. Odoo user link shown (own = their WPC
+/// clients + orders where they're the Odoo salesperson).
+class ErpAccessScreen extends ConsumerStatefulWidget {
+  const ErpAccessScreen({super.key});
+
+  @override
+  ConsumerState<ErpAccessScreen> createState() => _ErpAccessScreenState();
+}
+
+enum _Show { all, withAccess, without }
+
+class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
+  String _query = '';
+  _Show _show = _Show.all;
+  bool _busy = false;
+
+  Future<void> _save(String uid, ErpAccess a) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(usersRepositoryProvider).setErpAccess(uid, a);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _fillDefaults(List<AppUser> people) async {
+    final l10n = AppLocalizations.of(context);
+    final without = [for (final p in people) if (!p.erpAccess.any && ErpAccess.defaultsFor(p).any) p];
+    final differing = [for (final p in people) if (p.erpAccess != ErpAccess.defaultsFor(p)) p];
+    final choice = await showDialog<List<AppUser>>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.erpAccessFillDefaults),
+        content: SizedBox(width: 460, child: Text(l10n.erpAccessFillDefaultsBody)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
+          OutlinedButton(
+            onPressed: differing.isEmpty ? null : () => Navigator.pop(ctx, differing),
+            child: Text(l10n.erpAccessFillEveryone(differing.length)),
+          ),
+          FilledButton(
+            onPressed: without.isEmpty ? null : () => Navigator.pop(ctx, without),
+            child: Text(l10n.erpAccessFillWithout(without.length)),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || choice.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(usersRepositoryProvider).setErpAccessMany({for (final p in choice) p.id: ErpAccess.defaultsFor(p)});
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final me = ref.watch(currentUserProvider).value;
+    final odoo = {for (final o in ref.watch(odooUsersProvider).value ?? const <OdooUser>[]) o.id: o};
+    final people = [
+      for (final u in ref.watch(usersProvider).value ?? const <AppUser>[])
+        if (u.active && u.role != UserRole.unknown) u,
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final withAccess = people.where((p) => erpAccessOf(p).any).length;
+    final shown = [
+      for (final p in people)
+        if ((_query.isEmpty || searchHas('${p.name} ${p.email} ${p.roles.map((r) => r.label(l10n)).join(' ')}', _query)) &&
+            switch (_show) {
+              _Show.all => true,
+              _Show.withAccess => erpAccessOf(p).any,
+              _Show.without => !erpAccessOf(p).any,
+            })
+          p,
+    ];
+
+    String levelText(ErpLevel l) => switch (l) {
+          ErpLevel.none => l10n.erpLevelNone,
+          ErpLevel.own => l10n.erpLevelOwn,
+          ErpLevel.team => l10n.erpLevelTeam,
+          ErpLevel.all => l10n.erpLevelAll,
+        };
+    String areaText(ErpArea a) => switch (a) {
+          ErpArea.products => l10n.workspaceProducts,
+          ErpArea.sales => l10n.workspaceSales,
+          ErpArea.stock => l10n.erpAreaStock,
+          ErpArea.accounting => l10n.workspaceAccounting,
+          ErpArea.purchasing => l10n.workspacePurchasing,
+        };
+    Color levelColor(ErpLevel l) => switch (l) {
+          ErpLevel.none => theme.colorScheme.onSurfaceVariant,
+          ErpLevel.own => Colors.orange.shade800,
+          ErpLevel.team => Colors.blue.shade700,
+          ErpLevel.all => Colors.green.shade700,
+        };
+
+    Widget levelCell(AppUser p, ErpArea area) {
+      final dev = isDeveloper(p);
+      final a = dev ? ErpAccess.full : p.erpAccess;
+      final value = a.of(area);
+      return DropdownButton<ErpLevel>(
+        value: value,
+        underline: const SizedBox.shrink(),
+        isDense: true,
+        onChanged: dev || _busy ? null : (l) => l == null || l == value ? null : _save(p.id, a.withLevel(area, l)),
+        items: [
+          for (final l in ErpLevel.values)
+            if (area.levels.contains(l))
+              DropdownMenuItem(
+                value: l,
+                child: Text(levelText(l), style: TextStyle(color: levelColor(l), fontWeight: l == ErpLevel.none ? null : FontWeight.w600)),
+              ),
+        ],
+      );
+    }
+
+    Widget personCell(AppUser p) {
+      final o = p.odooUserId == null ? null : odoo[p.odooUserId];
+      final dev = isDeveloper(p);
+      return Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text(
+          [
+            p.roles.map((r) => r.label(l10n)).join(' + '),
+            if (dev) l10n.erpAccessDeveloper,
+          ].join(' · '),
+          style: theme.textTheme.bodySmall,
+        ),
+        Text(
+          o != null ? l10n.erpAccessOdooUser(o.name) : (p.odooUserId != null ? l10n.erpAccessOdooUser('#${p.odooUserId}') : l10n.erpAccessNoOdooUser),
+          style: theme.textTheme.bodySmall?.copyWith(color: o == null && p.odooUserId == null ? theme.colorScheme.onSurfaceVariant : null),
+        ),
+      ]);
+    }
+
+    final table = DataTable(
+      columnSpacing: 18,
+      dataRowMinHeight: 64,
+      dataRowMaxHeight: 76,
+      columns: [
+        DataColumn(label: Text(l10n.erpAccessPerson)),
+        for (final a in ErpArea.values) DataColumn(label: Text(areaText(a))),
+        DataColumn(label: Tooltip(message: l10n.erpAccessCostsHint, child: Text(l10n.erpAccessCosts))),
+        const DataColumn(label: SizedBox.shrink()),
+      ],
+      rows: [
+        for (final p in shown)
+          DataRow(cells: [
+            DataCell(ConstrainedBox(constraints: const BoxConstraints(minWidth: 180, maxWidth: 260), child: personCell(p))),
+            for (final a in ErpArea.values) DataCell(levelCell(p, a)),
+            DataCell(Switch(
+              value: isDeveloper(p) || p.erpAccess.costs,
+              onChanged: isDeveloper(p) || _busy ? null : (v) => _save(p.id, p.erpAccess.withCosts(v)),
+            )),
+            DataCell(isDeveloper(p) || p.erpAccess == ErpAccess.defaultsFor(p)
+                ? const SizedBox.shrink()
+                : IconButton(
+                    tooltip: l10n.erpAccessUseDefault,
+                    icon: const Icon(Icons.restart_alt, size: 20),
+                    onPressed: _busy ? null : () => _save(p.id, ErpAccess.defaultsFor(p)),
+                  )),
+          ]),
+      ],
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.erpAccessTitle),
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.push('/erp/odoo-users'),
+            icon: const Icon(Icons.manage_accounts_outlined),
+            label: Text(l10n.odooUsersTitle),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: !canSetErpAccess(me)
+          ? const SizedBox.shrink()
+          : ListView(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), children: [
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(l10n.erpAccessHint, style: theme.textTheme.bodyMedium),
+                    const SizedBox(height: 8),
+                    _Legend(color: levelColor(ErpLevel.own), label: levelText(ErpLevel.own), text: l10n.erpLevelOwnHint),
+                    _Legend(color: levelColor(ErpLevel.team), label: levelText(ErpLevel.team), text: l10n.erpLevelTeamHint),
+                    _Legend(color: levelColor(ErpLevel.all), label: levelText(ErpLevel.all), text: l10n.erpLevelAllHint),
+                    const SizedBox(height: 4),
+                    Text(l10n.erpAccessAreasHint, style: theme.textTheme.bodySmall),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                SizedBox(
+                  width: 260,
+                  child: TextField(
+                    decoration: InputDecoration(
+                      isDense: true,
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: l10n.erpAccessSearch,
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (v) => setState(() => _query = v.trim()),
+                  ),
+                ),
+                for (final (s, label) in [
+                  (_Show.all, l10n.erpAccessShowAll(people.length)),
+                  (_Show.withAccess, l10n.erpAccessShowWith(withAccess)),
+                  (_Show.without, l10n.erpAccessShowWithout(people.length - withAccess)),
+                ])
+                  ChoiceChip(label: Text(label), selected: _show == s, onSelected: (_) => setState(() => _show = s)),
+                FilledButton.tonalIcon(
+                  onPressed: _busy ? null : () => _fillDefaults(people),
+                  icon: const Icon(Icons.auto_fix_high),
+                  label: Text(l10n.erpAccessFillDefaults),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              SingleChildScrollView(scrollDirection: Axis.horizontal, child: table),
+            ]),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({required this.color, required this.label, required this.text});
+
+  final Color color;
+  final String label;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text.rich(TextSpan(children: [
+          TextSpan(text: '$label: ', style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+          TextSpan(text: text),
+        ])),
+      );
+}

@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/app_user.dart';
+import '../../core/time_ago.dart';
+import '../erp/products/erp_product.dart';
+import '../erp/products/erp_products_repository.dart';
+
 import '../../core/providers.dart';
 import '../../core/saving.dart';
 import '../../l10n/app_localizations.dart';
@@ -43,6 +48,31 @@ class _ProductImportScreenState extends ConsumerState<ProductImportScreen> {
       final existing = await ref.read(productsProvider.future).timeout(const Duration(seconds: 60));
       setState(() {
         _fileName = file.name;
+        _rows = rows;
+        _plan = buildProductPlan(rows, existing);
+      });
+    } catch (e) {
+      setState(() => _error = l10n.errorWithMessage('$e'));
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+  }
+
+  /// Same plan from the Odoo mirror instead of an export file (ERP step 4).
+  Future<void> _fromOdoo() async {
+    final l10n = AppLocalizations.of(context);
+    final source = '${l10n.erpImportSourceOdoo} ${DateTime.now().toIso8601String().substring(0, 16)}';
+    setState(() {
+      _reading = true;
+      _error = null;
+      _plan = null;
+    });
+    try {
+      final synced = await ref.read(erpProductsProvider.future).timeout(const Duration(seconds: 60));
+      final rows = parseProductTable(productImportTable(synced));
+      final existing = await ref.read(productsProvider.future).timeout(const Duration(seconds: 60));
+      setState(() {
+        _fileName = source;
         _rows = rows;
         _plan = buildProductPlan(rows, existing);
       });
@@ -105,6 +135,24 @@ class _ProductImportScreenState extends ConsumerState<ProductImportScreen> {
         children: [
           Text(l10n.productImportHelp, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 12),
+          // The Odoo mirror replaces the export file (developer only for now).
+          if (isDeveloper(ref.watch(currentUserProvider).value)) ...[
+            FilledButton.icon(
+              onPressed: _reading || _committing ? null : _fromOdoo,
+              icon: const Icon(Icons.sync),
+              label: Text(l10n.erpImportFromOdoo),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Text(
+                l10n.erpImportFromOdooHelp(switch (ref.watch(erpProductsMetaProvider).value?.syncedAt) {
+                  final at? => timeAgo(context, at, DateTime.now()),
+                  null => '–',
+                }),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          ],
           OutlinedButton.icon(
             onPressed: _reading || _committing ? null : _pick,
             icon: const Icon(Icons.upload_file),

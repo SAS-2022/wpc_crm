@@ -63,6 +63,11 @@ class _OdooScreenState extends State<OdooScreen> {
       appBar: AppBar(
         title: Text(l10n.odooPage),
         actions: [
+          IconButton(
+            tooltip: l10n.odooAnalyticsTile,
+            onPressed: () => context.push('/odoo/analytics'),
+            icon: const Icon(Icons.insights),
+          ),
           if (r != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),

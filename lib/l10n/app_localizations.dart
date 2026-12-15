@@ -5333,7 +5333,7 @@ abstract class AppLocalizations {
   /// No description provided for @moreSectionSales.
   ///
   /// In en, this message translates to:
-  /// **'Sales'**
+  /// **'Field sales'**
   String get moreSectionSales;
 
   /// No description provided for @moreSectionPeople.
@@ -15216,7 +15216,7 @@ abstract class AppLocalizations {
   /// No description provided for @odooShowEmptyQuotations.
   ///
   /// In en, this message translates to:
-  /// **'Show empty quotations ({n})'**
+  /// **'Empty quotations ({n})'**
   String odooShowEmptyQuotations(int n);
 
   /// No description provided for @odooStateCancelled.
@@ -15428,6 +15428,3168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Closing balance'**
   String get odooClosingBalanceLabel;
+
+  /// No description provided for @odooTabAnalytics.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics'**
+  String get odooTabAnalytics;
+
+  /// No description provided for @anMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Month by month'**
+  String get anMonthly;
+
+  /// No description provided for @anFunnel.
+  ///
+  /// In en, this message translates to:
+  /// **'From visit to order'**
+  String get anFunnel;
+
+  /// No description provided for @anRhythm.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordering rhythm vs visits'**
+  String get anRhythm;
+
+  /// No description provided for @anVisitors.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits by salesperson'**
+  String get anVisitors;
+
+  /// No description provided for @anTopSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Top sold'**
+  String get anTopSold;
+
+  /// No description provided for @anProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get anProducts;
+
+  /// No description provided for @anColours.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours'**
+  String get anColours;
+
+  /// No description provided for @anPeriodNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{period} · a visit is productive when a quotation or order follows within {days} days · amounts excl. VAT'**
+  String anPeriodNote(String period, int days);
+
+  /// No description provided for @anDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days'**
+  String anDays(int n);
+
+  /// No description provided for @anOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get anOrders;
+
+  /// No description provided for @anQuotations.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotations'**
+  String get anQuotations;
+
+  /// No description provided for @anQuotesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'from {n} quotations ({value})'**
+  String anQuotesValue(int n, String value);
+
+  /// No description provided for @anQuoteToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation → order'**
+  String get anQuoteToOrder;
+
+  /// No description provided for @anVisitsCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits + calls'**
+  String get anVisitsCalls;
+
+  /// No description provided for @anProductiveVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Productive visits'**
+  String get anProductiveVisits;
+
+  /// No description provided for @anOfVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total} visits'**
+  String anOfVisits(int n, int total);
+
+  /// No description provided for @anSalesPerVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales per visit'**
+  String get anSalesPerVisit;
+
+  /// No description provided for @anHintLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually orders every {gap} days, but the last order was {days} days ago — worth a visit or a call.'**
+  String anHintLate(int gap, int days);
+
+  /// No description provided for @anHintVisitLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Visited about every {visit} days, while they order about every {order} days.'**
+  String anHintVisitLess(int visit, int order);
+
+  /// No description provided for @anHintLowProductive.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} visits in this period, but few were followed by a quotation or order.'**
+  String anHintLowProductive(int n);
+
+  /// No description provided for @anHintNoVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} orders in this period without any visit.'**
+  String anHintNoVisits(int n);
+
+  /// No description provided for @anHintOpenQuotes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} quotations still open — follow them up.'**
+  String anHintOpenQuotes(int n);
+
+  /// No description provided for @anQuoted.
+  ///
+  /// In en, this message translates to:
+  /// **'Quoted ({n})'**
+  String anQuoted(int n);
+
+  /// No description provided for @anSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold ({n})'**
+  String anSold(int n);
+
+  /// No description provided for @anVisitsN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} visits'**
+  String anVisitsN(int n);
+
+  /// No description provided for @anCallsN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} calls'**
+  String anCallsN(int n);
+
+  /// No description provided for @anLegendQuoted.
+  ///
+  /// In en, this message translates to:
+  /// **'Quoted'**
+  String get anLegendQuoted;
+
+  /// No description provided for @anLegendSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold (confirmed orders)'**
+  String get anLegendSold;
+
+  /// No description provided for @anLegendVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits'**
+  String get anLegendVisits;
+
+  /// No description provided for @anLegendCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls'**
+  String get anLegendCalls;
+
+  /// No description provided for @anCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} cancelled'**
+  String anCancelled(int n);
+
+  /// No description provided for @anOpenQuotes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} still open'**
+  String anOpenQuotes(int n);
+
+  /// No description provided for @anVisitsPerOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} visits per order'**
+  String anVisitsPerOrder(String n);
+
+  /// No description provided for @anOrdersEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders every'**
+  String get anOrdersEvery;
+
+  /// No description provided for @anVisitedEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Visited every'**
+  String get anVisitedEvery;
+
+  /// No description provided for @anVisitToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'From a visit to the next order: {days}'**
+  String anVisitToOrder(String days);
+
+  /// No description provided for @anLastOrderAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Last order {date} ({days} days ago)'**
+  String anLastOrderAgo(String date, int days);
+
+  /// No description provided for @anRhythmNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical (median) gaps over all time; visit → order within the period.'**
+  String get anRhythmNote;
+
+  /// No description provided for @anUnknownPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get anUnknownPerson;
+
+  /// No description provided for @anVisitorLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{visits} visits · {productive} productive ({pct})'**
+  String anVisitorLine(int visits, int productive, String pct);
+
+  /// No description provided for @anMoreRows.
+  ///
+  /// In en, this message translates to:
+  /// **'+{n} more'**
+  String anMoreRows(int n);
+
+  /// No description provided for @anChangeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrows compare with the same length of time just before.'**
+  String get anChangeNote;
+
+  /// No description provided for @anNew.
+  ///
+  /// In en, this message translates to:
+  /// **'new'**
+  String get anNew;
+
+  /// No description provided for @anDashboardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics'**
+  String get anDashboardTitle;
+
+  /// No description provided for @anReadOdooAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Read Odoo again (about 1 minute)'**
+  String get anReadOdooAgain;
+
+  /// No description provided for @anReadingOdoo.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading sales from Odoo… the first time takes about a minute.'**
+  String get anReadingOdoo;
+
+  /// No description provided for @anNoSalesperson.
+  ///
+  /// In en, this message translates to:
+  /// **'No salesperson'**
+  String get anNoSalesperson;
+
+  /// No description provided for @anThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get anThisMonth;
+
+  /// No description provided for @anLast3Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 3 months'**
+  String get anLast3Months;
+
+  /// No description provided for @anPeoplePicked.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} salespeople'**
+  String anPeoplePicked(int n);
+
+  /// No description provided for @anDashboardNote.
+  ///
+  /// In en, this message translates to:
+  /// **'sales counted for the client\'s current salesperson and main location · a visit is productive when a quotation or order follows within {days} days · amounts excl. VAT'**
+  String anDashboardNote(int days);
+
+  /// No description provided for @anUnlinkedLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo customers not linked to a CRM client are left out'**
+  String get anUnlinkedLeftOut;
+
+  /// No description provided for @anUnlinkedIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'includes {amount} from Odoo customers not linked to a CRM client'**
+  String anUnlinkedIncluded(String amount);
+
+  /// No description provided for @anProductsFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Product sums are kept for 24 months: shown from {date}.'**
+  String anProductsFrom(String date);
+
+  /// No description provided for @anLateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Late to order ({n})'**
+  String anLateTitle(int n);
+
+  /// No description provided for @anLateHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered 3+ times; the last order is now well past their usual gap. Most valuable first.'**
+  String get anLateHelp;
+
+  /// No description provided for @anLateLine.
+  ///
+  /// In en, this message translates to:
+  /// **'usually every {gap} days · last order {days} days ago · {amount} in 12 months'**
+  String anLateLine(int gap, int days, String amount);
+
+  /// No description provided for @anVisitedNotBuyingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visited, not buying ({n})'**
+  String anVisitedNotBuyingTitle(int n);
+
+  /// No description provided for @anVisitedNotBuyingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}+ visits in the period and no quotation or order.'**
+  String anVisitedNotBuyingHelp(int n);
+
+  /// No description provided for @anBuyingNotVisitedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Buying, not visited ({n})'**
+  String anBuyingNotVisitedTitle(int n);
+
+  /// No description provided for @anBuyingNotVisitedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought in the period, no visit or call in the last {days} days.'**
+  String anBuyingNotVisitedHelp(int days);
+
+  /// No description provided for @anNeverVisited.
+  ///
+  /// In en, this message translates to:
+  /// **'never visited'**
+  String get anNeverVisited;
+
+  /// No description provided for @anLastVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'last visit {date}'**
+  String anLastVisit(String date);
+
+  /// No description provided for @anOpenQuotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open quotations ({n})'**
+  String anOpenQuotesTitle(int n);
+
+  /// No description provided for @anOpenQuotesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed or cancelled yet (last 12 months), biggest first.'**
+  String get anOpenQuotesHelp;
+
+  /// No description provided for @anDaysOld.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days old'**
+  String anDaysOld(int n);
+
+  /// No description provided for @anBuyingClients.
+  ///
+  /// In en, this message translates to:
+  /// **'Clients buying'**
+  String get anBuyingClients;
+
+  /// No description provided for @anVisitedClients.
+  ///
+  /// In en, this message translates to:
+  /// **'Clients visited'**
+  String get anVisitedClients;
+
+  /// No description provided for @anBySalesperson.
+  ///
+  /// In en, this message translates to:
+  /// **'By salesperson'**
+  String get anBySalesperson;
+
+  /// No description provided for @anByRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'By region'**
+  String get anByRegion;
+
+  /// No description provided for @anLateShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Late to order'**
+  String get anLateShort;
+
+  /// No description provided for @anPeopleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales, visits and calls of each salesperson\'s current clients (by anyone). Tap a row to see only that person.'**
+  String get anPeopleNote;
+
+  /// No description provided for @anNoLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'No location'**
+  String get anNoLocation;
+
+  /// No description provided for @anRegionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{orders} orders · {buying} of {clients} clients buying · {visits} visits + {calls} calls'**
+  String anRegionLine(
+    int orders,
+    int buying,
+    int clients,
+    int visits,
+    int calls,
+  );
+
+  /// No description provided for @anNothingHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here.'**
+  String get anNothingHere;
+
+  /// No description provided for @anShowFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get anShowFewer;
+
+  /// No description provided for @anShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all ({n})'**
+  String anShowAll(int n);
+
+  /// No description provided for @odooAnalyticsTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics'**
+  String get odooAnalyticsTile;
+
+  /// No description provided for @searchGroupPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get searchGroupPages;
+
+  /// No description provided for @searchGroupPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get searchGroupPeople;
+
+  /// No description provided for @globalSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search pages, clients, people…'**
+  String get globalSearchHint;
+
+  /// No description provided for @globalSearchTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Search (Ctrl+K)'**
+  String get globalSearchTooltip;
+
+  /// No description provided for @workspaceFieldSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Field sales'**
+  String get workspaceFieldSales;
+
+  /// No description provided for @workspacePeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get workspacePeople;
+
+  /// No description provided for @workspaceSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get workspaceSales;
+
+  /// No description provided for @erpThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get erpThisMonth;
+
+  /// No description provided for @erpColumns.
+  ///
+  /// In en, this message translates to:
+  /// **'Columns'**
+  String get erpColumns;
+
+  /// No description provided for @erpExportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Download as Excel'**
+  String get erpExportExcel;
+
+  /// No description provided for @erpRowCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 row} other{{n} rows}}'**
+  String erpRowCount(int n);
+
+  /// No description provided for @erpTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get erpTotal;
+
+  /// No description provided for @erpShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {n} more'**
+  String erpShowMore(int n);
+
+  /// No description provided for @erpTabLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines'**
+  String get erpTabLines;
+
+  /// No description provided for @erpTabDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get erpTabDetails;
+
+  /// No description provided for @erpColNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get erpColNumber;
+
+  /// No description provided for @erpColSalesperson.
+  ///
+  /// In en, this message translates to:
+  /// **'Salesperson'**
+  String get erpColSalesperson;
+
+  /// No description provided for @erpColContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get erpColContact;
+
+  /// No description provided for @erpColStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get erpColStatus;
+
+  /// No description provided for @erpColValidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until'**
+  String get erpColValidUntil;
+
+  /// No description provided for @erpFieldOrderDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Order date'**
+  String get erpFieldOrderDate;
+
+  /// No description provided for @erpFieldCustomerRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer reference'**
+  String get erpFieldCustomerRef;
+
+  /// No description provided for @erpFieldInvoiceStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoicing'**
+  String get erpFieldInvoiceStatus;
+
+  /// No description provided for @erpFieldDeliveryStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get erpFieldDeliveryStatus;
+
+  /// No description provided for @erpAllCompanies.
+  ///
+  /// In en, this message translates to:
+  /// **'Both companies'**
+  String get erpAllCompanies;
+
+  /// No description provided for @erpArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get erpArchived;
+
+  /// No description provided for @erpArchivedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived ({n})'**
+  String erpArchivedCount(int n);
+
+  /// No description provided for @erpBuyerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought in {months, plural, =1{1 month} other{{months} months}} · last {last}'**
+  String erpBuyerLine(int months, String last);
+
+  /// No description provided for @erpBuyers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get erpBuyers;
+
+  /// No description provided for @erpByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'By month'**
+  String get erpByMonth;
+
+  /// No description provided for @erpColBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode'**
+  String get erpColBarcode;
+
+  /// No description provided for @erpColBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand'**
+  String get erpColBrand;
+
+  /// No description provided for @erpColCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get erpColCategory;
+
+  /// No description provided for @erpColColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get erpColColor;
+
+  /// No description provided for @erpColInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get erpColInStock;
+
+  /// No description provided for @erpColProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product'**
+  String get erpColProduct;
+
+  /// No description provided for @erpColProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get erpColProducts;
+
+  /// No description provided for @erpColRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get erpColRef;
+
+  /// No description provided for @erpColUom.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get erpColUom;
+
+  /// No description provided for @erpCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get erpCost;
+
+  /// No description provided for @erpDecorLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{products} products · {inStock} in stock'**
+  String erpDecorLine(int products, int inStock);
+
+  /// No description provided for @erpForecast.
+  ///
+  /// In en, this message translates to:
+  /// **'Forecast'**
+  String get erpForecast;
+
+  /// No description provided for @erpFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to use'**
+  String get erpFree;
+
+  /// No description provided for @erpFreeOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to use: {qty} {uom}'**
+  String erpFreeOf(String qty, String uom);
+
+  /// No description provided for @erpInStockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock ({n})'**
+  String erpInStockCount(int n);
+
+  /// No description provided for @erpIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming'**
+  String get erpIncoming;
+
+  /// No description provided for @erpIncomingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming ({n})'**
+  String erpIncomingCount(int n);
+
+  /// No description provided for @erpIncomingQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming {qty}'**
+  String erpIncomingQty(String qty);
+
+  /// No description provided for @erpLoadingSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading sales…'**
+  String get erpLoadingSales;
+
+  /// No description provided for @erpNoProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'No products'**
+  String get erpNoProducts;
+
+  /// No description provided for @erpNoSales24.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales in the last 24 months'**
+  String get erpNoSales24;
+
+  /// No description provided for @erpNoStock.
+  ///
+  /// In en, this message translates to:
+  /// **'No stock in any warehouse'**
+  String get erpNoStock;
+
+  /// No description provided for @erpNotForSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Not for sale'**
+  String get erpNotForSale;
+
+  /// No description provided for @erpNotForSaleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Not for sale ({n})'**
+  String erpNotForSaleCount(int n);
+
+  /// No description provided for @erpOnHand.
+  ///
+  /// In en, this message translates to:
+  /// **'On hand'**
+  String get erpOnHand;
+
+  /// No description provided for @erpOutOfStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get erpOutOfStock;
+
+  /// No description provided for @erpOutOfStockCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock ({n})'**
+  String erpOutOfStockCount(int n);
+
+  /// No description provided for @erpOutgoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing'**
+  String get erpOutgoing;
+
+  /// No description provided for @erpProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get erpProducts;
+
+  /// No description provided for @erpQtySold.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity sold'**
+  String get erpQtySold;
+
+  /// No description provided for @erpReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get erpReserved;
+
+  /// No description provided for @erpSearchProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search, e.g. 291 18mm · starwood · PVC 22mm'**
+  String get erpSearchProducts;
+
+  /// No description provided for @erpService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get erpService;
+
+  /// No description provided for @erpServicesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Services ({n})'**
+  String erpServicesCount(int n);
+
+  /// No description provided for @erpSold24.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales, 24 months (excl. VAT)'**
+  String get erpSold24;
+
+  /// No description provided for @erpSyncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced: {n, plural, =0{nothing changed} =1{1 product updated} other{{n} products updated}}'**
+  String erpSyncDone(int n);
+
+  /// No description provided for @erpSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Read Odoo now'**
+  String get erpSyncNow;
+
+  /// No description provided for @erpSyncRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'A sync is already running'**
+  String get erpSyncRunning;
+
+  /// No description provided for @erpSyncedAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced {when}'**
+  String erpSyncedAgo(String when);
+
+  /// No description provided for @erpTabSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get erpTabSales;
+
+  /// No description provided for @erpTabStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get erpTabStock;
+
+  /// No description provided for @erpTopCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Top customers'**
+  String get erpTopCustomers;
+
+  /// No description provided for @erpVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor'**
+  String get erpVendor;
+
+  /// No description provided for @erpVendorPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor price'**
+  String get erpVendorPrice;
+
+  /// No description provided for @erpViewDecors.
+  ///
+  /// In en, this message translates to:
+  /// **'Decors'**
+  String get erpViewDecors;
+
+  /// No description provided for @erpViewProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get erpViewProducts;
+
+  /// No description provided for @erpWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouse'**
+  String get erpWarehouse;
+
+  /// No description provided for @erpImportFromOdoo.
+  ///
+  /// In en, this message translates to:
+  /// **'Update from Odoo'**
+  String get erpImportFromOdoo;
+
+  /// No description provided for @erpImportFromOdooHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the products synced from Odoo {when}: for sale, active, not services.'**
+  String erpImportFromOdooHelp(String when);
+
+  /// No description provided for @erpImportSourceOdoo.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo (synced)'**
+  String get erpImportSourceOdoo;
+
+  /// No description provided for @workspaceProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get workspaceProducts;
+
+  /// No description provided for @erpCatType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get erpCatType;
+
+  /// No description provided for @erpCatThickness.
+  ///
+  /// In en, this message translates to:
+  /// **'Thickness'**
+  String get erpCatThickness;
+
+  /// No description provided for @erpCatEdgeWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Edge band width'**
+  String get erpCatEdgeWidth;
+
+  /// No description provided for @erpUnderstoodSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} mm thick (or edge band width)'**
+  String erpUnderstoodSize(String size);
+
+  /// No description provided for @erpUnderstoodDecor.
+  ///
+  /// In en, this message translates to:
+  /// **'Decor {code}'**
+  String erpUnderstoodDecor(String code);
+
+  /// No description provided for @erpUnderstoodBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand {brand}'**
+  String erpUnderstoodBrand(String brand);
+
+  /// No description provided for @erpDeliveryDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get erpDeliveryDraft;
+
+  /// No description provided for @erpDeliveryWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get erpDeliveryWaiting;
+
+  /// No description provided for @erpDeliveryReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get erpDeliveryReady;
+
+  /// No description provided for @erpDeliveryDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get erpDeliveryDone;
+
+  /// No description provided for @erpLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get erpLate;
+
+  /// No description provided for @erpUrgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get erpUrgent;
+
+  /// No description provided for @erpShopSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop sale'**
+  String get erpShopSale;
+
+  /// No description provided for @erpSearchSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Search number, customer, salesperson, product…'**
+  String get erpSearchSales;
+
+  /// No description provided for @erpSearchDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Search number, order, customer, product…'**
+  String get erpSearchDeliveries;
+
+  /// No description provided for @erpExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get erpExpired;
+
+  /// No description provided for @erpColCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get erpColCustomer;
+
+  /// No description provided for @erpColToDeliver.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to deliver'**
+  String get erpColToDeliver;
+
+  /// No description provided for @erpSentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent ({n})'**
+  String erpSentCount(int n);
+
+  /// No description provided for @erpExpiringCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring in 7 days ({n})'**
+  String erpExpiringCount(int n);
+
+  /// No description provided for @erpExpiredCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired ({n})'**
+  String erpExpiredCount(int n);
+
+  /// No description provided for @erpWaitingDeliveryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting delivery ({n})'**
+  String erpWaitingDeliveryCount(int n);
+
+  /// No description provided for @erpNoDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'No deliveries'**
+  String get erpNoDeliveries;
+
+  /// No description provided for @erpColDeliveryDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get erpColDeliveryDate;
+
+  /// No description provided for @erpColCarrier.
+  ///
+  /// In en, this message translates to:
+  /// **'Carrier'**
+  String get erpColCarrier;
+
+  /// No description provided for @erpToDoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'To do ({n})'**
+  String erpToDoCount(int n);
+
+  /// No description provided for @erpReadyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready ({n})'**
+  String erpReadyCount(int n);
+
+  /// No description provided for @erpWaitingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting ({n})'**
+  String erpWaitingCount(int n);
+
+  /// No description provided for @erpLateCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Late ({n})'**
+  String erpLateCount(int n);
+
+  /// No description provided for @erpShopSalesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop sales ({n})'**
+  String erpShopSalesCount(int n);
+
+  /// No description provided for @erpColDemand.
+  ///
+  /// In en, this message translates to:
+  /// **'Demand'**
+  String get erpColDemand;
+
+  /// No description provided for @erpColReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get erpColReserved;
+
+  /// No description provided for @erpSalesOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get erpSalesOverview;
+
+  /// No description provided for @erpQuotations.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotations'**
+  String get erpQuotations;
+
+  /// No description provided for @erpOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get erpOrders;
+
+  /// No description provided for @erpDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries'**
+  String get erpDeliveries;
+
+  /// No description provided for @erpQuotedThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Quoted this month'**
+  String get erpQuotedThisMonth;
+
+  /// No description provided for @erpOrderedThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered this month'**
+  String get erpOrderedThisMonth;
+
+  /// No description provided for @erpOpenQuotations.
+  ///
+  /// In en, this message translates to:
+  /// **'Open quotations'**
+  String get erpOpenQuotations;
+
+  /// No description provided for @erpExpiringQuotations.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotations expiring this week'**
+  String get erpExpiringQuotations;
+
+  /// No description provided for @erpWaitingDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting delivery'**
+  String get erpWaitingDelivery;
+
+  /// No description provided for @erpToInvoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'To invoice'**
+  String get erpToInvoiceTitle;
+
+  /// No description provided for @erpLateDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Late deliveries'**
+  String get erpLateDeliveries;
+
+  /// No description provided for @erpReadyDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to deliver'**
+  String get erpReadyDeliveries;
+
+  /// No description provided for @erpViewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all ({n})'**
+  String erpViewAll(int n);
+
+  /// No description provided for @erpNothingHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here'**
+  String get erpNothingHere;
+
+  /// No description provided for @erpExclVat.
+  ///
+  /// In en, this message translates to:
+  /// **'excl. VAT'**
+  String get erpExclVat;
+
+  /// No description provided for @erpNOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 order} other{{n} orders}}'**
+  String erpNOrders(int n);
+
+  /// No description provided for @erpNQuotations.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 quotation} other{{n} quotations}}'**
+  String erpNQuotations(int n);
+
+  /// No description provided for @erpNDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 delivery} other{{n} deliveries}}'**
+  String erpNDeliveries(int n);
+
+  /// No description provided for @erpSyncDoneRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced: {n, plural, =0{nothing changed} =1{1 record updated} other{{n} records updated}}'**
+  String erpSyncDoneRecords(int n);
+
+  /// No description provided for @erpOpenClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Open client'**
+  String get erpOpenClient;
+
+  /// No description provided for @erpFieldScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get erpFieldScheduled;
+
+  /// No description provided for @erpFieldDoneAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered on'**
+  String get erpFieldDoneAt;
+
+  /// No description provided for @erpFieldDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline'**
+  String get erpFieldDeadline;
+
+  /// No description provided for @erpFieldSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source document'**
+  String get erpFieldSource;
+
+  /// No description provided for @erpFieldBackorderOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Backorder of'**
+  String get erpFieldBackorderOf;
+
+  /// No description provided for @erpFieldTracking.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking number'**
+  String get erpFieldTracking;
+
+  /// No description provided for @erpFieldResponsible.
+  ///
+  /// In en, this message translates to:
+  /// **'Responsible'**
+  String get erpFieldResponsible;
+
+  /// No description provided for @erpFieldLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'From location'**
+  String get erpFieldLocation;
+
+  /// No description provided for @erpFieldOperation.
+  ///
+  /// In en, this message translates to:
+  /// **'Operation'**
+  String get erpFieldOperation;
+
+  /// No description provided for @erpFieldCommitment.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery date promised'**
+  String get erpFieldCommitment;
+
+  /// No description provided for @erpTabDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries'**
+  String get erpTabDeliveries;
+
+  /// No description provided for @erpOpenLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Open location'**
+  String get erpOpenLocation;
+
+  /// No description provided for @erpOpenOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open order {name}'**
+  String erpOpenOrder(String name);
+
+  /// No description provided for @erpFirstSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo orders and deliveries are being read for the first time. Check again in a few minutes.'**
+  String get erpFirstSync;
+
+  /// No description provided for @erpNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found in the Odoo copy'**
+  String get erpNotFound;
+
+  /// No description provided for @erpGoneFromOdoo.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted in Odoo'**
+  String get erpGoneFromOdoo;
+
+  /// No description provided for @erpPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get erpPeriod;
+
+  /// No description provided for @erpSortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get erpSortBy;
+
+  /// No description provided for @erpAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get erpAllTime;
+
+  /// No description provided for @erpColCustomerRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer reference'**
+  String get erpColCustomerRef;
+
+  /// No description provided for @erpAgingCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not due'**
+  String get erpAgingCurrent;
+
+  /// No description provided for @erpCreditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note'**
+  String get erpCreditNote;
+
+  /// No description provided for @erpPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get erpPaid;
+
+  /// No description provided for @erpInPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'In payment'**
+  String get erpInPayment;
+
+  /// No description provided for @erpPartlyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly paid'**
+  String get erpPartlyPaid;
+
+  /// No description provided for @erpReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get erpReversed;
+
+  /// No description provided for @erpNotPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid'**
+  String get erpNotPaid;
+
+  /// No description provided for @erpSearchInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Search number, order, customer, salesperson, product…'**
+  String get erpSearchInvoices;
+
+  /// No description provided for @erpNoInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'No invoices'**
+  String get erpNoInvoices;
+
+  /// No description provided for @erpColSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get erpColSource;
+
+  /// No description provided for @erpColAmountDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount due'**
+  String get erpColAmountDue;
+
+  /// No description provided for @erpUnpaidCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid ({n})'**
+  String erpUnpaidCount(int n);
+
+  /// No description provided for @erpOverdueCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue ({n})'**
+  String erpOverdueCount(int n);
+
+  /// No description provided for @erpCreditNotesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit notes ({n})'**
+  String erpCreditNotesCount(int n);
+
+  /// No description provided for @erpDraftsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts ({n})'**
+  String erpDraftsCount(int n);
+
+  /// No description provided for @erpSearchPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Search number, customer, invoice, journal…'**
+  String get erpSearchPayments;
+
+  /// No description provided for @erpNoPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments'**
+  String get erpNoPayments;
+
+  /// No description provided for @erpRefundToCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund to customer'**
+  String get erpRefundToCustomer;
+
+  /// No description provided for @erpNotMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Not matched to an invoice'**
+  String get erpNotMatched;
+
+  /// No description provided for @erpColJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get erpColJournal;
+
+  /// No description provided for @erpColInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get erpColInvoices;
+
+  /// No description provided for @erpColMemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Memo'**
+  String get erpColMemo;
+
+  /// No description provided for @erpColAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get erpColAmount;
+
+  /// No description provided for @erpNotMatchedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Not matched ({n})'**
+  String erpNotMatchedCount(int n);
+
+  /// No description provided for @erpRefundsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunds ({n})'**
+  String erpRefundsCount(int n);
+
+  /// No description provided for @erpSearchCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Search customer, salesperson, invoice…'**
+  String get erpSearchCustomers;
+
+  /// No description provided for @erpNoCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'No customer'**
+  String get erpNoCustomer;
+
+  /// No description provided for @erpOldestDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest due {date}'**
+  String erpOldestDue(String date);
+
+  /// No description provided for @erpColTotalDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Total due'**
+  String get erpColTotalDue;
+
+  /// No description provided for @erpOver90Count.
+  ///
+  /// In en, this message translates to:
+  /// **'Over 90 days ({n})'**
+  String erpOver90Count(int n);
+
+  /// No description provided for @erpInCreditCount.
+  ///
+  /// In en, this message translates to:
+  /// **'In credit ({n})'**
+  String erpInCreditCount(int n);
+
+  /// No description provided for @erpDaysLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 day late} other{{n} days late}}'**
+  String erpDaysLate(int n);
+
+  /// No description provided for @erpCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit'**
+  String get erpCredit;
+
+  /// No description provided for @erpColDaysLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Days late'**
+  String get erpColDaysLate;
+
+  /// No description provided for @erpColOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get erpColOriginal;
+
+  /// No description provided for @workspaceAccounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounting'**
+  String get workspaceAccounting;
+
+  /// No description provided for @erpInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get erpInvoices;
+
+  /// No description provided for @erpPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get erpPayments;
+
+  /// No description provided for @erpAging.
+  ///
+  /// In en, this message translates to:
+  /// **'Aging'**
+  String get erpAging;
+
+  /// No description provided for @erpCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get erpCollections;
+
+  /// No description provided for @erpReceivableTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Receivable'**
+  String get erpReceivableTotal;
+
+  /// No description provided for @erpDueNext30.
+  ///
+  /// In en, this message translates to:
+  /// **'Due in the next 30 days'**
+  String get erpDueNext30;
+
+  /// No description provided for @erpInvoicedThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoiced this month'**
+  String get erpInvoicedThisMonth;
+
+  /// No description provided for @erpCollectedThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected this month'**
+  String get erpCollectedThisMonth;
+
+  /// No description provided for @erpUnmatchedPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments not matched'**
+  String get erpUnmatchedPayments;
+
+  /// No description provided for @erpUnmatchedPaymentsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'on customer accounts, not yet matched to an invoice'**
+  String get erpUnmatchedPaymentsSub;
+
+  /// No description provided for @erpCreditNotesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'credit notes {amount}'**
+  String erpCreditNotesSub(String amount);
+
+  /// No description provided for @erpDraftInvoicesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 draft invoice in Odoo (not counted)} other{{n} draft invoices in Odoo (not counted)}}'**
+  String erpDraftInvoicesNote(int n);
+
+  /// No description provided for @erpTopOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Most overdue customers'**
+  String get erpTopOverdue;
+
+  /// No description provided for @erpAgingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receivables by age (days past due)'**
+  String get erpAgingTitle;
+
+  /// No description provided for @erpNInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 invoice} other{{n} invoices}}'**
+  String erpNInvoices(int n);
+
+  /// No description provided for @erpNPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 payment} other{{n} payments}}'**
+  String erpNPayments(int n);
+
+  /// No description provided for @erpNCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 customer} other{{n} customers}}'**
+  String erpNCustomers(int n);
+
+  /// No description provided for @erpOpenItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Open items'**
+  String get erpOpenItems;
+
+  /// No description provided for @erpStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement'**
+  String get erpStatement;
+
+  /// No description provided for @erpPaidInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices paid'**
+  String get erpPaidInvoices;
+
+  /// No description provided for @erpFieldPaymentTerm.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment terms'**
+  String get erpFieldPaymentTerm;
+
+  /// No description provided for @erpFieldReversedOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverses'**
+  String get erpFieldReversedOf;
+
+  /// No description provided for @erpFieldMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get erpFieldMethod;
+
+  /// No description provided for @erpFieldDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get erpFieldDue;
+
+  /// No description provided for @erpCollectionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue customers per salesperson (the client\'s salesperson in the CRM, else Odoo\'s). Tap a salesperson to see their customers.'**
+  String get erpCollectionsHint;
+
+  /// No description provided for @erpColCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get erpColCustomers;
+
+  /// No description provided for @erpColOver90.
+  ///
+  /// In en, this message translates to:
+  /// **'Over 90 days'**
+  String get erpColOver90;
+
+  /// No description provided for @erpNotLinkedClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not linked to a CRM client'**
+  String get erpNotLinkedClient;
+
+  /// No description provided for @erpAccountingFirstSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo invoices and payments are being read for the first time. Check again in a few minutes.'**
+  String get erpAccountingFirstSync;
+
+  /// No description provided for @erpPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted'**
+  String get erpPosted;
+
+  /// No description provided for @erpNothingToInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders waiting for an invoice'**
+  String get erpNothingToInvoice;
+
+  /// No description provided for @erpColDaysWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Days waiting'**
+  String get erpColDaysWaiting;
+
+  /// No description provided for @erpFullyDeliveredCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Fully delivered ({n})'**
+  String erpFullyDeliveredCount(int n);
+
+  /// No description provided for @erpPartlyDeliveredCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly delivered ({n})'**
+  String erpPartlyDeliveredCount(int n);
+
+  /// No description provided for @erpWaitingOver30Count.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting over 30 days ({n})'**
+  String erpWaitingOver30Count(int n);
+
+  /// No description provided for @erpColCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected'**
+  String get erpColCollected;
+
+  /// No description provided for @erpColPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get erpColPayments;
+
+  /// No description provided for @erpCollectionsPeriodHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue amounts are as of today. Collected = customer payments in the chosen period (refunds subtracted), counted for the client\'s salesperson in the CRM, else the salesperson on the invoice paid. Tap a salesperson to see their overdue customers.'**
+  String get erpCollectionsPeriodHint;
+
+  /// No description provided for @erpToInvoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed orders Odoo can invoice now (delivered, or ordered for products invoiced on order), excl. VAT.'**
+  String get erpToInvoiceHint;
+
+  /// No description provided for @odooUsersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo users'**
+  String get odooUsersTitle;
+
+  /// No description provided for @odooUsersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Link each person in the app to their Odoo user. \"Mine\" in the Sales and Accounting lists then shows the orders and invoices where they are the salesperson. Each Odoo user can belong to one person.'**
+  String get odooUsersHint;
+
+  /// No description provided for @odooUsersByOdooName.
+  ///
+  /// In en, this message translates to:
+  /// **'same Odoo name'**
+  String get odooUsersByOdooName;
+
+  /// No description provided for @odooUsersBySameName.
+  ///
+  /// In en, this message translates to:
+  /// **'same name'**
+  String get odooUsersBySameName;
+
+  /// No description provided for @odooUsersByNameWords.
+  ///
+  /// In en, this message translates to:
+  /// **'similar name'**
+  String get odooUsersByNameWords;
+
+  /// No description provided for @odooUsersNotLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not linked'**
+  String get odooUsersNotLinked;
+
+  /// No description provided for @odooUsersLinkedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'linked to another Odoo user'**
+  String get odooUsersLinkedElsewhere;
+
+  /// No description provided for @odooUsersLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get odooUsersLinked;
+
+  /// No description provided for @odooUsersLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get odooUsersLink;
+
+  /// No description provided for @odooUsersFirstSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo users haven\'t been read yet. Tap the sync button (top right) or wait for the next sync (every 15 minutes).'**
+  String get odooUsersFirstSync;
+
+  /// No description provided for @odooUsersLinkAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Link all {n} suggested'**
+  String odooUsersLinkAll(int n);
+
+  /// No description provided for @odooUsersShowArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived Odoo users ({n})'**
+  String odooUsersShowArchived(int n);
+
+  /// No description provided for @odooUsersOdooUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo user'**
+  String get odooUsersOdooUser;
+
+  /// No description provided for @odooUsersAppPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Person in the app'**
+  String get odooUsersAppPerson;
+
+  /// No description provided for @odooUsersSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestion'**
+  String get odooUsersSuggestion;
+
+  /// No description provided for @odooUsersArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get odooUsersArchived;
+
+  /// No description provided for @odooUsersSalesWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales people without an Odoo user ({n})'**
+  String odooUsersSalesWithout(int n);
+
+  /// No description provided for @erpMineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine ({n})'**
+  String erpMineCount(int n);
+
+  /// No description provided for @workspacePurchasing.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchasing'**
+  String get workspacePurchasing;
+
+  /// No description provided for @erpPurchaseOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase orders'**
+  String get erpPurchaseOrders;
+
+  /// No description provided for @erpReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts'**
+  String get erpReceipts;
+
+  /// No description provided for @erpVendorBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor bills'**
+  String get erpVendorBills;
+
+  /// No description provided for @erpLandedCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Landed costs'**
+  String get erpLandedCosts;
+
+  /// No description provided for @erpVendors.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendors'**
+  String get erpVendors;
+
+  /// No description provided for @erpPurchaseFirstSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing read from Odoo yet. Tap \"Read Odoo now\" at the top.'**
+  String get erpPurchaseFirstSync;
+
+  /// No description provided for @erpPurchasedThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchased this month'**
+  String get erpPurchasedThisMonth;
+
+  /// No description provided for @erpToReceiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'To receive'**
+  String get erpToReceiveTitle;
+
+  /// No description provided for @erpLateReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Late receipts'**
+  String get erpLateReceipts;
+
+  /// No description provided for @erpReadyReceiptsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} ready to receive'**
+  String erpReadyReceiptsSub(int n);
+
+  /// No description provided for @erpToBill.
+  ///
+  /// In en, this message translates to:
+  /// **'To bill'**
+  String get erpToBill;
+
+  /// No description provided for @erpWeOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'We owe vendors'**
+  String get erpWeOwe;
+
+  /// No description provided for @erpWeOweSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Open vendor bills'**
+  String get erpWeOweSub;
+
+  /// No description provided for @erpNBills.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 bill} other{{n} bills}}'**
+  String erpNBills(int n);
+
+  /// No description provided for @erpLandedThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Landed costs this month'**
+  String get erpLandedThisMonth;
+
+  /// No description provided for @erpPayablesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What we owe, by due date'**
+  String get erpPayablesTitle;
+
+  /// No description provided for @erpOverdueBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue vendor bills'**
+  String get erpOverdueBills;
+
+  /// No description provided for @erpDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'due {day}'**
+  String erpDueOn(String day);
+
+  /// No description provided for @erpRecentLandedCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent landed costs'**
+  String get erpRecentLandedCosts;
+
+  /// No description provided for @erpOpenRfqs.
+  ///
+  /// In en, this message translates to:
+  /// **'Open requests for quotation'**
+  String get erpOpenRfqs;
+
+  /// No description provided for @erpVendorsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchased = confirmed purchase orders in the period, in SAR excl. VAT. To receive and owed are as of today.'**
+  String get erpVendorsHint;
+
+  /// No description provided for @erpPurchased12Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchased, last 12 months'**
+  String get erpPurchased12Months;
+
+  /// No description provided for @erpColToReceiveSar.
+  ///
+  /// In en, this message translates to:
+  /// **'To receive (SAR)'**
+  String get erpColToReceiveSar;
+
+  /// No description provided for @erpColOwedSar.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed (SAR)'**
+  String get erpColOwedSar;
+
+  /// No description provided for @erpColLastOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Last order'**
+  String get erpColLastOrder;
+
+  /// No description provided for @erpFileTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is too big to download here. Open it in Odoo.'**
+  String get erpFileTooBig;
+
+  /// No description provided for @erpNoFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'No files attached in Odoo.'**
+  String get erpNoFiles;
+
+  /// No description provided for @erpFilesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Files attached in Odoo (read only). Tap to download.'**
+  String get erpFilesHint;
+
+  /// No description provided for @erpPoRfq.
+  ///
+  /// In en, this message translates to:
+  /// **'RFQ'**
+  String get erpPoRfq;
+
+  /// No description provided for @erpPoRfqSent.
+  ///
+  /// In en, this message translates to:
+  /// **'RFQ sent'**
+  String get erpPoRfqSent;
+
+  /// No description provided for @erpPoOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase order'**
+  String get erpPoOrder;
+
+  /// No description provided for @erpPoToApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'To approve'**
+  String get erpPoToApprove;
+
+  /// No description provided for @erpPoLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get erpPoLocked;
+
+  /// No description provided for @erpColTotalSar.
+  ///
+  /// In en, this message translates to:
+  /// **'Total (SAR)'**
+  String get erpColTotalSar;
+
+  /// No description provided for @erpColToBillSar.
+  ///
+  /// In en, this message translates to:
+  /// **'To bill (SAR)'**
+  String get erpColToBillSar;
+
+  /// No description provided for @erpFieldArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived'**
+  String get erpFieldArrived;
+
+  /// No description provided for @erpColExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected'**
+  String get erpColExpected;
+
+  /// No description provided for @erpColBuyer.
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer'**
+  String get erpColBuyer;
+
+  /// No description provided for @erpOpenVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Open vendor'**
+  String get erpOpenVendor;
+
+  /// No description provided for @erpTabFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get erpTabFiles;
+
+  /// No description provided for @erpColVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor'**
+  String get erpColVendor;
+
+  /// No description provided for @erpFieldVendorRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor reference'**
+  String get erpFieldVendorRef;
+
+  /// No description provided for @erpFieldOrderDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Order date'**
+  String get erpFieldOrderDeadline;
+
+  /// No description provided for @erpFieldConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get erpFieldConfirmed;
+
+  /// No description provided for @erpColDeliverTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver to'**
+  String get erpColDeliverTo;
+
+  /// No description provided for @erpFieldIncoterm.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoterm'**
+  String get erpFieldIncoterm;
+
+  /// No description provided for @erpColCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get erpColCurrency;
+
+  /// No description provided for @odooTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax'**
+  String get odooTax;
+
+  /// No description provided for @erpReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get erpReceived;
+
+  /// No description provided for @erpColAmountDueSar.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount due (SAR)'**
+  String get erpColAmountDueSar;
+
+  /// No description provided for @erpColBillDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill date'**
+  String get erpColBillDate;
+
+  /// No description provided for @erpColDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get erpColDue;
+
+  /// No description provided for @erpDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get erpDraft;
+
+  /// No description provided for @erpFieldBillRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill reference'**
+  String get erpFieldBillRef;
+
+  /// No description provided for @erpFieldPaymentTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment terms'**
+  String get erpFieldPaymentTerms;
+
+  /// No description provided for @erpFieldJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get erpFieldJournal;
+
+  /// No description provided for @erpNoPurchaseOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchase order'**
+  String get erpNoPurchaseOrder;
+
+  /// No description provided for @erpShipmentTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipment total'**
+  String get erpShipmentTotal;
+
+  /// No description provided for @erpOpenBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Open bill'**
+  String get erpOpenBill;
+
+  /// No description provided for @erpTabCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs'**
+  String get erpTabCosts;
+
+  /// No description provided for @erpSplitBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Split by {how}'**
+  String erpSplitBy(String how);
+
+  /// No description provided for @erpSameShipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Same shipment'**
+  String get erpSameShipment;
+
+  /// No description provided for @erpColBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get erpColBill;
+
+  /// No description provided for @erpFieldDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get erpFieldDescription;
+
+  /// No description provided for @erpBilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed'**
+  String get erpBilled;
+
+  /// No description provided for @erpColAmountSar.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (SAR)'**
+  String get erpColAmountSar;
+
+  /// No description provided for @erpColCostType.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost type'**
+  String get erpColCostType;
+
+  /// No description provided for @erpColFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get erpColFiles;
+
+  /// No description provided for @erpColPurchasedSar.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchased (SAR)'**
+  String get erpColPurchasedSar;
+
+  /// No description provided for @erpColReceiptDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get erpColReceiptDate;
+
+  /// No description provided for @erpForeignCurrencyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Foreign currency ({n})'**
+  String erpForeignCurrencyCount(int n);
+
+  /// No description provided for @erpNoBills.
+  ///
+  /// In en, this message translates to:
+  /// **'No vendor bills.'**
+  String get erpNoBills;
+
+  /// No description provided for @erpNoPurchaseOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchase orders.'**
+  String get erpNoPurchaseOrders;
+
+  /// No description provided for @erpNoReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'No receipts.'**
+  String get erpNoReceipts;
+
+  /// No description provided for @erpNotReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Not received'**
+  String get erpNotReceived;
+
+  /// No description provided for @erpPartlyReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly received'**
+  String get erpPartlyReceived;
+
+  /// No description provided for @erpRfqsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'RFQs ({n})'**
+  String erpRfqsCount(int n);
+
+  /// No description provided for @erpSearchBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Search bill number, vendor, reference, product'**
+  String get erpSearchBills;
+
+  /// No description provided for @erpSearchLandedCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search number, cost type, purchase order'**
+  String get erpSearchLandedCosts;
+
+  /// No description provided for @erpSearchPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Search PO number, vendor, reference, product'**
+  String get erpSearchPurchase;
+
+  /// No description provided for @erpSearchReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search receipt, vendor, PO, product'**
+  String get erpSearchReceipts;
+
+  /// No description provided for @erpSearchVendors.
+  ///
+  /// In en, this message translates to:
+  /// **'Search vendor'**
+  String get erpSearchVendors;
+
+  /// No description provided for @erpToBillCount.
+  ///
+  /// In en, this message translates to:
+  /// **'To bill ({n})'**
+  String erpToBillCount(int n);
+
+  /// No description provided for @erpToReceiveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'To receive ({n})'**
+  String erpToReceiveCount(int n);
+
+  /// No description provided for @erpVendorRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor refund'**
+  String get erpVendorRefund;
+
+  /// No description provided for @erpVendorRefundsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor refunds ({n})'**
+  String erpVendorRefundsCount(int n);
+
+  /// No description provided for @erpWeOweCount.
+  ///
+  /// In en, this message translates to:
+  /// **'We owe ({n})'**
+  String erpWeOweCount(int n);
+
+  /// No description provided for @erpWithFilesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'With files ({n})'**
+  String erpWithFilesCount(int n);
+
+  /// No description provided for @erpWithoutPoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Without purchase order ({n})'**
+  String erpWithoutPoCount(int n);
+
+  /// No description provided for @erpStatements.
+  ///
+  /// In en, this message translates to:
+  /// **'Statements'**
+  String get erpStatements;
+
+  /// No description provided for @erpCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get erpCustomers;
+
+  /// No description provided for @erpSuppliers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suppliers'**
+  String get erpSuppliers;
+
+  /// No description provided for @erpColLastActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Last document'**
+  String get erpColLastActivity;
+
+  /// No description provided for @erpLastActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'last {day}'**
+  String erpLastActivity(String day);
+
+  /// No description provided for @erpColOpenBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Open balance (SAR)'**
+  String get erpColOpenBalance;
+
+  /// No description provided for @erpOpenBalanceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'With open balance ({n})'**
+  String erpOpenBalanceCount(int n);
+
+  /// No description provided for @erpReadingStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the statement from Odoo…'**
+  String get erpReadingStatement;
+
+  /// No description provided for @erpWeOweThem.
+  ///
+  /// In en, this message translates to:
+  /// **'We owe them'**
+  String get erpWeOweThem;
+
+  /// No description provided for @erpTheyOweUs.
+  ///
+  /// In en, this message translates to:
+  /// **'They owe us'**
+  String get erpTheyOweUs;
+
+  /// No description provided for @erpVatNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT number'**
+  String get erpVatNumber;
+
+  /// No description provided for @erpReadOdooNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Read Odoo now'**
+  String get erpReadOdooNow;
+
+  /// No description provided for @srTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales Report'**
+  String get srTitle;
+
+  /// No description provided for @srPivot.
+  ///
+  /// In en, this message translates to:
+  /// **'Pivot'**
+  String get srPivot;
+
+  /// No description provided for @srGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Graph'**
+  String get srGraph;
+
+  /// No description provided for @srMeasures.
+  ///
+  /// In en, this message translates to:
+  /// **'Measures'**
+  String get srMeasures;
+
+  /// No description provided for @srMeasure.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure'**
+  String get srMeasure;
+
+  /// No description provided for @srRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows'**
+  String get srRows;
+
+  /// No description provided for @srColumns.
+  ///
+  /// In en, this message translates to:
+  /// **'Columns'**
+  String get srColumns;
+
+  /// No description provided for @srNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get srNone;
+
+  /// No description provided for @srAddGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a group'**
+  String get srAddGroup;
+
+  /// No description provided for @srSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap rows and columns'**
+  String get srSwap;
+
+  /// No description provided for @srExpandAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand all'**
+  String get srExpandAll;
+
+  /// No description provided for @srCollapseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse all'**
+  String get srCollapseAll;
+
+  /// No description provided for @srTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get srTotal;
+
+  /// No description provided for @srOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Others'**
+  String get srOthers;
+
+  /// No description provided for @srBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar'**
+  String get srBar;
+
+  /// No description provided for @srLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get srLine;
+
+  /// No description provided for @srPie.
+  ///
+  /// In en, this message translates to:
+  /// **'Pie'**
+  String get srPie;
+
+  /// No description provided for @srStacked.
+  ///
+  /// In en, this message translates to:
+  /// **'Stacked'**
+  String get srStacked;
+
+  /// No description provided for @srNoRows.
+  ///
+  /// In en, this message translates to:
+  /// **'The order lines for this report are read with the next Odoo sync (every 15 minutes, or \"Read Odoo now\").'**
+  String get srNoRows;
+
+  /// No description provided for @srNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No order lines match these filters.'**
+  String get srNothing;
+
+  /// No description provided for @srSalesOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales orders'**
+  String get srSalesOrders;
+
+  /// No description provided for @srCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get srCancelled;
+
+  /// No description provided for @srThisQuarter.
+  ///
+  /// In en, this message translates to:
+  /// **'This quarter'**
+  String get srThisQuarter;
+
+  /// No description provided for @srLastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Last year'**
+  String get srLastYear;
+
+  /// No description provided for @srUntaxed.
+  ///
+  /// In en, this message translates to:
+  /// **'Untaxed total'**
+  String get srUntaxed;
+
+  /// No description provided for @srTotalInclVat.
+  ///
+  /// In en, this message translates to:
+  /// **'Total incl. VAT'**
+  String get srTotalInclVat;
+
+  /// No description provided for @srQtyOrdered.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty ordered'**
+  String get srQtyOrdered;
+
+  /// No description provided for @srQtyDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty delivered'**
+  String get srQtyDelivered;
+
+  /// No description provided for @srQtyInvoiced.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty invoiced'**
+  String get srQtyInvoiced;
+
+  /// No description provided for @srQtyToInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty to invoice'**
+  String get srQtyToInvoice;
+
+  /// No description provided for @srAmountToInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Untaxed amount to invoice'**
+  String get srAmountToInvoice;
+
+  /// No description provided for @srLineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'# of lines'**
+  String get srLineCount;
+
+  /// No description provided for @srOrderCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get srOrderCount;
+
+  /// No description provided for @srOrderDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Order date'**
+  String get srOrderDate;
+
+  /// No description provided for @srTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales team'**
+  String get srTeam;
+
+  /// No description provided for @srCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Product category'**
+  String get srCategory;
+
+  /// No description provided for @srBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand'**
+  String get srBrand;
+
+  /// No description provided for @srDecor.
+  ///
+  /// In en, this message translates to:
+  /// **'Decor'**
+  String get srDecor;
+
+  /// No description provided for @srColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get srColor;
+
+  /// No description provided for @srStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get srStatus;
+
+  /// No description provided for @srCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get srCompany;
+
+  /// No description provided for @srYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get srYear;
+
+  /// No description provided for @srQuarter.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarter'**
+  String get srQuarter;
+
+  /// No description provided for @srMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get srMonth;
+
+  /// No description provided for @srWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get srWeek;
+
+  /// No description provided for @srDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get srDay;
+
+  /// No description provided for @srDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Excel'**
+  String get srDownload;
+
+  /// No description provided for @srReadAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the lines again'**
+  String get srReadAgain;
+
+  /// No description provided for @srSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search customer, salesperson, product, decor…'**
+  String get srSearch;
+
+  /// No description provided for @srSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{lines} lines · {orders} orders'**
+  String srSummary(String lines, String orders);
+
+  /// No description provided for @srSortByGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by name'**
+  String get srSortByGroup;
+
+  /// No description provided for @srTopShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the first {n}'**
+  String srTopShown(int n);
+
+  /// No description provided for @srDiscountPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount %'**
+  String get srDiscountPct;
+
+  /// No description provided for @srDiscountAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Discount amount'**
+  String get srDiscountAmount;
+
+  /// No description provided for @srWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross weight'**
+  String get srWeight;
+
+  /// No description provided for @srQtyToDeliver.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty to deliver'**
+  String get srQtyToDeliver;
+
+  /// No description provided for @srUnitPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit price'**
+  String get srUnitPrice;
+
+  /// No description provided for @srAmountInvoiced.
+  ///
+  /// In en, this message translates to:
+  /// **'Untaxed amount invoiced'**
+  String get srAmountInvoiced;
+
+  /// No description provided for @srCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get srCount;
+
+  /// No description provided for @srVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get srVolume;
+
+  /// No description provided for @srUom.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit of measure'**
+  String get srUom;
+
+  /// No description provided for @srOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get srOrder;
+
+  /// No description provided for @srList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get srList;
+
+  /// No description provided for @srFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get srFavorites;
+
+  /// No description provided for @srSaveFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Save current view…'**
+  String get srSaveFavorite;
+
+  /// No description provided for @srFavoriteName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get srFavoriteName;
+
+  /// No description provided for @srUseByDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Use by default'**
+  String get srUseByDefault;
+
+  /// No description provided for @srNoFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved views yet'**
+  String get srNoFavorites;
+
+  /// No description provided for @srSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get srSave;
+
+  /// No description provided for @srCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get srCancel;
+
+  /// No description provided for @srGroupBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Group by'**
+  String get srGroupBy;
+
+  /// No description provided for @srDeleteFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get srDeleteFavorite;
+
+  /// No description provided for @erpAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ERP access'**
+  String get erpAccessTitle;
+
+  /// No description provided for @erpAccessSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What each person sees in Products, Sales, Accounting and Purchasing'**
+  String get erpAccessSubtitle;
+
+  /// No description provided for @erpAccessHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set here, in WPC, what each person may see of the Odoo data, area by area. Nobody sees anything until a level is set. Changes apply at once.'**
+  String get erpAccessHint;
+
+  /// No description provided for @erpLevelNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get erpLevelNone;
+
+  /// No description provided for @erpLevelOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own'**
+  String get erpLevelOwn;
+
+  /// No description provided for @erpLevelTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get erpLevelTeam;
+
+  /// No description provided for @erpLevelAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get erpLevelAll;
+
+  /// No description provided for @erpLevelOwnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'documents of their own clients in WPC, and orders / invoices where they are the Odoo salesperson (needs their Odoo user linked).'**
+  String get erpLevelOwnHint;
+
+  /// No description provided for @erpLevelTeamHint.
+  ///
+  /// In en, this message translates to:
+  /// **'their own, plus those of the sales executives whose KAM they are.'**
+  String get erpLevelTeamHint;
+
+  /// No description provided for @erpLevelAllHint.
+  ///
+  /// In en, this message translates to:
+  /// **'every document of both companies.'**
+  String get erpLevelAllHint;
+
+  /// No description provided for @erpAccessAreasHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales = quotations, orders, their deliveries and the Sales Report; Analytics needs Sales: All. Deliveries & receipts = every delivery and receipt (warehouse), without orders or prices. Purchasing includes vendor prices. Costs = product costs on the product page.'**
+  String get erpAccessAreasHint;
+
+  /// No description provided for @erpAreaStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries & receipts'**
+  String get erpAreaStock;
+
+  /// No description provided for @erpAccessCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs'**
+  String get erpAccessCosts;
+
+  /// No description provided for @erpAccessCostsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Product costs and vendor prices on the product pages (sensitive)'**
+  String get erpAccessCostsHint;
+
+  /// No description provided for @erpAccessPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get erpAccessPerson;
+
+  /// No description provided for @erpAccessDeveloper.
+  ///
+  /// In en, this message translates to:
+  /// **'developer: sees everything'**
+  String get erpAccessDeveloper;
+
+  /// No description provided for @erpAccessOdooUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo user: {name}'**
+  String erpAccessOdooUser(String name);
+
+  /// No description provided for @erpAccessNoOdooUser.
+  ///
+  /// In en, this message translates to:
+  /// **'No Odoo user linked'**
+  String get erpAccessNoOdooUser;
+
+  /// No description provided for @erpAccessSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search people'**
+  String get erpAccessSearch;
+
+  /// No description provided for @erpAccessShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone ({n})'**
+  String erpAccessShowAll(int n);
+
+  /// No description provided for @erpAccessShowWith.
+  ///
+  /// In en, this message translates to:
+  /// **'With access ({n})'**
+  String erpAccessShowWith(int n);
+
+  /// No description provided for @erpAccessShowWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'No access ({n})'**
+  String erpAccessShowWithout(int n);
+
+  /// No description provided for @erpAccessFillDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill from role defaults'**
+  String get erpAccessFillDefaults;
+
+  /// No description provided for @erpAccessFillDefaultsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Role defaults: sales executive = Products, Sales own, Accounting own; KAM = the same for their team; sales manager / GM = everything incl. costs; accounting = Products, Sales, Accounting, Purchasing (no costs); procurement = Products, Deliveries & receipts, Purchasing, costs; logistics manager = Products, Deliveries & receipts. Other roles get nothing. You can change any person afterwards.'**
+  String get erpAccessFillDefaultsBody;
+
+  /// No description provided for @erpAccessFillWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'People with no access ({n})'**
+  String erpAccessFillWithout(int n);
+
+  /// No description provided for @erpAccessFillEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone, replacing changes ({n})'**
+  String erpAccessFillEveryone(int n);
+
+  /// No description provided for @erpAccessUseDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the role default'**
+  String get erpAccessUseDefault;
 }
 
 class _AppLocalizationsDelegate

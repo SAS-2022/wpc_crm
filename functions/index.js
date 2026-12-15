@@ -1,5 +1,5 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
-const { onDocumentCreated, onDocumentDeleted, onDocumentWritten } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentDeleted, onDocumentWritten, onDocumentUpdated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onValueWritten } = require('firebase-functions/v2/database');
 const admin = require('firebase-admin');
@@ -2987,6 +2987,43 @@ async function requireOdooViewer(req) {
   }
 }
 
+// ERP access (step 8, 2026-12-15): `users/{uid}.erpAccess` {products, sales,
+// stock, accounting, purchasing: 'none' | 'own' | 'team' | 'all', costs},
+// set on Settings → ERP access; the developer account (ODOO_VIEWERS) is 'all'.
+// Same as erpLevel() in firestore.rules and ErpAccess in erp_access.dart.
+async function erpCaller(req) {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first');
+  const email = String(req.auth.token.email || '').toLowerCase();
+  const me = await admin.firestore().doc(`users/${req.auth.uid}`).get();
+  if (!me.exists || me.get('active') !== true) throw new HttpsError('permission-denied', 'Not allowed');
+  const developer = ODOO_VIEWERS.includes(email);
+  const access = me.get('erpAccess') || {};
+  return {
+    uid: req.auth.uid,
+    developer,
+    admin: [me.get('role'), ...(me.get('extraRoles') || [])].some((r) => r === 'sales_manager' || r === 'gm'),
+    level: (area) => (developer ? 'all' : ['own', 'team', 'all'].includes(access[area]) ? access[area] : 'none'),
+  };
+}
+
+/** The caller's level in [area], or throws when it's none (or below [min]). */
+async function requireErp(req, area, min = 'own') {
+  const c = await erpCaller(req);
+  const rank = { none: 0, own: 1, team: 2, all: 3 };
+  if (rank[c.level(area)] < rank[min]) throw new HttpsError('permission-denied', 'Not allowed');
+  return c;
+}
+
+/** Whether mirror doc [data] is within the caller's level in [area]. */
+function erpSeesDoc(c, area, data) {
+  const level = c.level(area);
+  if (level === 'all') return true;
+  if (!data) return false;
+  if (level === 'team') return (data.teamIds || []).includes(c.uid);
+  if (level === 'own') return (data.ownerIds || []).includes(c.uid);
+  return false;
+}
+
 /** Saves {kind: rows[]} as size-limited docs under `ref/parts`, replacing the old ones. */
 async function saveOdooParts(ref, kinds) {
   const db = admin.firestore();
@@ -3200,17 +3237,29 @@ exports.odooRefreshStale = onSchedule(
 exports.odooOrderPdf = onCall(
   { timeoutSeconds: 60, memory: '512MiB', maxInstances: 2, secrets: [ODOO_LOGIN, ODOO_API_KEY] },
   async (req) => {
-    await requireOdooViewer(req);
     const clientId = typeof req.data?.clientId === 'string' ? req.data.clientId : '';
     const orderId = Number(req.data?.orderId);
-    if (!clientId || !Number.isInteger(orderId)) throw new HttpsError('invalid-argument', 'clientId, orderId');
-    const link = await admin.firestore().doc(`odoo_links/${clientId}`).get();
-    const partnerIds = link.exists ? (link.get('odooIds') || []).filter(Number.isInteger) : [];
-    if (!partnerIds.length) throw new HttpsError('failed-precondition', 'Not linked');
+    if (!Number.isInteger(orderId)) throw new HttpsError('invalid-argument', 'orderId');
+    if (clientId) {
+      await requireOdooViewer(req);
+    } else {
+      // Sales workspace: the order must be within the caller's Sales level.
+      const c = await requireErp(req, 'sales');
+      const doc = (await admin.firestore().doc(`erp_sale_orders/${orderId}`).get()).data();
+      if (!erpSeesDoc(c, 'sales', doc)) throw new HttpsError('permission-denied', 'Not allowed');
+    }
+    // From a client page: only an order of that client's Odoo contacts. From
+    // the Sales workspace (no clientId): any order of our companies — the
+    // caller is an Odoo viewer, who reads every order in the mirror anyway.
+    let partnerIds = null;
+    if (clientId) {
+      const link = await admin.firestore().doc(`odoo_links/${clientId}`).get();
+      partnerIds = link.exists ? (link.get('odooIds') || []).filter(Number.isInteger) : [];
+      if (!partnerIds.length) throw new HttpsError('failed-precondition', 'Not linked');
+    }
     const odoo = odooApi();
-    // Only an order of this client's Odoo contacts.
     const [order] = await odoo.call('sale.order', 'search_read', [[
-      ['id', '=', orderId], ['partner_id', 'child_of', partnerIds], ['company_id', 'not in', IGNORED_COMPANY_IDS],
+      ['id', '=', orderId], ...(partnerIds ? [['partner_id', 'child_of', partnerIds]] : []), ['company_id', 'not in', IGNORED_COMPANY_IDS],
     ]], { fields: ['name', 'access_token'], limit: 1, context: { allowed_company_ids: ALLOWED_COMPANY_IDS } });
     if (!order) throw new HttpsError('not-found', 'Order not found');
     if (!order.access_token) return { missing: true };
@@ -3219,4 +3268,290 @@ exports.odooOrderPdf = onCall(
     if (!res.ok || buf.subarray(0, 5).toString() !== '%PDF-') throw new HttpsError('unavailable', `Odoo PDF ${res.status}`);
     return { name: `${String(order.name).replace(/[^\w.-]+/g, '_')}.pdf`, base64: buf.toString('base64') };
   },
+);
+
+/** Odoo's PDF of a customer invoice / credit note (Accounting workspace), via
+ *  its portal link; only moves that have an access token (shared / sent). */
+exports.odooInvoicePdf = onCall(
+  { timeoutSeconds: 60, memory: '512MiB', maxInstances: 2, secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async (req) => {
+    const invoiceId = Number(req.data?.invoiceId);
+    if (!Number.isInteger(invoiceId)) throw new HttpsError('invalid-argument', 'invoiceId');
+    const c = await requireErp(req, 'accounting');
+    const doc = (await admin.firestore().doc(`erp_invoices/${invoiceId}`).get()).data();
+    if (!erpSeesDoc(c, 'accounting', doc)) throw new HttpsError('permission-denied', 'Not allowed');
+    const [move] = await odooApi().call('account.move', 'search_read', [[
+      ['id', '=', invoiceId], ['move_type', 'in', ['out_invoice', 'out_refund']], ['company_id', 'not in', IGNORED_COMPANY_IDS],
+    ]], { fields: ['name', 'access_token'], limit: 1, context: { allowed_company_ids: ALLOWED_COMPANY_IDS } });
+    if (!move) throw new HttpsError('not-found', 'Invoice not found');
+    if (!move.access_token) return { missing: true };
+    const res = await fetch(`${ODOO_URL}/my/invoices/${invoiceId}?access_token=${encodeURIComponent(move.access_token)}&report_type=pdf&download=true`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!res.ok || buf.subarray(0, 5).toString() !== '%PDF-') throw new HttpsError('unavailable', `Odoo PDF ${res.status}`);
+    return { name: `${String(move.name).replace(/[^\w.-]+/g, '_')}.pdf`, base64: buf.toString('base64') };
+  },
+);
+
+/** Odoo's PDF of a purchase order (Purchasing workspace), via its portal
+ *  link; only orders that have an access token (sent from Odoo). */
+exports.odooPurchasePdf = onCall(
+  { timeoutSeconds: 60, memory: '512MiB', maxInstances: 2, secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async (req) => {
+    await requireErp(req, 'purchasing', 'all');
+    const orderId = Number(req.data?.orderId);
+    if (!Number.isInteger(orderId)) throw new HttpsError('invalid-argument', 'orderId');
+    const [po] = await odooApi().call('purchase.order', 'search_read', [[
+      ['id', '=', orderId], ['company_id', 'not in', IGNORED_COMPANY_IDS],
+    ]], { fields: ['name', 'access_token'], limit: 1, context: { allowed_company_ids: ALLOWED_COMPANY_IDS } });
+    if (!po) throw new HttpsError('not-found', 'Purchase order not found');
+    if (!po.access_token) return { missing: true };
+    const res = await fetch(`${ODOO_URL}/my/purchase/${orderId}?access_token=${encodeURIComponent(po.access_token)}&report_type=pdf&download=true`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!res.ok || buf.subarray(0, 5).toString() !== '%PDF-') throw new HttpsError('unavailable', `Odoo PDF ${res.status}`);
+    return { name: `${String(po.name).replace(/[^\w.-]+/g, '_')}.pdf`, base64: buf.toString('base64') };
+  },
+);
+
+/** A file attached in Odoo to a purchase order, vendor bill or landed cost
+ *  (customs / import documents), fetched only when opened. ≤ 9 MB. */
+exports.odooAttachment = onCall(
+  { timeoutSeconds: 120, memory: '1GiB', maxInstances: 2, secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async (req) => {
+    await requireErp(req, 'purchasing', 'all');
+    const id = Number(req.data?.id);
+    if (!Number.isInteger(id)) throw new HttpsError('invalid-argument', 'id');
+    const r = await readAttachmentFile(odooApi(), id);
+    if (r.error === 'not-allowed') throw new HttpsError('permission-denied', 'Not a Purchasing file');
+    if (r.error === 'too-big') return { tooBig: true, name: r.name, size: r.size };
+    return { name: r.name, type: r.type, base64: r.data };
+  },
+);
+
+/** Statement of account of one Odoo partner (Accounting → Statements,
+ *  Purchasing vendor page): kind 'customer' = receivable items, 'vendor' =
+ *  payable items (sign turned: balance = what we owe). Read when opened. */
+const { readPartnerStatement } = require('./odooStatement');
+exports.odooPartnerStatement = onCall(
+  { timeoutSeconds: 120, memory: '512MiB', maxInstances: 2, secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async (req) => {
+    const partnerId = Number(req.data?.partnerId);
+    const kind = req.data?.kind === 'vendor' ? 'vendor' : 'customer';
+    if (!Number.isInteger(partnerId) || partnerId <= 0) throw new HttpsError('invalid-argument', 'partnerId');
+    if (kind === 'vendor') {
+      await requireErp(req, 'purchasing', 'all');
+    } else {
+      // Own / team: a customer with an invoice or open item of theirs.
+      const c = await requireErp(req, 'accounting');
+      const level = c.level('accounting');
+      if (level !== 'all') {
+        const field = level === 'team' ? 'teamIds' : 'ownerIds';
+        const db = admin.firestore();
+        let ok = false;
+        for (const col of ['erp_invoices', 'erp_receivables']) {
+          const q = await db.collection(col).where('customerId', '==', partnerId).where(field, 'array-contains', c.uid).limit(1).get();
+          if (!q.empty) { ok = true; break; }
+        }
+        if (!ok) throw new HttpsError('permission-denied', 'Not allowed');
+      }
+    }
+    const today = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+    const r = await readPartnerStatement(odooApi(), partnerId, kind, today);
+    if (!r) throw new HttpsError('not-found', 'Partner not found');
+    return r;
+  },
+);
+
+// Dashboard sales analytics (2026-12-13, developer only for now): orders +
+// product × customer sums of the last 24 months read nightly (and on
+// request), tied to CRM clients by `odoo_links`, kept in
+// `odoo_sync/analytics` + `parts/*` (functions only). Logic in odooAnalytics.js.
+const { readAnalytics } = require('./odooAnalytics');
+const zlib = require('zlib');
+
+async function refreshOdooAnalytics(byId) {
+  const db = admin.firestore();
+  const links = (await db.collection('odoo_links').select('odooIds').get()).docs
+    .map((d) => ({ clientId: d.id, odooIds: (d.get('odooIds') || []).filter(Number.isInteger) }));
+  const data = await readAnalytics(odooApi(), links, saudiDay(Date.now()));
+  const ref = db.doc('odoo_sync/analytics');
+  await saveOdooParts(ref, { orders: data.orders, lines: data.lines, products: data.products, partners: data.partners });
+  const at = admin.firestore.Timestamp.now();
+  await ref.set({ at, byId: byId || null, months: data.months, counts: data.counts });
+  return { ...data, at: at.toMillis() };
+}
+
+exports.odooAnalytics = onCall(
+  { timeoutSeconds: 300, memory: '1GiB', maxInstances: 1, concurrency: 1, secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async (req) => {
+    // Company-wide numbers: Sales level "all" only.
+    await requireErp(req, 'sales', 'all');
+    const ref = admin.firestore().doc('odoo_sync/analytics');
+    const snap = await ref.get();
+    let out;
+    if (req.data?.refresh === true || !snap.exists) {
+      out = await refreshOdooAnalytics(req.auth.uid);
+    } else {
+      const s = snap.data();
+      out = { ...(await loadOdooParts(ref)), months: s.months, counts: s.counts, at: s.at?.toMillis?.() ?? null };
+    }
+    // Newer apps ask for one gzip string (~2 MB of JSON → a few hundred KB, and
+    // the browser parses one string instead of converting 23k objects).
+    if (req.data?.gz === true) return { gz: zlib.gzipSync(JSON.stringify(out)).toString('base64') };
+    return out;
+  },
+);
+
+// --- Odoo mirror (ERP plan step 4, 2026-12-13) -------------------------------
+// functions/odooSync/: engine.js (full / cursor modes, node tested) and one
+// spec per model (products.js). READ-ONLY on Odoo; writes only erp_* docs.
+const { syncModel } = require('./odooSync/engine');
+const { productsSpec } = require('./odooSync/products');
+const { saleOrdersSpec, deliveriesSpec } = require('./odooSync/sales');
+const { invoicesSpec, paymentsSpec, receivablesSpec } = require('./odooSync/accounting');
+const { odooUsersSpec } = require('./odooSync/users');
+const { purchaseOrdersSpec, receiptsSpec, vendorBillsSpec, landedCostsSpec, readAttachmentFile } = require('./odooSync/purchase');
+
+// Odoo partner id → CRM client id (odoo_links), kept 30 min per instance.
+let erpLinksCache = null;
+async function erpLinks() {
+  if (erpLinksCache && erpLinksCache.at > Date.now() - 30 * 60 * 1000) return erpLinksCache.map;
+  const snap = await admin.firestore().collection('odoo_links').select('odooIds').get();
+  const map = new Map();
+  for (const d of snap.docs) for (const id of d.get('odooIds') || []) if (Number.isInteger(id)) map.set(id, d.id);
+  erpLinksCache = { at: Date.now(), map };
+  return map;
+}
+const withLinks = (spec) => ({ ...spec, read: async (odoo, opts) => spec.read(odoo, { ...opts, links: await erpLinks() }) });
+
+// WPC owners of each doc (ERP access, step 8): see odooSync/owners.js.
+const { withOwners, refreshOwners, loadOwnerContext } = require('./odooSync/owners');
+let erpOwnersCache = null;
+async function erpOwnerCtx() {
+  if (erpOwnersCache && erpOwnersCache.at > Date.now() - 10 * 60 * 1000) return erpOwnersCache.ctx;
+  const ctx = await loadOwnerContext(admin.firestore());
+  erpOwnersCache = { at: Date.now(), ctx };
+  return ctx;
+}
+const owned = (spec) => withOwners(withLinks(spec), erpOwnerCtx);
+const ERP_SPECS = {
+  products: productsSpec,
+  sale_orders: owned(saleOrdersSpec),
+  deliveries: owned(deliveriesSpec),
+  invoices: owned(invoicesSpec),
+  payments: owned(paymentsSpec),
+  receivables: owned(receivablesSpec),
+  odoo_users: odooUsersSpec,
+  purchase_orders: purchaseOrdersSpec,
+  receipts: receiptsSpec,
+  vendor_bills: vendorBillsSpec,
+  landed_costs: landedCostsSpec,
+};
+
+function firestoreSyncStore() {
+  const db = admin.firestore();
+  const stateRef = (id) => db.doc(`odoo_sync/state_${id}`);
+  const lockRef = (id) => db.doc(`odoo_sync/lock_${id}`);
+  return {
+    getState: async (id) => (await stateRef(id).get()).data() || null,
+    setState: (id, s) => stateRef(id).set(s),
+    async write(col, items) {
+      for (let i = 0; i < items.length; i += 400) {
+        const batch = db.batch();
+        for (const { id, data } of items.slice(i, i + 400)) batch.set(db.collection(col).doc(String(id)), data, { merge: true });
+        await batch.commit();
+      }
+    },
+    lock: (id, ms) => db.runTransaction(async (t) => {
+      const snap = await t.get(lockRef(id));
+      if ((snap.get('until') || 0) > Date.now()) return false;
+      t.set(lockRef(id), { until: Date.now() + ms });
+      return true;
+    }),
+    unlock: (id) => lockRef(id).set({ until: 0 }),
+  };
+}
+
+async function runErpSync(what, { sweep = false } = {}) {
+  const spec = ERP_SPECS[what];
+  if (!spec) throw new HttpsError('invalid-argument', `Unknown sync: ${what}`);
+  const started = Date.now();
+  const r = await syncModel({ odoo: odooApi(), store: firestoreSyncStore(), spec, sweep });
+  console.log(`erp sync ${what}`, JSON.stringify(r), `${Date.now() - started} ms`);
+  return r;
+}
+
+// Every 15 minutes in the day (06:00–21:45 Riyadh): products ~8 Odoo calls,
+// orders / deliveries ~4 each when little changed (the first run reads all:
+// ~8,400 orders + lines, ~8,400 deliveries + moves, a few minutes each).
+exports.erpSyncScheduled = onSchedule(
+  { schedule: '*/15 6-21 * * *', timeZone: 'Asia/Riyadh', maxInstances: 1, timeoutSeconds: 540, memory: '1GiB', secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async () => {
+    for (const what of Object.keys(ERP_SPECS)) {
+      try { await runErpSync(what); } catch (e) { console.error(`erp sync ${what} failed`, e); }
+    }
+  },
+);
+
+// Nightly (03:40 Riyadh): the same, plus marking orders / deliveries Odoo
+// deleted as gone.
+exports.erpSyncNightly = onSchedule(
+  { schedule: '40 3 * * *', timeZone: 'Asia/Riyadh', maxInstances: 1, timeoutSeconds: 540, memory: '1GiB', secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async () => {
+    for (const what of Object.keys(ERP_SPECS)) {
+      try { await runErpSync(what, { sweep: true }); } catch (e) { console.error(`erp sweep ${what} failed`, e); }
+    }
+    // Safety net for the owner triggers: every doc's owners again (~33k reads).
+    try {
+      erpOwnersCache = null;
+      console.log('erp owners', JSON.stringify(await refreshOwners(admin.firestore(), await erpOwnerCtx())));
+    } catch (e) { console.error('erp owners failed', e); }
+  },
+);
+
+// A client moved to another salesperson: its mirror docs get the new owners.
+exports.erpOwnersOnClient = onDocumentUpdated({ document: 'clients/{id}', maxInstances: 5 }, async (event) => {
+  const before = event.data.before.get('assignedTo') || null;
+  const after = event.data.after.get('assignedTo') || null;
+  if (before === after) return;
+  const ctx = await loadOwnerContext(admin.firestore());
+  erpOwnersCache = { at: Date.now(), ctx };
+  console.log('erp owners client', event.params.id, JSON.stringify(await refreshOwners(admin.firestore(), ctx, { clientIds: [event.params.id] })));
+});
+
+// A person's Odoo user link or KAM changed: their docs get the new owners / team.
+exports.erpOwnersOnUser = onDocumentUpdated({ document: 'users/{uid}', maxInstances: 5 }, async (event) => {
+  const b = event.data.before;
+  const a = event.data.after;
+  const odooBefore = b.get('odooUserId') ?? null;
+  const odooAfter = a.get('odooUserId') ?? null;
+  const kamChanged = (b.get('kamId') || null) !== (a.get('kamId') || null);
+  if (odooBefore === odooAfter && !kamChanged) return;
+  const ctx = await loadOwnerContext(admin.firestore());
+  erpOwnersCache = { at: Date.now(), ctx };
+  const r = await refreshOwners(admin.firestore(), ctx, {
+    odooUserIds: [odooBefore, odooAfter].filter(Number.isInteger),
+    uids: kamChanged ? [event.params.uid] : [],
+  });
+  console.log('erp owners user', event.params.uid, JSON.stringify(r));
+});
+
+/** "Sync now" on the ERP pages (developer only for now). */
+exports.erpSyncNow = onCall(
+  { timeoutSeconds: 540, memory: '1GiB', maxInstances: 1, concurrency: 1, secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async (req) => {
+    // The developer, sales manager or GM ("Read Odoo now" on the ERP pages).
+    const c = await erpCaller(req);
+    if (!c.developer && !c.admin) throw new HttpsError('permission-denied', 'Not allowed');
+    const what = String(req.data?.what || 'products');
+    if (what === 'owners') {
+      erpOwnersCache = null;
+      return refreshOwners(admin.firestore(), await erpOwnerCtx());
+    }
+    return runErpSync(what);
+  },
+);
+
+exports.odooAnalyticsNightly = onSchedule(
+  { schedule: '30 2 * * *', timeZone: 'Asia/Riyadh', maxInstances: 1, timeoutSeconds: 540, memory: '1GiB', secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async () => { await refreshOdooAnalytics(null); },
 );

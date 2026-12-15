@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'app_user.dart';
+import 'erp_access.dart';
+import '../features/erp/erp_access_providers.dart';
+import '../features/erp/people/erp_access_screen.dart';
 import '../features/announcements/announcement.dart';
 import '../features/announcements/announcements_screen.dart';
 import '../features/devices/phone_status_screen.dart';
@@ -20,8 +23,18 @@ import '../features/home/bottom_tabs_screen.dart';
 import '../features/home/app_shell.dart';
 import '../features/home/home_screen.dart';
 import '../features/home/more_screen.dart';
+import '../features/erp/products/erp_product_page.dart';
+import '../features/erp/products/erp_products_screen.dart';
+import '../features/erp/sales/erp_sales_screens.dart';
+import '../features/erp/sales/sales_analysis_screen.dart';
+import '../features/erp/accounting/erp_accounting_screens.dart';
+import '../features/erp/accounting/erp_statements.dart' show StatementKind;
+import '../features/erp/accounting/erp_statements_screens.dart';
+import '../features/erp/purchase/erp_purchase_screens.dart';
+import '../features/erp/people/odoo_users_screen.dart';
 import '../features/odoo/odoo_client_screen.dart';
 import '../features/odoo/odoo_screen.dart';
+import '../features/odoo/sales_analytics_screen.dart';
 import '../features/import/import_hub_screen.dart';
 import '../features/import/import_screen.dart';
 import '../features/import/location_import_screen.dart';
@@ -143,6 +156,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (loc == '/announcements' && !canSendAnnouncements(me)) return '/';
       // Odoo (2026-12-13): read-only matching report, developer account only.
       if ((loc == '/odoo' || (loc.startsWith('/clients/') && loc.endsWith('/odoo'))) && !isDeveloper(me)) return '/';
+      // ERP workspaces + Analytics (step 8, 2026-12-15): by the person's ERP
+      // access (Settings → ERP access); the developer account sees everything.
+      if (erpAllowsLocation(me, erpAccessOf(me), loc) == false) return '/';
       if (loc.startsWith('/hr') && !me.can.canSeeHr) return '/';
       // Departments: HR edits them too (HR area → Leave types tab).
       if (loc == '/departments' && !me.can.canManageHr) return '/';
@@ -421,6 +437,128 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
             GoRoute(path: '/work-sites', builder: (_, _) => const WorkSitesScreen()),
             GoRoute(path: '/odoo', builder: (_, _) => const OdooScreen()),
+            GoRoute(path: '/odoo/analytics', builder: (_, _) => const SalesAnalyticsScreen()),
+            GoRoute(path: '/erp/accounting', builder: (_, _) => const ErpAccountingOverviewScreen()),
+            GoRoute(
+              path: '/erp/accounting/statements',
+              builder: (_, state) => ErpStatementsScreen(
+                key: ValueKey('${state.uri}'),
+                kind: StatementKind.of(state.uri.queryParameters['k']),
+                filter: state.uri.queryParameters['f'],
+                query: state.uri.queryParameters['q'] ?? '',
+              ),
+              routes: [
+                GoRoute(
+                  path: ':kind/:id',
+                  builder: (_, state) => ErpPartnerStatementScreen(
+                    kind: StatementKind.of(state.pathParameters['kind']),
+                    partnerId: int.tryParse(state.pathParameters['id']!) ?? 0,
+                  ),
+                ),
+              ],
+            ),
+            for (final (path, kind) in [
+              ('/erp/accounting/invoices', ErpAccountingListKind.invoices),
+              ('/erp/accounting/payments', ErpAccountingListKind.payments),
+              ('/erp/accounting/aging', ErpAccountingListKind.aging),
+              ('/erp/accounting/collections', ErpAccountingListKind.collections),
+              ('/erp/accounting/to-invoice', ErpAccountingListKind.toInvoice),
+            ])
+              GoRoute(
+                path: path,
+                builder: (_, state) => ErpAccountingListScreen(
+                  key: ValueKey('${state.uri}'),
+                  kind: kind,
+                  filter: state.uri.queryParameters['f'],
+                  query: state.uri.queryParameters['q'] ?? '',
+                  salesperson: state.uri.queryParameters['sp'],
+                ),
+                routes: [
+                  if (kind == ErpAccountingListKind.invoices)
+                    GoRoute(path: ':id', builder: (_, state) => ErpInvoiceScreen(invoiceId: int.tryParse(state.pathParameters['id']!) ?? 0)),
+                  if (kind == ErpAccountingListKind.payments)
+                    GoRoute(path: ':id', builder: (_, state) => ErpPaymentScreen(paymentId: int.tryParse(state.pathParameters['id']!) ?? 0)),
+                  if (kind == ErpAccountingListKind.aging)
+                    GoRoute(path: ':key', builder: (_, state) => ErpCustomerAgingScreen(customerKey: state.pathParameters['key']!)),
+                ],
+              ),
+            GoRoute(path: '/erp/purchase', builder: (_, _) => const ErpPurchaseOverviewScreen()),
+            for (final (path, kind) in [
+              ('/erp/purchase/orders', ErpPurchaseListKind.orders),
+              ('/erp/purchase/receipts', ErpPurchaseListKind.receipts),
+              ('/erp/purchase/bills', ErpPurchaseListKind.bills),
+              ('/erp/purchase/landed', ErpPurchaseListKind.landed),
+              ('/erp/purchase/vendors', ErpPurchaseListKind.vendors),
+            ])
+              GoRoute(
+                path: path,
+                builder: (_, state) => ErpPurchaseListScreen(
+                  key: ValueKey('${state.uri}'),
+                  kind: kind,
+                  filter: state.uri.queryParameters['f'],
+                  query: state.uri.queryParameters['q'] ?? '',
+                ),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) {
+                      final raw = state.pathParameters['id']!;
+                      final id = int.tryParse(raw) ?? 0;
+                      return switch (kind) {
+                        ErpPurchaseListKind.orders => ErpPurchaseOrderScreen(orderId: id),
+                        ErpPurchaseListKind.receipts => ErpReceiptScreen(receiptId: id),
+                        ErpPurchaseListKind.bills => ErpVendorBillScreen(billId: id),
+                        ErpPurchaseListKind.landed => ErpLandedCostScreen(costId: id),
+                        ErpPurchaseListKind.vendors => ErpVendorScreen(vendorKey: raw),
+                      };
+                    },
+                  ),
+                ],
+              ),
+            GoRoute(path: '/erp/odoo-users', builder: (_, _) => const OdooUsersScreen()),
+            GoRoute(path: '/erp/access', builder: (_, _) => const ErpAccessScreen()),
+            GoRoute(path: '/erp/sales', builder: (_, _) => const ErpSalesOverviewScreen()),
+            GoRoute(path: '/erp/sales/analysis', builder: (_, _) => const SalesAnalysisScreen()),
+            for (final (path, kind) in [
+              ('/erp/sales/quotations', ErpSalesListKind.quotations),
+              ('/erp/sales/orders', ErpSalesListKind.orders),
+              ('/erp/sales/deliveries', ErpSalesListKind.deliveries),
+            ])
+              GoRoute(
+                path: path,
+                builder: (_, state) => ErpSalesListScreen(
+                  key: ValueKey('${state.uri}'),
+                  kind: kind,
+                  filter: state.uri.queryParameters['f'],
+                  query: state.uri.queryParameters['q'] ?? '',
+                ),
+                routes: [
+                  if (kind == ErpSalesListKind.deliveries)
+                    GoRoute(
+                      path: ':id',
+                      builder: (_, state) => ErpDeliveryScreen(deliveryId: int.tryParse(state.pathParameters['id']!) ?? 0),
+                    )
+                  else
+                    GoRoute(
+                      path: ':id',
+                      builder: (_, state) => ErpSaleOrderScreen(orderId: int.tryParse(state.pathParameters['id']!) ?? 0),
+                    ),
+                ],
+              ),
+            GoRoute(path: '/erp/decors', builder: (_, _) => const ErpProductsScreen(key: ValueKey('decors'), decors: true)),
+            GoRoute(
+              path: '/erp/products',
+              builder: (_, state) => ErpProductsScreen(
+                key: ValueKey('products${state.uri.queryParameters['q'] ?? ''}'),
+                query: state.uri.queryParameters['q'] ?? '',
+              ),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  builder: (_, state) => ErpProductPage(productId: int.tryParse(state.pathParameters['id']!) ?? 0),
+                ),
+              ],
+            ),
             GoRoute(path: '/companies', builder: (_, _) => const CompaniesScreen()),
             GoRoute(
               path: '/attendance',

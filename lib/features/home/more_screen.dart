@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import '../notifications/notifications.dart' show peopleUnder;
 import '../users/users_repository.dart';
 import '../settings/page_access.dart';
 import '../../core/app_user.dart' show isDeveloper;
+import '../../core/erp_access.dart';
 import '../../core/login_name.dart';
 import '../../core/providers.dart';
 import '../../core/sign_out.dart';
@@ -95,6 +97,8 @@ class MoreScreen extends ConsumerWidget {
         ],
         // Odoo matching report (2026-12-13): developer account only for now.
         if (isDeveloper(me)) item(Icons.sync_alt, l10n.odooPage, '/odoo'),
+        if (erpAccessOf(me).salesAll) item(Icons.insights, l10n.odooAnalyticsTile, '/odoo/analytics'),
+        if (erpAccessOf(me).can(ErpArea.products) && kIsWeb) item(Icons.inventory_2_outlined, l10n.workspaceProducts, '/erp/products'),
       ]),
     ];
 
