@@ -18885,6 +18885,125 @@ abstract class AppLocalizations {
   /// **'Odoo\'s PDF is saved in WPC ({when}) – Share PDF uses it without going back to Odoo'**
   String quotePdfSaved(String when);
 
+  /// No description provided for @quotePdfPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the PDF – please wait. It opens by itself as soon as it\'s ready.'**
+  String get quotePdfPreparing;
+
+  /// No description provided for @quotePdfPreparingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing PDF…'**
+  String get quotePdfPreparingShort;
+
+  /// No description provided for @quoteLangIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo makes this quotation in {lang}'**
+  String quoteLangIs(String lang);
+
+  /// No description provided for @quoteLangArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get quoteLangArabic;
+
+  /// No description provided for @quoteLangEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get quoteLangEnglish;
+
+  /// No description provided for @quoteLangNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer has no language set in Odoo'**
+  String get quoteLangNotSet;
+
+  /// No description provided for @quoteLangChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the quotation language…'**
+  String get quoteLangChecking;
+
+  /// No description provided for @quoteLangUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the customer\'s language from Odoo'**
+  String get quoteLangUnknown;
+
+  /// No description provided for @quoteLangHint.
+  ///
+  /// In en, this message translates to:
+  /// **'to change it, change the customer\'s language on their contact in Odoo'**
+  String get quoteLangHint;
+
+  /// No description provided for @quoteStockShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {free} {uom} free in {warehouse} – {asked} on this quotation'**
+  String quoteStockShort(
+    String free,
+    String uom,
+    String warehouse,
+    String asked,
+  );
+
+  /// No description provided for @quoteStockNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in stock in {warehouse} – {asked} {uom} on this quotation'**
+  String quoteStockNone(String warehouse, String asked, String uom);
+
+  /// No description provided for @quoteStockElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'enough in {list}'**
+  String quoteStockElsewhere(String list);
+
+  /// No description provided for @quoteStockFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock is checked in {warehouse}'**
+  String quoteStockFrom(String warehouse);
+
+  /// No description provided for @quoteStockFromAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock is checked in {warehouse} (stock as of {when})'**
+  String quoteStockFromAt(String warehouse, String when);
+
+  /// No description provided for @quoteStockInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock in every warehouse'**
+  String get quoteStockInfo;
+
+  /// No description provided for @quoteStockThisClient.
+  ///
+  /// In en, this message translates to:
+  /// **'this client'**
+  String get quoteStockThisClient;
+
+  /// No description provided for @quoteStockTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get quoteStockTotal;
+
+  /// No description provided for @quoteStockNotTracked.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo doesn\'t track stock for this product.'**
+  String get quoteStockNotTracked;
+
+  /// No description provided for @quoteStockAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock as of {when}'**
+  String quoteStockAsOf(String when);
+
   /// No description provided for @quoteTerms.
   ///
   /// In en, this message translates to:

@@ -11638,6 +11638,86 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get quotePdfPreparing =>
+      'Preparing the PDF – please wait. It opens by itself as soon as it\'s ready.';
+
+  @override
+  String get quotePdfPreparingShort => 'Preparing PDF…';
+
+  @override
+  String quoteLangIs(String lang) {
+    return 'Odoo makes this quotation in $lang';
+  }
+
+  @override
+  String get quoteLangArabic => 'Arabic';
+
+  @override
+  String get quoteLangEnglish => 'English';
+
+  @override
+  String get quoteLangNotSet => 'The customer has no language set in Odoo';
+
+  @override
+  String get quoteLangChecking => 'Checking the quotation language…';
+
+  @override
+  String get quoteLangUnknown =>
+      'Couldn\'t read the customer\'s language from Odoo';
+
+  @override
+  String get quoteLangHint =>
+      'to change it, change the customer\'s language on their contact in Odoo';
+
+  @override
+  String quoteStockShort(
+    String free,
+    String uom,
+    String warehouse,
+    String asked,
+  ) {
+    return 'Only $free $uom free in $warehouse – $asked on this quotation';
+  }
+
+  @override
+  String quoteStockNone(String warehouse, String asked, String uom) {
+    return 'Not in stock in $warehouse – $asked $uom on this quotation';
+  }
+
+  @override
+  String quoteStockElsewhere(String list) {
+    return 'enough in $list';
+  }
+
+  @override
+  String quoteStockFrom(String warehouse) {
+    return 'Stock is checked in $warehouse';
+  }
+
+  @override
+  String quoteStockFromAt(String warehouse, String when) {
+    return 'Stock is checked in $warehouse (stock as of $when)';
+  }
+
+  @override
+  String get quoteStockInfo => 'Stock in every warehouse';
+
+  @override
+  String get quoteStockThisClient => 'this client';
+
+  @override
+  String get quoteStockTotal => 'Total';
+
+  @override
+  String get quoteStockNotTracked =>
+      'Odoo doesn\'t track stock for this product.';
+
+  @override
+  String quoteStockAsOf(String when) {
+    return 'Stock as of $when';
+  }
+
+  @override
   String get quoteTerms => 'Terms and conditions';
 
   @override

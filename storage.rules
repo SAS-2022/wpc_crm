@@ -81,6 +81,19 @@ service firebase.storage {
       allow create: if contractUser() && request.resource.size < 20 * 1024 * 1024;
     }
 
+    // Odoo's PDF of a test quotation, saved by the functions (2026-12-16):
+    // read straight from here by whoever sees the order (= firestore.rules
+    // erpSees('sales', …) on erp_test_sale_orders); only functions write.
+    match /erp_test_orders/{orderId}/{fileName} {
+      function testOrder() { return firestore.get(/databases/(default)/documents/erp_test_sale_orders/$(orderId)).data; }
+      function salesLevel() { return profile().get('erpAccess', {}).get('sales', 'none'); }
+      allow read: if request.auth != null && profile().active == true
+        && (request.auth.token.email == 'wissam.b@woodpanelsco.com'
+            || salesLevel() == 'all'
+            || (salesLevel() == 'team' && request.auth.uid in testOrder().get('teamIds', []))
+            || (salesLevel() == 'own' && request.auth.uid in testOrder().get('ownerIds', [])));
+    }
+
     // Client and visit attachments, max 20 MB each.
     match /{folder}/{parentId}/{fileName} {
       allow read: if folder in ['clients', 'visits'] && canAccess(folder, parentId);

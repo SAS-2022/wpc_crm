@@ -3579,7 +3579,9 @@ async function fetchTestPdf(odoo, orderId) {
   const fields = ['name', 'access_token'];
   let [order] = await odoo.call('sale.order', 'read', [[orderId], fields], { context: WRITE_CTX });
   if (!order) throw new Error('Order not found in Odoo');
+  let madeLink = false;
   if (!order.access_token) {
+    madeLink = true;
     await odoo.action('sale.order', 'get_portal_url', [orderId], WRITE_CTX);
     [order] = await odoo.call('sale.order', 'read', [[orderId], fields], { context: WRITE_CTX });
   }
@@ -3590,22 +3592,57 @@ async function fetchTestPdf(odoo, orderId) {
   const name = `${String(order.name).replace(/[^\w.-]+/g, '_')}.pdf`;
   const path = `erp_test_orders/${orderId}/${name}`;
   await admin.storage().bucket().file(path).save(buf, { contentType: 'application/pdf', resumable: false });
-  return { path, name, size: buf.length, buf };
+  return { path, name, size: buf.length, buf, madeLink };
 }
 
-/** fetchTestPdf without failing the command (the order is already written). */
-async function fetchTestPdfSafe(odoo, orderId) {
+/** Makes the order's portal link when it has none (get_portal_url changes
+ *  write_date, so new orders get it BEFORE readTestOrder). */
+async function ensurePortalLink(odoo, orderId) {
+  const [order] = await odoo.call('sale.order', 'read', [[orderId], ['access_token']], { context: WRITE_CTX });
+  if (order && !order.access_token) await odoo.action('sale.order', 'get_portal_url', [orderId], WRITE_CTX);
+}
+
+/**
+ * Runs after the command is already reported done (2026-12-16, user: don't
+ * make people wait for a PDF they may never open): fetches Odoo's PDF, saves
+ * it, and clears `pdfBusy` on the test mirror. Share PDF waits for that while
+ * `pdfBusy` is on. Tied to the mirror's writeDate (if making the link moved
+ * Odoo's write_date, the mirror moves along, else the next Edit / Confirm
+ * would be refused as a conflict).
+ */
+async function savePdfAfter(odoo, orderId, writeDate) {
+  const ref = admin.firestore().doc(`erp_test_sale_orders/${orderId}`);
   try {
-    return await fetchTestPdf(odoo, orderId);
+    const pdf = await fetchTestPdf(odoo, orderId);
+    let wd = writeDate;
+    let state = null;
+    if (pdf.madeLink) {
+      const [after] = await odoo.call('sale.order', 'read', [[orderId], ['write_date', 'state']], { context: WRITE_CTX });
+      wd = after.write_date;
+      state = after.state;
+    }
+    await admin.firestore().runTransaction(async (t) => {
+      const cur = (await t.get(ref)).data() || {};
+      // A later command read the order again meanwhile: leave its state alone.
+      if (cur.writeDate !== writeDate) {
+        t.update(ref, { pdfBusy: false });
+        return;
+      }
+      t.update(ref, {
+        writeDate: wd, hasPdf: true, pdfBusy: false, pdfError: null,
+        pdf: { path: pdf.path, name: pdf.name, size: pdf.size, writeDate: wd, state: state || cur.state, at: Date.now() },
+      });
+    });
   } catch (e) {
-    console.warn('test order pdf', orderId, e && e.message ? e.message : e);
-    return null;
+    const msg = String(e && e.message ? e.message : e).slice(0, 300);
+    console.warn('test order pdf', orderId, msg);
+    await ref.update({ pdfBusy: false, pdfError: msg }).catch(() => {});
   }
 }
 
 /** Reads one order from the test DB into the test mirror; returns its header
- *  doc. `pdf` = a PDF just saved for this state (else the saved one is kept). */
-async function readTestOrder(odoo, orderId, createdBy, pdf = null) {
+ *  doc. `pdfBusy` = a fresh PDF follows (savePdfAfter); the saved one is kept. */
+async function readTestOrder(odoo, orderId, createdBy, pdfBusy = false) {
   const { rows, extra } = await readOrders(odoo, { ids: [orderId], links: await erpLinks(), sections: true });
   if (!rows.length) throw new Error('Order not found in Odoo');
   const out = toOrderDocs(rows[0], extra);
@@ -3622,12 +3659,11 @@ async function readTestOrder(odoo, orderId, createdBy, pdf = null) {
   // Whoever made it in WPC always sees it.
   const ownerIds = [...new Set([...o.ownerIds, by])].sort();
   const teamIds = [...new Set([...o.teamIds, by])].sort();
-  const savedPdf = pdf
-    ? { path: pdf.path, name: pdf.name, size: pdf.size, writeDate: out.doc.writeDate, state: out.doc.state, at: Date.now() }
-    : old.pdf || null;
+  const savedPdf = old.pdf || null;
   const doc = {
     ...out.doc, ownerIds, teamIds, test: true, createdBy: by, gone: false, syncedAt: Date.now(),
     pdf: savedPdf, hasPdf: out.doc.hasPdf || !!savedPdf,
+    pdfBusy: !!pdfBusy, pdfBusyAt: pdfBusy ? Date.now() : (old.pdfBusyAt || null), pdfError: null,
   };
   await ref.set(doc);
   await db.doc(`erp_test_sale_lines/${orderId}`).set({ ...out.detail, ownerIds, teamIds, syncedAt: Date.now() });
@@ -3665,8 +3701,12 @@ async function runQuoteCommand(cmd) {
     if (!quotes.mayQuote({ uid: cmd.byId, level, client, ownerKam })) throw new Error('This customer isn\'t yours (ERP access)');
     if (!Number.isInteger(salespersonId)) salespersonId = me.get('odooUserId') ?? null;
     const id = await odoo.create('sale.order', quotes.createVals(cmd, { salespersonId }), WRITE_CTX);
-    const doc = await readTestOrder(odoo, id, cmd.byId, await fetchTestPdfSafe(odoo, id));
-    return { status: 'done', result: { orderId: id, name: doc.name, state: doc.state, total: doc.total } };
+    await ensurePortalLink(odoo, id).catch((e) => console.warn('portal link', id, e && e.message));
+    const doc = await readTestOrder(odoo, id, cmd.byId, true);
+    return {
+      status: 'done', result: { orderId: id, name: doc.name, state: doc.state, total: doc.total },
+      after: () => savePdfAfter(odoo, id, doc.writeDate),
+    };
   }
 
   // Changes to an order made in WPC (only those are in the test mirror).
@@ -3691,8 +3731,11 @@ async function runQuoteCommand(cmd) {
   } else {
     await odoo.action('sale.order', quotes.ACTION_OF[cmd.kind], [orderId], WRITE_CTX);
   }
-  const doc = await readTestOrder(odoo, orderId, cmd.byId, await fetchTestPdfSafe(odoo, orderId));
-  return { status: 'done', result: { orderId, name: doc.name, state: doc.state, total: doc.total } };
+  const doc = await readTestOrder(odoo, orderId, cmd.byId, true);
+  return {
+    status: 'done', result: { orderId, name: doc.name, state: doc.state, total: doc.total },
+    after: () => savePdfAfter(odoo, orderId, doc.writeDate),
+  };
 }
 
 /** Odoo's PDF of a quotation written from WPC (TEST database). Every command
@@ -3700,6 +3743,25 @@ async function runQuoteCommand(cmd) {
  *  order hasn't changed since (`pdf.writeDate` = the order's writeDate), else
  *  fetches a fresh one from Odoo and saves it. Same Sales scope as the test
  *  mirror. */
+/** The language Odoo prints a quotation in = its contact's language
+ *  (`sale.report_saleorder_raw` t-lang="doc.partner_id.lang"; 2026-12-16,
+ *  user: show it on the quotation; it's changed in Odoo on the contact).
+ *  Read only, from the TEST database (where WPC's quotations print). */
+exports.odooPartnerLang = onCall(
+  { timeoutSeconds: 30, memory: '256MiB', maxInstances: 2, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  async (req) => {
+    const partnerId = Number(req.data?.partnerId);
+    if (!Number.isInteger(partnerId)) throw new HttpsError('invalid-argument', 'partnerId');
+    await requireErp(req, 'sales');
+    const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+    const [p] = await odoo.call('res.partner', 'read', [[partnerId], ['lang']], { context: WRITE_CTX });
+    return { lang: (p && p.lang) || null };
+  },
+);
+
+/** How long a `pdfBusy` flag is trusted (a crashed run leaves it on). */
+const PDF_BUSY_MS = 3 * 60 * 1000;
+
 exports.odooTestOrderPdf = onCall(
   { timeoutSeconds: 60, memory: '512MiB', maxInstances: 2, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
   async (req) => {
@@ -3709,6 +3771,8 @@ exports.odooTestOrderPdf = onCall(
     const ref = admin.firestore().doc(`erp_test_sale_orders/${orderId}`);
     const doc = (await ref.get()).data();
     if (!doc || !erpSeesDoc(c, 'sales', doc)) throw new HttpsError('permission-denied', 'Not allowed');
+    // A command is still making it (savePdfAfter): the app waits for the doc.
+    if (doc.pdfBusy === true && Date.now() - Number(doc.pdfBusyAt || 0) < PDF_BUSY_MS) return { busy: true };
     const saved = doc.pdf;
     if (saved && saved.path && saved.writeDate === doc.writeDate) {
       try {
@@ -3749,9 +3813,11 @@ exports.odooCommandCreated = onDocumentCreated(
     if (cmd.status !== 'queued') return;
     await ref.update({ status: 'running', startedAt: admin.firestore.FieldValue.serverTimestamp() });
     try {
-      const { status, result } = await runQuoteCommand(cmd);
+      const { status, result, after } = await runQuoteCommand(cmd);
       await ref.update({ status, result, doneAt: admin.firestore.FieldValue.serverTimestamp() });
       console.log('odoo command', event.params.id, cmd.kind, status, JSON.stringify(result));
+      // The PDF after "done" (the person isn't kept waiting for it).
+      if (after) await after();
     } catch (e) {
       const error = String(e && e.message ? e.message : e).replace(/^Odoo: /, '').slice(0, 500);
       await ref.update({ status: 'failed', error, doneAt: admin.firestore.FieldValue.serverTimestamp() });

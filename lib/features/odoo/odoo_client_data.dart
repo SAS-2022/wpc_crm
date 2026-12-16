@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../../core/search_text.dart';
 import '../products/product.dart';
@@ -81,6 +83,12 @@ class OdooOrder {
         terms = _str(m['terms']),
         templateName = _str(m['templateName']),
         pdfSavedAt = _pdfSavedAt(m),
+        pdfPath = _pdfSavedAt(m) == null ? null : _str((m['pdf'] as Map)['path']),
+        pdfName = m['pdf'] is Map ? _str((m['pdf'] as Map)['name']) : '',
+        pdfPreparing = m['pdfBusy'] == true &&
+            m['pdfBusyAt'] is num &&
+            DateTime.now().millisecondsSinceEpoch - (m['pdfBusyAt'] as num).toInt() < pdfBusyMs,
+        pdfBusyAt = (m['pdfBusyAt'] as num?)?.toInt(),
         lines = [for (final l in _list(m['lines'])) OdooLine(l)],
         lineCount = (m['lineCount'] as num?)?.toInt() ?? _list(m['lines']).length,
         // Sales mirror (erp_sale_orders) only:
@@ -113,6 +121,19 @@ class OdooOrder {
   /// When WPC saved Odoo's PDF of this order (test orders), null when there's
   /// no saved copy or the order changed since (then Share PDF reads Odoo).
   final DateTime? pdfSavedAt;
+
+  /// Storage path of that saved copy (only while it is current) and its name.
+  final String? pdfPath;
+  final String pdfName;
+
+  /// WPC is still making the PDF after a save (test orders, `pdfBusy`; a flag
+  /// older than [pdfBusyMs] is ignored).
+  final bool pdfPreparing;
+  final int? pdfBusyAt;
+
+  /// = PDF_BUSY_MS in functions/index.js.
+  static const pdfBusyMs = 3 * 60 * 1000;
+
   final List<OdooLine> lines;
 
   static DateTime? _pdfSavedAt(Map<String, Object?> m) {
@@ -168,9 +189,11 @@ class OdooOrder {
         'invoiceStatus': invoiceStatus, 'deliveryStatus': deliveryStatus, 'hasPdf': hasPdf, 'products': products,
         'toDeliver': toDeliver, 'toInvoice': toInvoiceValue, 'gone': gone, 'writeDate': writeDate,
         'partnerId': partnerId, 'terms': terms, 'templateName': templateName, 'pdf': _pdfRaw,
+        'pdfBusy': pdfPreparing, 'pdfBusyAt': pdfBusyAt,
       };
-  Map<String, Object?>? get _pdfRaw =>
-      pdfSavedAt == null ? null : {'writeDate': writeDate, 'at': pdfSavedAt!.millisecondsSinceEpoch};
+  Map<String, Object?>? get _pdfRaw => pdfSavedAt == null
+      ? null
+      : {'writeDate': writeDate, 'at': pdfSavedAt!.millisecondsSinceEpoch, 'path': pdfPath, 'name': pdfName};
 }
 
 /// Back to Odoo's UTC text, so [odooDate] reads it again.
@@ -247,12 +270,35 @@ Future<(String, Uint8List)?> fetchOdooOrderPdf(String clientId, int orderId) asy
   return (_str(d['name']), base64Decode(d['base64'] as String));
 }
 
-/// Odoo's PDF of a quotation written from WPC (TEST database).
-Future<(String, Uint8List)?> fetchOdooTestOrderPdf(int orderId) async {
+/// Odoo's PDF of a quotation written from WPC (TEST database): the copy WPC
+/// saved, read straight from Storage while it is current (no server call),
+/// else from `odooTestOrderPdf`. Throws [PdfPreparing] while a save is still
+/// making it.
+Future<(String, Uint8List)?> fetchOdooTestOrderPdf(OdooOrder o) async {
+  if (o.pdfPreparing) throw const PdfPreparing();
+  final path = o.pdfPath;
+  if (path != null && path.isNotEmpty) {
+    try {
+      final bytes = await FirebaseStorage.instance.ref(path).getData(20 * 1024 * 1024);
+      if (bytes != null) return (o.pdfName.isEmpty ? '${o.name}.pdf' : o.pdfName, bytes);
+    } catch (e) {
+      debugPrint('saved pdf: $e'); // falls back to the server
+    }
+  }
+  return _fetchTestPdfFromServer(o.id);
+}
+
+/// The PDF is still being made after a save.
+class PdfPreparing implements Exception {
+  const PdfPreparing();
+}
+
+Future<(String, Uint8List)?> _fetchTestPdfFromServer(int orderId) async {
   final res = await FirebaseFunctions.instance
       .httpsCallable('odooTestOrderPdf', options: HttpsCallableOptions(timeout: const Duration(minutes: 1)))
       .call<Object?>({'orderId': orderId});
   final d = _map(res.data);
+  if (d['busy'] == true) throw const PdfPreparing();
   if (d['base64'] is! String) return null;
   return (_str(d['name']), base64Decode(d['base64'] as String));
 }

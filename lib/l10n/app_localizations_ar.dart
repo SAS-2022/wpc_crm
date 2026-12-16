@@ -11663,6 +11663,84 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get quotePdfPreparing =>
+      'جارٍ تجهيز ملف PDF – يرجى الانتظار. سيُفتح تلقائياً فور جاهزيته.';
+
+  @override
+  String get quotePdfPreparingShort => 'جارٍ تجهيز PDF…';
+
+  @override
+  String quoteLangIs(String lang) {
+    return 'يُصدر أودو عرض السعر هذا باللغة $lang';
+  }
+
+  @override
+  String get quoteLangArabic => 'العربية';
+
+  @override
+  String get quoteLangEnglish => 'الإنجليزية';
+
+  @override
+  String get quoteLangNotSet => 'لم تُحدَّد لغة للعميل في أودو';
+
+  @override
+  String get quoteLangChecking => 'جارٍ التحقق من لغة عرض السعر…';
+
+  @override
+  String get quoteLangUnknown => 'تعذّرت قراءة لغة العميل من أودو';
+
+  @override
+  String get quoteLangHint =>
+      'لتغييرها، غيّر لغة العميل في جهة الاتصال الخاصة به في أودو';
+
+  @override
+  String quoteStockShort(
+    String free,
+    String uom,
+    String warehouse,
+    String asked,
+  ) {
+    return 'المتاح $free $uom فقط في $warehouse – المطلوب في عرض السعر $asked';
+  }
+
+  @override
+  String quoteStockNone(String warehouse, String asked, String uom) {
+    return 'غير متوفر في $warehouse – المطلوب في عرض السعر $asked $uom';
+  }
+
+  @override
+  String quoteStockElsewhere(String list) {
+    return 'متوفر بما يكفي في $list';
+  }
+
+  @override
+  String quoteStockFrom(String warehouse) {
+    return 'يُفحص المخزون في $warehouse';
+  }
+
+  @override
+  String quoteStockFromAt(String warehouse, String when) {
+    return 'يُفحص المخزون في $warehouse (المخزون حتى $when)';
+  }
+
+  @override
+  String get quoteStockInfo => 'المخزون في كل المستودعات';
+
+  @override
+  String get quoteStockThisClient => 'لهذا العميل';
+
+  @override
+  String get quoteStockTotal => 'الإجمالي';
+
+  @override
+  String get quoteStockNotTracked => 'أودو لا يتتبع مخزون هذا المنتج.';
+
+  @override
+  String quoteStockAsOf(String when) {
+    return 'المخزون حتى $when';
+  }
+
+  @override
   String get quoteTerms => 'الشروط والأحكام';
 
   @override

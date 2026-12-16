@@ -25,11 +25,16 @@ void main() {
   );
   final products = [
     ErpProduct.fromMap('829', {'name': 'SW 066 Kar Beyaz MFC 280*210*18', 'displayName': '[066] SW 066 Kar Beyaz MFC 280*210*18',
-      'price': 260.0, 'uom': 'Sheet', 'saleOk': true, 'active': true, 'company': null}),
+      'price': 260.0, 'uom': 'Sheet', 'saleOk': true, 'active': true, 'company': null, 'storable': true,
+      'stock': {'1': {'onHand': 4, 'free': 0}, '7': {'onHand': 900, 'free': 900}}}),
     ErpProduct.fromMap('923', {'name': 'PVC Edge band 22*0.45', 'displayName': 'PVC Edge band 22*0.45',
       'price': 1.4, 'uom': 'm', 'saleOk': true, 'active': true, 'company': null}),
   ];
   final meta = ErpProductsMeta({
+    'warehouses': [
+      {'id': 1, 'name': 'WH Riyadh', 'code': 'WHR', 'company': 1},
+      {'id': 7, 'name': 'WH Jeddah', 'code': 'WHJ', 'company': 1},
+    ],
     'quoteTemplates': {
       'templates': [
         {'id': 5, 'name': 'Standard Panels Terms', 'companyId': 1, 'terms': 'Payment Terms\nAll products must be paid in full.'},
@@ -52,6 +57,7 @@ void main() {
         erpProductsProvider.overrideWith((ref) => Stream.value(products)),
         erpProductsMetaProvider.overrideWith((ref) => Stream.value(meta)),
         odooLinkProvider.overrideWith((ref, id) async => [(id: 9413, name: 'Jumana Kitchens')]),
+        odooPartnerLangProvider.overrideWith((ref, id) async => QuoteLang.arabic),
       ],
       child: MaterialApp(
         locale: Locale(lang),
@@ -131,6 +137,82 @@ void main() {
     await g.up();
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(section).dy, lessThan(tester.getTopLeft(productBoxes().first).dy));
+    expect(tester.takeException(), isNull);
+
+    // Tab from the section (now first) goes to the product box under it.
+    await tester.tap(section);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    final product = tester.widget<TextField>(productBoxes().first);
+    expect(product.focusNode!.hasFocus, isTrue);
+    expect(productBoxes(), findsOneWidget); // no line added: it wasn't the last one
+  });
+
+  testWidgets('loose product search with highlighted letters', (tester) async {
+    await pump(tester, 1400, 'en');
+    await tester.enterText(productBoxes().first, '066 byz 18');
+    await tester.pumpAndSettle();
+    final option = find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText() == '[066] SW 066 Kar Beyaz MFC 280*210*18');
+    expect(option, findsOneWidget);
+    final spans = <TextSpan>[];
+    tester.widget<RichText>(option).text.visitChildren((s) {
+      if (s is TextSpan && s.style?.backgroundColor != null) spans.add(s);
+      return true;
+    });
+    expect(spans.map((s) => s.text), containsAll(['066', 'B', 'y', 'z', '18']));
+    await tester.enterText(productBoxes().first, 'xyz');
+    await tester.pumpAndSettle();
+    expect(option, findsNothing);
+  });
+
+  testWidgets('shows the language Odoo makes the quotation in', (tester) async {
+    await pump(tester, 1400, 'en');
+    expect(find.textContaining('Odoo makes this quotation in Arabic'), findsOneWidget);
+  });
+
+  testWidgets('Enter picks the highlighted product and moves to the quantity', (tester) async {
+    await pump(tester, 1400, 'en');
+    await tester.tap(productBoxes().first);
+    await tester.enterText(productBoxes().first, 'kar beyaz');
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, '260'), findsOneWidget); // price filled = picked
+    final qty = tester.widget<TextField>(find.byWidgetPredicate((w) => w is TextField && w.decoration?.suffixText == 'Sheet'));
+    expect(qty.focusNode!.hasFocus, isTrue);
+  });
+
+  testWidgets('after a click on a product, Tab goes on to the price (not back)', (tester) async {
+    await pump(tester, 1400, 'en');
+    await tester.tap(productBoxes().first);
+    await tester.enterText(productBoxes().first, 'kar beyaz');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('[066] SW 066 Kar Beyaz MFC 280*210*18').last);
+    await tester.pumpAndSettle();
+    final qty = tester.widget<TextField>(find.byWidgetPredicate((w) => w is TextField && w.decoration?.suffixText == 'Sheet'));
+    expect(qty.focusNode!.hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    final price = tester.widget<EditableText>(find.descendant(of: find.widgetWithText(TextField, '260'), matching: find.byType(EditableText)));
+    expect(price.focusNode.hasFocus, isTrue);
+    expect(productBoxes(), findsOneWidget);
+  });
+
+  testWidgets('warns when the client\'s warehouse is short; info shows every warehouse', (tester) async {
+    await pump(tester, 1400, 'en');
+    expect(find.text('Stock is checked in WH Riyadh'), findsOneWidget);
+    await tester.tap(productBoxes().first);
+    await tester.enterText(productBoxes().first, 'kar beyaz');
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Not in stock in WH Riyadh – 1 Sheet on this quotation'), findsOneWidget);
+    expect(find.textContaining('enough in WH Jeddah (900)'), findsOneWidget);
+    await tester.tap(find.byTooltip('Stock in every warehouse'));
+    await tester.pumpAndSettle();
+    expect(find.text('(this client)'), findsOneWidget);
+    expect(find.text('900'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }

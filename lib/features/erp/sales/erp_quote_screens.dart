@@ -6,10 +6,12 @@ import 'package:intl/intl.dart';
 
 import '../../../core/app_user.dart';
 import '../../../core/erp_access.dart';
+import '../../../core/fuzzy_search.dart';
 import '../../../core/providers.dart';
 import '../../../core/search_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../clients/client.dart';
+import '../../clients/client_search_widgets.dart' show HighlightedText;
 import '../../clients/clients_repository.dart';
 import '../../odoo/odoo_client_data.dart';
 import '../../odoo/odoo_order_page.dart';
@@ -154,7 +156,21 @@ class ErpTestOrderScreen extends ConsumerWidget {
     final canQuote = ref.watch(erpAccessProvider).canQuote;
     return Column(children: [
       const TestDatabaseBanner(),
-      if (o.pdfSavedAt != null)
+      if (o.partnerId != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+          child: QuoteLangNote(partnerId: o.partnerId!, hint: false),
+        ),
+      if (o.pdfPreparing)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+          child: Row(children: [
+            const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+            const SizedBox(width: 8),
+            Text(l10n.quotePdfPreparingShort, style: Theme.of(context).textTheme.bodySmall),
+          ]),
+        )
+      else if (o.pdfSavedAt != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
           child: Row(children: [
@@ -173,7 +189,7 @@ class ErpTestOrderScreen extends ConsumerWidget {
           order: o,
           clientId: '',
           clientName: o.customer,
-          fetchPdf: () => fetchOdooTestOrderPdf(o.id),
+          fetchPdf: () => fetchOdooTestOrderPdf(o),
           extraTabs: [
             ErpRecordTab(
               l10n.quoteTermsTab,
@@ -298,7 +314,21 @@ class _Row {
   /// The product box (given by the Autocomplete) and the line's last box.
   FocusNode? productFocus;
   final lastFocus = FocusNode();
+  final qtyFocus = FocusNode();
+  final priceFocus = FocusNode();
+
+  /// "Add description": mouse only, Tab goes box to box.
+  final addDetailsFocus = FocusNode(skipTraversal: true);
   final detailsFocus = FocusNode();
+
+  /// The last product search's matches (highlights in the list).
+  Map<int, FuzzyHit> hits = const {};
+
+  /// The stock info button, left out of the Tab order.
+  final infoFocus = FocusNode(skipTraversal: true);
+
+  /// The line's delete button, left out of the Tab order.
+  final deleteFocus = FocusNode(skipTraversal: true);
 
   bool get isProduct => kind == null;
 
@@ -344,7 +374,12 @@ class _Row {
       c.dispose();
     }
     lastFocus.dispose();
+    qtyFocus.dispose();
+    priceFocus.dispose();
+    addDetailsFocus.dispose();
     detailsFocus.dispose();
+    deleteFocus.dispose();
+    infoFocus.dispose();
   }
 }
 
@@ -436,20 +471,45 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
     });
   }
 
-  /// Tab on the last box of the last line adds a product line (like Odoo).
-  Widget _tabAdds(_Row r, Widget child) => Focus(
+  /// Tab on a line's last box goes to the NEXT line's first box (product, or
+  /// the section / note text), in the order the lines are now — also after
+  /// dragging (2026-12-16, user: Tab from a section moved above the product
+  /// never reached the product); on the last line it adds a product line
+  /// (like Odoo).
+  /// Tab (not Shift+Tab) moves to [target]: the order inside a product line
+  /// is product → quantity → price → discount, set by hand (Flutter's
+  /// reading order went from the quantity to "Add description").
+  Widget _tabTo(FocusNode target, Widget child) => Focus(
         canRequestFocus: false,
         skipTraversal: true,
         onKeyEvent: (node, e) {
-          if (e is KeyDownEvent &&
-              e.logicalKey == LogicalKeyboardKey.tab &&
-              !HardwareKeyboard.instance.isShiftPressed &&
-              _rows.isNotEmpty &&
-              identical(_rows.last, r)) {
+          if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.tab || HardwareKeyboard.instance.isShiftPressed) {
+            return KeyEventResult.ignored;
+          }
+          target.requestFocus();
+          return KeyEventResult.handled;
+        },
+        child: child,
+      );
+
+  Widget _tabNext(_Row r, Widget child) => Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: (node, e) {
+          if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.tab || HardwareKeyboard.instance.isShiftPressed) {
+            return KeyEventResult.ignored;
+          }
+          final i = _rows.indexWhere((x) => identical(x, r));
+          if (i < 0) return KeyEventResult.ignored;
+          if (i == _rows.length - 1) {
             _add(_Row.product());
             return KeyEventResult.handled;
           }
-          return KeyEventResult.ignored;
+          final next = _rows[i + 1];
+          final target = next.isProduct ? next.productFocus : next.lastFocus;
+          if (target == null) return KeyEventResult.ignored;
+          target.requestFocus();
+          return KeyEventResult.handled;
         },
         child: child,
       );
@@ -521,6 +581,21 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
     ];
     final lines = [for (final r in _rows) ?r.toLine()];
     final problems = quoteProblems(partnerId: _partnerId, companyId: _companyId, lines: lines);
+    // Stock: the warehouse serving this client, and what the whole quotation
+    // asks of each product (2026-12-16, user).
+    final warehouseId = quoteWarehouseFor(
+      companyId: _companyId,
+      lat: _client?.lat,
+      lng: _client?.lng,
+      city: _client?.city ?? '',
+    );
+    final warehouseName = meta.warehouses.where((w) => w.id == warehouseId).firstOrNull?.name ?? '';
+    final asked = <int, double>{};
+    for (final r in _rows) {
+      if (r.isProduct && r.product != null) asked[r.product!.id] = (asked[r.product!.id] ?? 0) + r.qtyValue;
+    }
+    String whName(int id) => meta.warehouses.where((w) => w.id == id).firstOrNull?.name ?? '#$id';
+    String qtyText(double v) => erpQty(context, v);
     final estimate = _rows.fold<double>(0, (s, r) => s + (r.isProduct ? r.subtotal : 0));
     String problemText(QuoteProblem p) => switch (p) {
           QuoteProblem.noCustomer => l10n.quoteNeedCustomer,
@@ -562,12 +637,15 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
         );
 
     final customer = _editing
-        ? ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.store_outlined),
-            title: Text(_order?.customer ?? ''),
-            subtitle: Text(_order?.contact ?? ''),
-          )
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.store_outlined),
+              title: Text(_order?.customer ?? ''),
+              subtitle: Text(_order?.contact ?? ''),
+            ),
+            if (_order?.partnerId != null) QuoteLangNote(partnerId: _order!.partnerId!),
+          ])
         : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Autocomplete<Client>(
               key: ValueKey(_client?.id),
@@ -608,6 +686,7 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
                 )
               else
                 Text(l10n.quoteOdooContactIs(linkList.first.name), style: theme.textTheme.bodySmall),
+              if (_partnerId != null) ...[const SizedBox(height: 6), QuoteLangNote(partnerId: _partnerId!)],
             ],
           ]);
 
@@ -618,44 +697,104 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
     Widget productBox(_Row r, int i) {
       final p = r.product;
       return Autocomplete<ErpProduct>(
-        key: ValueKey('p${identityHashCode(r)}${p?.id}'),
+        // One key per line, NOT per product: a new key after a pick rebuilt
+        // the box with a new focus node and Tab then jumped back to an
+        // earlier box (2026-12-16, user).
+        key: ValueKey('p${identityHashCode(r)}'),
         initialValue: TextEditingValue(text: p?.displayName ?? ''),
         displayStringForOption: (x) => x.displayName,
+        // Loose word-by-word search, best first (2026-12-16, user: "002 snk
+        // 18" → SW 002 Senkron 18mm), matched letters in yellow.
         optionsBuilder: (v) {
-          final words = v.text.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-          if (words.isEmpty) return const [];
-          return sellable.where((x) {
-            final text = '${x.displayName} ${x.ref} ${x.decorCode} ${x.color}';
-            return words.every((w) => searchHas(text, w));
-          }).take(40);
+          final hits = fuzzySearch(
+            sellable,
+            v.text,
+            (x) => '${x.displayName} | ${x.ref} ${x.decorCode} ${x.color}',
+            shownLength: (x) => x.displayName.length,
+          );
+          r.hits = {for (final (x, h) in hits) x.id: h};
+          return [for (final (x, _) in hits) x];
         },
-        onSelected: (x) => setState(() => r.pick(x)),
+        optionsViewBuilder: (ctx, onSelected, options) => _ProductOptions(
+          options: options.toList(),
+          hits: r.hits,
+          onSelected: onSelected,
+        ),
+        // Picked (Enter or click): on to the quantity, like Odoo.
+        onSelected: (x) {
+          setState(() => r.pick(x));
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) r.qtyFocus.requestFocus();
+          });
+        },
         fieldViewBuilder: (ctx, controller, focus, onSubmit) {
           r.productFocus = focus;
-          return TextField(
+          return _tabTo(r.qtyFocus, TextField(
             controller: controller,
             focusNode: focus,
-            decoration: box(hint: l10n.quoteProduct, error: _tried && p == null),
-          );
+            // Enter picks the highlighted product (without this it only
+            // closed the list).
+            onSubmitted: (_) => onSubmit(),
+            decoration: box(hint: l10n.quoteProduct, error: _tried && p == null).copyWith(
+              suffixIcon: p == null
+                  ? null
+                  : IconButton(
+                      focusNode: r.infoFocus,
+                      tooltip: l10n.quoteStockInfo,
+                      icon: const Icon(Icons.info_outline, size: 20),
+                      onPressed: () => showQuoteStockDialog(context, p, meta, warehouseId),
+                    ),
+            ),
+          ));
         },
+      );
+    }
+
+    // Only when short: the list stays clean otherwise.
+    Widget stockWarning(_Row r) {
+      final p = r.product;
+      if (p == null) return const SizedBox.shrink();
+      final short = quoteStockShort(
+        product: p,
+        asked: asked[p.id] ?? 0,
+        warehouseId: warehouseId,
+        warehouses: meta.warehouses,
+        companyId: _companyId,
+      );
+      if (short == null) return const SizedBox.shrink();
+      final color = Colors.orange.shade800;
+      final main = short.free <= 0
+          ? l10n.quoteStockNone(warehouseName, qtyText(short.asked), p.uom)
+          : l10n.quoteStockShort(qtyText(short.free), p.uom, warehouseName, qtyText(short.asked));
+      final other = short.elsewhere.isEmpty
+          ? ''
+          : ' · ${l10n.quoteStockElsewhere([for (final (id, f) in short.elsewhere) '${whName(id)} (${qtyText(f)})'].join(', '))}';
+      return Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.warning_amber_rounded, size: 16, color: color),
+          const SizedBox(width: 4),
+          Expanded(child: Text('$main$other', style: theme.textTheme.bodySmall?.copyWith(color: color))),
+        ]),
       );
     }
 
     Widget details(_Row r) => r.showDetails
         ? Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: TextField(
+            child: _tabTo(r.qtyFocus, TextField(
               controller: r.details,
               focusNode: r.detailsFocus,
               minLines: 1,
               maxLines: 4,
               style: theme.textTheme.bodySmall,
               decoration: box(hint: l10n.quoteDescription),
-            ),
+            )),
           )
         : Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
+              focusNode: r.addDetailsFocus,
               style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4)),
               onPressed: () {
                 setState(() => r.showDetails = true);
@@ -676,10 +815,12 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
           onChanged: (_) => setState(() {}),
         );
 
-    Widget remove(int i) => SizedBox(
+    Widget remove(_Row r, int i) => SizedBox(
           width: delW,
           height: 44,
+          // Not in the Tab order: Tab goes box to box, line to line.
           child: IconButton(
+            focusNode: r.deleteFocus,
             tooltip: l10n.quoteRemoveLine,
             icon: const Icon(Icons.delete_outline, size: 20),
             onPressed: () => setState(() => _rows.removeAt(i).dispose()),
@@ -713,7 +854,7 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           handle(i),
           Expanded(
-            child: _tabAdds(
+            child: _tabNext(
               r,
               TextField(
                 controller: r.text,
@@ -731,7 +872,7 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
               ),
             ),
           ),
-          remove(i),
+          remove(r, i),
         ]),
       );
     }
@@ -742,13 +883,13 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           handle(i),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [productBox(r, i), details(r)])),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [productBox(r, i), stockWarning(r), details(r)])),
           const SizedBox(width: gap),
-          SizedBox(width: qtyW, child: numBox(r.qty, suffix: r.product?.uom)),
+          SizedBox(width: qtyW, child: _tabTo(r.priceFocus, numBox(r.qty, suffix: r.product?.uom, focus: r.qtyFocus))),
           const SizedBox(width: gap),
-          SizedBox(width: priceW, child: numBox(r.price)),
+          SizedBox(width: priceW, child: _tabTo(r.lastFocus, numBox(r.price, focus: r.priceFocus))),
           const SizedBox(width: gap),
-          SizedBox(width: discW, child: _tabAdds(r, numBox(r.discount, suffix: '%', focus: r.lastFocus))),
+          SizedBox(width: discW, child: _tabNext(r, numBox(r.discount, suffix: '%', focus: r.lastFocus))),
           const SizedBox(width: gap),
           SizedBox(
             width: subW,
@@ -758,7 +899,7 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
               child: Text(erpMoney(context, r.subtotal, ''), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
             ),
           ),
-          remove(i),
+          remove(r, i),
         ]),
       );
     }
@@ -770,15 +911,16 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [handle(i), Expanded(child: productBox(r, i)), remove(i)]),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [handle(i), Expanded(child: productBox(r, i)), remove(r, i)]),
+            stockWarning(r),
             details(r),
             const SizedBox(height: 6),
             Row(children: [
-              Expanded(child: numBox(r.qty, label: l10n.quoteQty, suffix: r.product?.uom)),
+              Expanded(child: _tabTo(r.priceFocus, numBox(r.qty, label: l10n.quoteQty, suffix: r.product?.uom, focus: r.qtyFocus))),
               const SizedBox(width: gap),
-              Expanded(child: numBox(r.price, label: l10n.quotePrice)),
+              Expanded(child: _tabTo(r.lastFocus, numBox(r.price, label: l10n.quotePrice, focus: r.priceFocus))),
               const SizedBox(width: gap),
-              Expanded(child: _tabAdds(r, numBox(r.discount, label: l10n.quoteDiscount, suffix: '%', focus: r.lastFocus))),
+              Expanded(child: _tabNext(r, numBox(r.discount, label: l10n.quoteDiscount, suffix: '%', focus: r.lastFocus))),
             ]),
             const SizedBox(height: 6),
             Align(
@@ -966,6 +1108,13 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
                       Text(l10n.erpTabLines, style: theme.textTheme.titleMedium),
                       const SizedBox(height: 4),
                       Text(l10n.quotePriceHint, style: theme.textTheme.bodySmall),
+                      if (warehouseName.isNotEmpty)
+                        Text(
+                          meta.syncedAt == null
+                              ? l10n.quoteStockFrom(warehouseName)
+                              : l10n.quoteStockFromAt(warehouseName, '${erpDay(context, meta.syncedAt)} ${DateFormat.Hm().format(meta.syncedAt!)}'),
+                          style: theme.textTheme.bodySmall,
+                        ),
                       const SizedBox(height: 8),
                       linesBlock,
                       const SizedBox(height: 16),
@@ -997,4 +1146,177 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
             ]),
     );
   }
+}
+
+/// The product list under the product box: names with the matched letters
+/// in yellow, sales price on the right; arrow keys move like Autocomplete's own.
+class _ProductOptions extends StatelessWidget {
+  const _ProductOptions({required this.options, required this.hits, required this.onSelected});
+  final List<ErpProduct> options;
+  final Map<int, FuzzyHit> hits;
+  final AutocompleteOnSelected<ErpProduct> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final highlighted = AutocompleteHighlightedOption.of(context);
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      child: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(6),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 320, maxWidth: 640),
+          child: ListView.builder(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            itemCount: options.length,
+            itemBuilder: (ctx, i) {
+              final p = options[i];
+              final on = i == highlighted;
+              if (on) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (ctx.mounted) Scrollable.ensureVisible(ctx, alignment: 0.5);
+                });
+              }
+              return InkWell(
+                onTap: () => onSelected(p),
+                child: Container(
+                  color: on ? theme.focusColor : null,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: Row(children: [
+                    Expanded(child: HighlightedText(p.displayName, hits[p.id]?.ranges ?? const [], maxLines: 2)),
+                    if (p.price > 0) ...[
+                      const SizedBox(width: 12),
+                      Text(erpMoney(context, p.price, ''), style: theme.textTheme.bodySmall),
+                    ],
+                  ]),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Odoo makes this quotation in Arabic": the customer's language in Odoo
+/// (2026-12-16, user: shown, changed in Odoo on the contact). [hint] adds how
+/// to change it.
+class QuoteLangNote extends ConsumerWidget {
+  const QuoteLangNote({super.key, required this.partnerId, this.hint = true});
+  final int partnerId;
+  final bool hint;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final v = ref.watch(odooPartnerLangProvider(partnerId));
+    final String text;
+    if (v.isLoading) {
+      text = l10n.quoteLangChecking;
+    } else if (v.hasError) {
+      text = l10n.quoteLangUnknown;
+    } else {
+      text = switch (v.value) {
+        QuoteLang.arabic => l10n.quoteLangIs(l10n.quoteLangArabic),
+        QuoteLang.english => l10n.quoteLangIs(l10n.quoteLangEnglish),
+        null => l10n.quoteLangNotSet,
+      };
+    }
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(Icons.translate, size: 16, color: theme.colorScheme.primary),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text.rich(
+          TextSpan(children: [
+            TextSpan(text: text, style: const TextStyle(fontWeight: FontWeight.w600)),
+            if (hint && !v.isLoading) TextSpan(text: ' – ${l10n.quoteLangHint}'),
+          ]),
+          style: theme.textTheme.bodySmall,
+        ),
+      ),
+    ]);
+  }
+}
+
+/// Every warehouse's stock of [p] (2026-12-16, user: the info icon on a
+/// quotation line). The client's warehouse is marked.
+Future<void> showQuoteStockDialog(BuildContext context, ErpProduct p, ErpProductsMeta meta, int clientWarehouse) {
+  final l10n = AppLocalizations.of(context);
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) {
+      final theme = Theme.of(ctx);
+      String q(double v) => erpQty(ctx, v);
+      final rows = [
+        for (final w in meta.warehouses) (w, p.stock[w.id] ?? const ErpStock()),
+      ];
+      final total = p.total;
+      DataRow row(String name, ErpStock s, {bool mine = false, bool bold = false}) {
+        final style = TextStyle(fontWeight: mine || bold ? FontWeight.w700 : null);
+        Text n(double v) => Text(q(v), style: style.copyWith(color: v < 0 ? theme.colorScheme.error : null));
+        return DataRow(
+          color: mine ? WidgetStatePropertyAll(theme.colorScheme.primaryContainer.withValues(alpha: 0.5)) : null,
+          cells: [
+            DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(name, style: style),
+              if (mine) ...[
+                const SizedBox(width: 6),
+                Text('(${l10n.quoteStockThisClient})', style: theme.textTheme.bodySmall),
+              ],
+            ])),
+            DataCell(n(s.onHand)),
+            DataCell(n(s.reserved)),
+            DataCell(n(s.free)),
+            DataCell(n(s.incoming)),
+            DataCell(n(s.forecast)),
+          ],
+        );
+      }
+
+      return AlertDialog(
+        title: Text(p.displayName),
+        content: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            if (!p.storable)
+              Text(l10n.quoteStockNotTracked, style: theme.textTheme.bodySmall)
+            else ...[
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: DataTable(
+                  columnSpacing: 20,
+                  headingRowHeight: 40,
+                  dataRowMinHeight: 36,
+                  dataRowMaxHeight: 40,
+                  columns: [
+                    DataColumn(label: Text(l10n.erpWarehouse)),
+                    DataColumn(label: Text(l10n.erpOnHand), numeric: true),
+                    DataColumn(label: Text(l10n.erpReserved), numeric: true),
+                    DataColumn(label: Text(l10n.erpFree), numeric: true),
+                    DataColumn(label: Text(l10n.erpIncoming), numeric: true),
+                    DataColumn(label: Text(l10n.erpForecast), numeric: true),
+                  ],
+                  rows: [
+                    for (final (w, s) in rows) row(w.name, s, mine: w.id == clientWarehouse),
+                    row(l10n.quoteStockTotal, total, bold: true),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text('${l10n.erpColUom}: ${p.uom}', style: theme.textTheme.bodySmall),
+            ],
+            if (meta.syncedAt != null)
+              Text(
+                l10n.quoteStockAsOf('${erpDay(ctx, meta.syncedAt)} ${DateFormat.Hm().format(meta.syncedAt!)}'),
+                style: theme.textTheme.bodySmall,
+              ),
+          ]),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(MaterialLocalizations.of(ctx).closeButtonLabel))],
+      );
+    },
+  );
 }

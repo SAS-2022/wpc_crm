@@ -105,4 +105,60 @@ void main() {
     expect(OdooOrder({...base, 'pdf': {'writeDate': '2026-12-15 14:05:03', 'at': at}}).pdfSavedAt, isNull);
     expect(OdooOrder(base).pdfSavedAt, isNull);
   });
+
+  test('saved PDF path only while current; preparing flag expires', () {
+    final base = {'id': 1, 'name': 'S1', 'writeDate': '2026-12-15 14:07:33'};
+    final at = DateTime(2026, 12, 15, 17, 7).millisecondsSinceEpoch;
+    final pdf = {'writeDate': '2026-12-15 14:07:33', 'at': at, 'path': 'erp_test_orders/1/S1.pdf', 'name': 'S1.pdf'};
+    final saved = OdooOrder({...base, 'pdf': pdf});
+    expect(saved.pdfPath, 'erp_test_orders/1/S1.pdf');
+    expect(saved.withLines(const []).pdfPath, saved.pdfPath);
+    expect(OdooOrder({...base, 'pdf': {...pdf, 'writeDate': 'older'}}).pdfPath, isNull);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final busy = OdooOrder({...base, 'pdfBusy': true, 'pdfBusyAt': now});
+    expect(busy.pdfPreparing, isTrue);
+    expect(busy.withLines(const []).pdfPreparing, isTrue);
+    expect(OdooOrder({...base, 'pdfBusy': true, 'pdfBusyAt': now - OdooOrder.pdfBusyMs - 1}).pdfPreparing, isFalse);
+    expect(OdooOrder({...base, 'pdfBusy': false, 'pdfBusyAt': now}).pdfPreparing, isFalse);
+  });
+
+  test('the warehouse serving a client', () {
+    expect(quoteWarehouseFor(companyId: 4, city: 'Jeddah'), whServiceCenter);
+    expect(quoteWarehouseFor(companyId: 1, lat: 24.7, lng: 46.7), whRiyadh);
+    expect(quoteWarehouseFor(companyId: 1, lat: 26.4, lng: 50.1), whDammam);
+    expect(quoteWarehouseFor(companyId: 1, lat: 21.5, lng: 39.2), whJeddah);
+    expect(quoteWarehouseFor(companyId: 1, city: 'جدة'), whJeddah);
+    expect(quoteWarehouseFor(companyId: 1, city: 'Al Khobar'), whDammam);
+    expect(quoteWarehouseFor(companyId: 1, city: 'Riyadh'), whRiyadh);
+    expect(quoteWarehouseFor(companyId: 1), whRiyadh);
+  });
+
+  test('stock short only for stocked products asking more than is free', () {
+    final whs = [
+      ErpWarehouse({'id': 1, 'name': 'WH Riyadh', 'company': 1}),
+      ErpWarehouse({'id': 7, 'name': 'WH Jeddah', 'company': 1}),
+      ErpWarehouse({'id': 10, 'name': 'WH Dammam', 'company': 1}),
+      ErpWarehouse({'id': 8, 'name': 'Service Center', 'company': 4}),
+    ];
+    final p = ErpProduct.fromMap('1', {
+      'name': 'SW 002', 'storable': true, 'saleOk': true,
+      'stock': {
+        '1': {'onHand': 30, 'free': 20},
+        '7': {'onHand': 100, 'free': 100},
+        '10': {'onHand': 50, 'free': 50},
+        '8': {'onHand': 500, 'free': 500},
+      },
+    });
+    QuoteStockShort? check(double asked, {int wh = 1, ErpProduct? product}) =>
+        quoteStockShort(product: product ?? p, asked: asked, warehouseId: wh, warehouses: whs, companyId: 1);
+    expect(check(20), isNull);
+    final short = check(60)!;
+    expect(short.free, 20);
+    expect(short.asked, 60);
+    expect(short.elsewhere, [(7, 100.0)]); // Dammam 50 not enough; Service Center is another company
+    expect(check(200)!.elsewhere, isEmpty);
+    expect(check(5, wh: 99)!.free, 0); // nothing in that warehouse
+    final service = ErpProduct.fromMap('2', {'name': 'Cutting', 'storable': false});
+    expect(check(5, product: service), isNull);
+  });
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -170,6 +171,44 @@ class OdooOrderPdfButton extends StatefulWidget {
 class _OdooOrderPdfButtonState extends State<OdooOrderPdfButton> {
   bool _busy = false;
 
+  /// Tapped while WPC was still making the PDF after a save: opens it as soon
+  /// as the order says it's ready (2026-12-16, user).
+  bool _waiting = false;
+  Timer? _giveUp;
+
+  @override
+  void didUpdateWidget(OdooOrderPdfButton old) {
+    super.didUpdateWidget(old);
+    if (_waiting && !widget.order.pdfPreparing) {
+      _waiting = false;
+      _giveUp?.cancel();
+      // After this frame: the parent's new order (and fetch) are in place.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _share();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _giveUp?.cancel();
+    super.dispose();
+  }
+
+  void _waitForPdf(AppLocalizations l10n, ScaffoldMessengerState messenger) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.quotePdfPreparing)));
+    if (!mounted) return;
+    setState(() => _waiting = true);
+    // A stuck flag stops counting after pdfBusyMs; then ask the server.
+    _giveUp?.cancel();
+    _giveUp = Timer(const Duration(milliseconds: OdooOrder.pdfBusyMs), () {
+      if (mounted && _waiting) {
+        setState(() => _waiting = false);
+        _share();
+      }
+    });
+  }
+
   Future<void> _share() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -181,6 +220,8 @@ class _OdooOrderPdfButtonState extends State<OdooOrderPdfButton> {
         return;
       }
       await sharePdf(pdf.$2, pdf.$1);
+    } on PdfPreparing {
+      _waitForPdf(l10n, messenger);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.odooFailed('$e'))));
     } finally {
@@ -198,11 +239,11 @@ class _OdooOrderPdfButtonState extends State<OdooOrderPdfButton> {
       );
     }
     return OutlinedButton.icon(
-      onPressed: _busy ? null : _share,
-      icon: _busy
+      onPressed: _busy || _waiting ? null : _share,
+      icon: _busy || _waiting
           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
           : const Icon(Icons.picture_as_pdf_outlined),
-      label: Text(l10n.odooSharePdf),
+      label: Text(_waiting ? l10n.quotePdfPreparingShort : l10n.odooSharePdf),
     );
   }
 }

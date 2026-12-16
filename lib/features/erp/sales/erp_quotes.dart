@@ -1,7 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/app_user.dart';
+import '../../../core/city_areas.dart';
+import '../../../core/search_text.dart';
 import '../../../core/erp_access.dart';
 import '../../clients/client.dart';
 import '../../odoo/odoo_client_data.dart';
@@ -185,3 +188,90 @@ final erpTestOrderProvider = StreamProvider.family<OdooOrder?, int>((ref, id) {
     return OdooOrder(_withId(s)).withLines(rows);
   });
 });
+
+/// Odoo's language codes on our database (res.lang: ar_001, en_US).
+enum QuoteLang { arabic, english }
+
+/// The language of an Odoo `lang` code; null = not set / unknown.
+QuoteLang? quoteLangOf(String? code) {
+  if (code == null || code.isEmpty) return null;
+  if (code.startsWith('ar')) return QuoteLang.arabic;
+  if (code.startsWith('en')) return QuoteLang.english;
+  return null;
+}
+
+/// The language Odoo prints a quotation for this contact in (its contact's
+/// language, test database; `odooPartnerLang`). Read once a session.
+final odooPartnerLangProvider = FutureProvider.family<QuoteLang?, int>((ref, partnerId) async {
+  ref.keepAlive();
+  final res = await FirebaseFunctions.instance.httpsCallable('odooPartnerLang').call<Object?>({'partnerId': partnerId});
+  final d = res.data;
+  return quoteLangOf(d is Map ? d['lang'] as String? : null);
+});
+
+// --- Stock on the quotation form (2026-12-16, user: warn when the item isn't
+// in stock where the client is; an info icon shows every warehouse) -------
+
+/// Odoo warehouse ids (erp_meta/products.warehouses).
+const whRiyadh = 1, whJeddah = 7, whServiceCenter = 8, whDammam = 10;
+
+/// Where a client's order is served from: Service Center company → its own
+/// warehouse; Wood Panels → Dammam (Eastern), Jeddah (Western), else Riyadh.
+/// Region from the client's main location, else its city name.
+int quoteWarehouseFor({required int companyId, double? lat, double? lng, String city = ''}) {
+  if (companyId == 4) return whServiceCenter;
+  final region = lat != null && lng != null ? SaudiRegion.of(lat, lng) : _regionOfCity(city);
+  return switch (region) {
+    SaudiRegion.eastern => whDammam,
+    SaudiRegion.western => whJeddah,
+    _ => whRiyadh,
+  };
+}
+
+SaudiRegion? _regionOfCity(String city) {
+  final c = foldSearch(city);
+  if (c.isEmpty) return null;
+  bool any(List<String> names) => names.any((n) => c.contains(foldSearch(n)));
+  if (any(['jeddah', 'jedda', 'jidda', 'جدة', 'makkah', 'mecca', 'مكة', 'madinah', 'medina', 'المدينة', 'taif', 'الطائف',
+    'yanbu', 'ينبع', 'rabigh', 'رابغ', 'abha', 'ابها', 'khamis', 'خميس', 'jazan', 'jizan', 'جازان', 'najran', 'نجران', 'tabuk', 'تبوك'])) {
+    return SaudiRegion.western;
+  }
+  if (any(['dammam', 'الدمام', 'khobar', 'الخبر', 'dhahran', 'الظهران', 'jubail', 'الجبيل', 'ahsa', 'الاحساء', 'hofuf', 'الهفوف',
+    'qatif', 'القطيف', 'hafar', 'حفر الباطن', 'khafji', 'الخفجي', 'ras tanura', 'راس تنوره'])) {
+    return SaudiRegion.eastern;
+  }
+  return SaudiRegion.central;
+}
+
+/// A product line asks for more than is free in the serving warehouse.
+class QuoteStockShort {
+  const QuoteStockShort({required this.free, required this.asked, required this.elsewhere});
+
+  /// Free to use in the serving warehouse (on hand − reserved; can be < 0).
+  final double free;
+
+  /// Asked on the whole quotation (every line of this product).
+  final double asked;
+
+  /// Other warehouses of the same company with enough free, most first.
+  final List<(int warehouseId, double free)> elsewhere;
+}
+
+/// null = enough, or not a stocked product (services, consumables).
+QuoteStockShort? quoteStockShort({
+  required ErpProduct product,
+  required double asked,
+  required int warehouseId,
+  required List<ErpWarehouse> warehouses,
+  required int companyId,
+}) {
+  if (!product.storable || asked <= 0) return null;
+  final free = product.stock[warehouseId]?.free ?? 0;
+  if (free + 0.0005 >= asked) return null;
+  final others = [
+    for (final w in warehouses)
+      if (w.id != warehouseId && (w.company == null || w.company == companyId) && (product.stock[w.id]?.free ?? 0) + 0.0005 >= asked)
+        (w.id, product.stock[w.id]!.free),
+  ]..sort((a, b) => b.$2.compareTo(a.$2));
+  return QuoteStockShort(free: free, asked: asked, elsewhere: others);
+}
