@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,8 +11,10 @@ import '../../../core/search_text.dart';
 import '../../../core/erp_access.dart';
 import '../../clients/client.dart';
 import '../../odoo/odoo_client_data.dart';
+import '../accounting/erp_accounting.dart';
 import '../erp_access_providers.dart';
 import '../products/erp_product.dart';
+import 'erp_sales.dart';
 
 // Quotations from WPC (ERP phase 2, Sales first, 2026-12-15): the app queues
 // `odoo_commands/{id}`; the function `odooCommandCreated` runs it on the Odoo
@@ -274,4 +279,63 @@ QuoteStockShort? quoteStockShort({
         (w.id, product.stock[w.id]!.free),
   ]..sort((a, b) => b.$2.compareTo(a.$2));
   return QuoteStockShort(free: free, asked: asked, elsewhere: others);
+}
+
+// --- Deliveries and invoices of test orders (2026-12-16, user: show the
+// invoice and delivery notes on the quotation) ------------------------------
+
+/// The test order's delivery orders (ids on the order doc, oldest first).
+final erpTestOrderDeliveriesProvider = FutureProvider.family<List<ErpDelivery>, int>((ref, orderId) async {
+  final ids = ref.watch(erpTestOrderProvider(orderId).select((v) => v.value?.deliveryIds.join(',') ?? ''));
+  final docsAt = ref.watch(erpTestOrderProvider(orderId).select((v) => v.value?.docsAt));
+  if (ids.isEmpty || docsAt == null) return const [];
+  final snaps = await Future.wait([for (final id in ids.split(',')) _db.doc('erp_test_deliveries/$id').get()]);
+  return [for (final s in snaps) if (s.exists && s.data()?['gone'] != true) ErpDelivery(_withId(s))];
+});
+
+/// The test order's invoices / credit notes.
+final erpTestOrderInvoicesProvider = FutureProvider.family<List<ErpInvoice>, int>((ref, orderId) async {
+  final ids = ref.watch(erpTestOrderProvider(orderId).select((v) => v.value?.invoiceIds.join(',') ?? ''));
+  final docsAt = ref.watch(erpTestOrderProvider(orderId).select((v) => v.value?.docsAt));
+  if (ids.isEmpty || docsAt == null) return const [];
+  final snaps = await Future.wait([for (final id in ids.split(',')) _db.doc('erp_test_invoices/$id').get()]);
+  return [for (final s in snaps) if (s.exists && s.data()?['gone'] != true) ErpInvoice(_withId(s))];
+});
+
+/// One test delivery with its moves.
+final erpTestDeliveryProvider = StreamProvider.family<ErpDelivery?, int>((ref, id) {
+  if (!erpCanRead(ref, 'erp_test_deliveries')) return Stream.value(null);
+  return _db.doc('erp_test_deliveries/$id').snapshots().asyncMap((s) async {
+    if (!s.exists) return null;
+    final moves = await _db.doc('erp_test_delivery_moves/$id').get();
+    return ErpDelivery(_withId(s)).withMoves(moves.data()?['moves'] as List? ?? const []);
+  });
+});
+
+/// One test invoice with its lines.
+final erpTestInvoiceProvider = StreamProvider.family<ErpInvoice?, int>((ref, id) {
+  if (!erpCanRead(ref, 'erp_test_invoices')) return Stream.value(null);
+  return _db.doc('erp_test_invoices/$id').snapshots().asyncMap((s) async {
+    if (!s.exists) return null;
+    final lines = await _db.doc('erp_test_invoice_lines/$id').get();
+    return ErpInvoice(_withId(s)).withLines(lines.data()?['lines'] as List? ?? const []);
+  });
+});
+
+/// Reads the order's deliveries / invoices from the test copy again
+/// (`odooTestOrderDocs`; the server skips it when read in the last minute
+/// unless [refresh]).
+Future<void> refreshTestOrderDocs(int orderId, {bool refresh = false}) => FirebaseFunctions.instance
+    .httpsCallable('odooTestOrderDocs', options: HttpsCallableOptions(timeout: const Duration(minutes: 2)))
+    .call<Object?>({'orderId': orderId, 'refresh': refresh});
+
+/// Odoo's PDF of a test delivery (delivery slip) or invoice: (file name,
+/// bytes), or null when Odoo has none (a draft invoice).
+Future<(String, Uint8List)?> fetchOdooTestDocPdf({required bool delivery, required int id}) async {
+  final res = await FirebaseFunctions.instance
+      .httpsCallable('odooTestDocPdf', options: HttpsCallableOptions(timeout: const Duration(minutes: 1)))
+      .call<Object?>({'kind': delivery ? 'delivery' : 'invoice', 'id': id});
+  final d = res.data is Map ? (res.data as Map).map((k, v) => MapEntry('$k', v)) : const <String, Object?>{};
+  if (d['missing'] == true || d['base64'] is! String) return null;
+  return ('${d['name'] ?? (delivery ? 'delivery.pdf' : 'invoice.pdf')}', base64Decode(d['base64'] as String));
 }

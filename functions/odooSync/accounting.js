@@ -43,9 +43,9 @@ function clientOfMove(partnerId, commercialId, links) {
 
 // --- Invoices / credit notes -------------------------------------------------
 
-async function readInvoices(odoo, { since, links } = {}) {
+async function readInvoices(odoo, { since, ids, links } = {}) {
   const { rows, children, newest } = await readWithChildren(odoo, {
-    model: 'account.move', fields: INVOICE_FIELDS, domain: [COMPANY, ['move_type', 'in', INVOICE_TYPES]], since,
+    model: 'account.move', fields: INVOICE_FIELDS, domain: [COMPANY, ['move_type', 'in', INVOICE_TYPES]], since, ids,
     childModel: 'account.move.line', childFields: INVOICE_LINE_FIELDS, parentField: 'move_id',
     childDomain: [['display_type', '=', 'product'], ['move_id.move_type', 'in', INVOICE_TYPES]],
   });
@@ -240,6 +240,6 @@ const receivablesSpec = {
 };
 
 module.exports = {
-  invoicesSpec, paymentsSpec, receivablesSpec, toInvoiceDocs, toPaymentDocs, toReceivableDocs, saudiDay,
+  invoicesSpec, paymentsSpec, receivablesSpec, readInvoices, toInvoiceDocs, toPaymentDocs, toReceivableDocs, saudiDay,
   INVOICE_FIELDS, INVOICE_LINE_FIELDS, // shared with purchase.js
 };

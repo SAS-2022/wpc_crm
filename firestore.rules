@@ -870,6 +870,24 @@ service cloud.firestore {
       allow read: if erpSees('sales', resource.data);
       allow write: if false;
     }
+    // Their deliveries / invoices (read from the test copy by the functions,
+    // with the order's ownerIds / teamIds).
+    match /erp_test_deliveries/{id} {
+      allow read: if erpSees('sales', resource.data);
+      allow write: if false;
+    }
+    match /erp_test_delivery_moves/{id} {
+      allow read: if erpSees('sales', resource.data);
+      allow write: if false;
+    }
+    match /erp_test_invoices/{id} {
+      allow read: if erpSees('sales', resource.data);
+      allow write: if false;
+    }
+    match /erp_test_invoice_lines/{id} {
+      allow read: if erpSees('sales', resource.data);
+      allow write: if false;
+    }
     // Which Odoo contacts a CRM client is (to quote): anyone with Sales access.
     match /odoo_links/{id} {
       allow read: if erpLevel('sales') != 'none';

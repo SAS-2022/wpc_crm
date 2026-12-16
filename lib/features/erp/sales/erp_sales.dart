@@ -38,6 +38,7 @@ class ErpDelivery {
   ErpDelivery(Map<String, Object?> m)
       : _raw = m,
         id = (m['id'] as num?)?.toInt() ?? 0,
+        testOrderId = (m['testOrderId'] as num?)?.toInt(),
         name = _str(m['name']),
         state = _str(m['state']),
         scheduled = odooDate(_str(m['scheduled'])),
@@ -99,6 +100,9 @@ class ErpDelivery {
   }
 
   final Map<String, Object?> _raw;
+
+  /// The WPC quotation it belongs to (test copy only: erp_test_*).
+  final int? testOrderId;
 
   ErpDelivery withMoves(List<Object?> rows) => ErpDelivery({..._raw, 'moves': rows});
 }

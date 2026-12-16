@@ -3563,7 +3563,8 @@ const ODOO_TEST_LOGIN = defineSecret('ODOO_TEST_LOGIN');
 const ODOO_TEST_API_KEY = defineSecret('ODOO_TEST_API_KEY');
 const { odooWriter, TEST_URL } = require('./odoo');
 const quotes = require('./odooQuotes');
-const { readOrders, toOrderDocs } = require('./odooSync/sales');
+const { readOrders, toOrderDocs, readDeliveries, toDeliveryDocs } = require('./odooSync/sales');
+const { readInvoices, toInvoiceDocs } = require('./odooSync/accounting');
 const { ownersOf } = require('./odooSync/owners');
 const WRITE_CTX = { allowed_company_ids: ALLOWED_COMPANY_IDS, disable_cancel_warning: true };
 
@@ -3664,10 +3665,66 @@ async function readTestOrder(odoo, orderId, createdBy, pdfBusy = false) {
     ...out.doc, ownerIds, teamIds, test: true, createdBy: by, gone: false, syncedAt: Date.now(),
     pdf: savedPdf, hasPdf: out.doc.hasPdf || !!savedPdf,
     pdfBusy: !!pdfBusy, pdfBusyAt: pdfBusy ? Date.now() : (old.pdfBusyAt || null), pdfError: null,
+    // Its deliveries / invoices (readTestOrderDocs) stay.
+    deliveryIds: old.deliveryIds || [], invoiceIds: old.invoiceIds || [], docsAt: old.docsAt || null,
   };
   await ref.set(doc);
   await db.doc(`erp_test_sale_lines/${orderId}`).set({ ...out.detail, ownerIds, teamIds, syncedAt: Date.now() });
   return doc;
+}
+
+/**
+ * Reads a test order's delivery orders and invoices from the TEST database
+ * into `erp_test_deliveries` (+ `erp_test_delivery_moves`) and
+ * `erp_test_invoices` (+ `erp_test_invoice_lines`), same shapes as the live
+ * mirror, with the order's ownerIds / teamIds (2026-12-16, user: show the
+ * invoice and delivery notes on the quotation). The order doc keeps their ids
+ * (`deliveryIds`, `invoiceIds`, `docsAt`); ones Odoo no longer lists get
+ * `gone: true`. Read only.
+ */
+async function readTestOrderDocs(odoo, orderId, so = null) {
+  const db = admin.firestore();
+  const ref = db.doc(`erp_test_sale_orders/${orderId}`);
+  const order = (await ref.get()).data();
+  if (!order) return null;
+  if (!so) [so] = await odoo.call('sale.order', 'read', [[orderId], ['picking_ids', 'invoice_ids']], { context: WRITE_CTX });
+  if (!so) throw new Error('Order not found in Odoo');
+  const links = await erpLinks();
+  const owners = { ownerIds: order.ownerIds || [], teamIds: order.teamIds || [] };
+  const extra = { ...owners, test: true, testOrderId: orderId, gone: false, syncedAt: Date.now() };
+  const batch = db.batch();
+  const deliveryIds = [];
+  const invoiceIds = [];
+  if ((so.picking_ids || []).length) {
+    const { rows, extra: x } = await readDeliveries(odoo, { ids: so.picking_ids, links });
+    for (const r of rows) {
+      const out = toDeliveryDocs(r, x);
+      if (!out) continue;
+      deliveryIds.push(out.id);
+      batch.set(db.doc(`erp_test_deliveries/${out.id}`), { ...out.doc, ...extra });
+      batch.set(db.doc(`erp_test_delivery_moves/${out.id}`), { ...out.detail, ...owners });
+    }
+  }
+  if ((so.invoice_ids || []).length) {
+    const { rows, extra: x } = await readInvoices(odoo, { ids: so.invoice_ids, links });
+    for (const r of rows) {
+      const out = toInvoiceDocs(r, x);
+      if (!out) continue;
+      invoiceIds.push(out.id);
+      // The PDF link is made when asked (odooTestDocPdf), for posted ones.
+      batch.set(db.doc(`erp_test_invoices/${out.id}`), { ...out.doc, ...extra, saleId: orderId, saleName: order.name || '', hasPdf: out.doc.state === 'posted' });
+      batch.set(db.doc(`erp_test_invoice_lines/${out.id}`), { ...out.detail, ...owners });
+    }
+  }
+  for (const id of order.deliveryIds || []) {
+    if (!deliveryIds.includes(id)) batch.set(db.doc(`erp_test_deliveries/${id}`), { gone: true }, { merge: true });
+  }
+  for (const id of order.invoiceIds || []) {
+    if (!invoiceIds.includes(id)) batch.set(db.doc(`erp_test_invoices/${id}`), { gone: true }, { merge: true });
+  }
+  batch.update(ref, { deliveryIds: deliveryIds.sort((a, b) => a - b), invoiceIds: invoiceIds.sort((a, b) => a - b), docsAt: Date.now() });
+  await batch.commit();
+  return { deliveryIds, invoiceIds };
 }
 
 async function runQuoteCommand(cmd) {
@@ -3734,7 +3791,13 @@ async function runQuoteCommand(cmd) {
   const doc = await readTestOrder(odoo, orderId, cmd.byId, true);
   return {
     status: 'done', result: { orderId, name: doc.name, state: doc.state, total: doc.total },
-    after: () => savePdfAfter(odoo, orderId, doc.writeDate),
+    after: async () => {
+      await savePdfAfter(odoo, orderId, doc.writeDate);
+      // Confirm makes delivery orders, cancel / back to quotation changes them.
+      if (cmd.kind !== 'quote.update') {
+        await readTestOrderDocs(odoo, orderId).catch((e) => console.warn('test order docs', orderId, e && e.message));
+      }
+    },
   };
 }
 
@@ -3756,6 +3819,108 @@ exports.odooPartnerLang = onCall(
     const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
     const [p] = await odoo.call('res.partner', 'read', [[partnerId], ['lang']], { context: WRITE_CTX });
     return { lang: (p && p.lang) || null };
+  },
+);
+
+/** Re-reads a test order's deliveries and invoices (and the order itself when
+ *  it changed in Odoo) when its page opens: those are made / validated in
+ *  Odoo, not from WPC. At most once a minute per order. Read only. */
+exports.odooTestOrderDocs = onCall(
+  { timeoutSeconds: 120, memory: '512MiB', maxInstances: 2, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  async (req) => {
+    const orderId = Number(req.data?.orderId);
+    if (!Number.isInteger(orderId)) throw new HttpsError('invalid-argument', 'orderId');
+    const c = await requireErp(req, 'sales');
+    const ref = admin.firestore().doc(`erp_test_sale_orders/${orderId}`);
+    const doc = (await ref.get()).data();
+    if (!doc || !erpSeesDoc(c, 'sales', doc)) throw new HttpsError('permission-denied', 'Not allowed');
+    if (req.data?.refresh !== true && Date.now() - Number(doc.docsAt || 0) < 60 * 1000) return { fresh: true };
+    const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+    const [so] = await odoo.call('sale.order', 'read', [[orderId], ['write_date', 'picking_ids', 'invoice_ids']], { context: WRITE_CTX });
+    if (!so) throw new HttpsError('not-found', 'Order not found in Odoo');
+    // Changed in Odoo (delivered, invoiced, confirmed there): read it again,
+    // unless a command is still busy with it.
+    if (so.write_date !== doc.writeDate && !(doc.pdfBusy === true && Date.now() - Number(doc.pdfBusyAt || 0) < PDF_BUSY_MS)) {
+      await readTestOrder(odoo, orderId, doc.createdBy);
+    }
+    const r = await readTestOrderDocs(odoo, orderId, so);
+    return { deliveries: r ? r.deliveryIds.length : 0, invoices: r ? r.invoiceIds.length : 0 };
+  },
+);
+
+/** Odoo's PDF of a test order's delivery (delivery slip, portal route of
+ *  sale_stock with the ORDER's token) or invoice (its own portal token, made
+ *  when missing). Same Sales scope as the test mirror. Nothing saved. */
+exports.odooTestDocPdf = onCall(
+  { timeoutSeconds: 60, memory: '512MiB', maxInstances: 2, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  async (req) => {
+    const kind = req.data?.kind;
+    const id = Number(req.data?.id);
+    if (!['delivery', 'invoice'].includes(kind) || !Number.isInteger(id)) throw new HttpsError('invalid-argument', 'kind / id');
+    const c = await requireErp(req, 'sales');
+    const db = admin.firestore();
+    const doc = (await db.doc(`${kind === 'delivery' ? 'erp_test_deliveries' : 'erp_test_invoices'}/${id}`).get()).data();
+    if (!doc || !erpSeesDoc(c, 'sales', doc)) throw new HttpsError('permission-denied', 'Not allowed');
+    const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+    let url;
+    if (kind === 'delivery') {
+      const orderId = Number(doc.testOrderId);
+      const [so] = await odoo.call('sale.order', 'read', [[orderId], ['access_token']], { context: WRITE_CTX });
+      if (!so || !so.access_token) return { missing: true };
+      url = `${TEST_URL}/my/picking/pdf/${id}?access_token=${encodeURIComponent(so.access_token)}`;
+    } else {
+      const read = async () => (await odoo.call('account.move', 'search_read', [[
+        ['id', '=', id], ['move_type', 'in', ['out_invoice', 'out_refund']], ['company_id', 'in', ALLOWED_COMPANY_IDS],
+      ]], { fields: ['access_token', 'state'], limit: 1, context: WRITE_CTX }))[0];
+      let move = await read();
+      if (!move) throw new HttpsError('not-found', 'Invoice not found');
+      if (move.state !== 'posted') return { missing: true };
+      if (!move.access_token) {
+        await odoo.action('account.move', 'get_portal_url', [id], WRITE_CTX);
+        move = await read();
+      }
+      if (!move.access_token) return { missing: true };
+      url = `${TEST_URL}/my/invoices/${id}?access_token=${encodeURIComponent(move.access_token)}&report_type=pdf&download=true`;
+    }
+    const res = await fetch(url);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!res.ok || buf.subarray(0, 5).toString() !== '%PDF-') throw new HttpsError('unavailable', `Odoo PDF ${res.status}`);
+    return { name: `${String(doc.name || id).replace(/[^\w.-]+/g, '_')}.pdf`, base64: buf.toString('base64') };
+  },
+);
+
+/** Who a product's reserved stock is for + open quotations asking for it
+ *  (stock pop-up on the quotation form; LIVE Odoo, read only, when opened).
+ *  Products or Sales access; names of orders outside the caller's Sales level
+ *  are hidden. Kept 5 min per product in this instance. */
+const demandCache = new Map();
+exports.odooProductDemand = onCall(
+  { timeoutSeconds: 60, memory: '256MiB', maxInstances: 2, secrets: [ODOO_LOGIN, ODOO_API_KEY] },
+  async (req) => {
+    const productId = Number(req.data?.productId);
+    if (!Number.isInteger(productId)) throw new HttpsError('invalid-argument', 'productId');
+    const c = await erpCaller(req);
+    if (c.level('products') === 'none' && c.level('sales') === 'none') throw new HttpsError('permission-denied', 'Not allowed');
+    const { readProductDemand, shapeDemand, maskDemand } = require('./odooProductDemand');
+    let hit = demandCache.get(productId);
+    if (!hit || req.data?.refresh === true || Date.now() - hit.at > 5 * 60 * 1000) {
+      const raw = await readProductDemand(odooApi(), productId);
+      const today = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+      hit = { at: Date.now(), data: shapeDemand(raw, today) };
+      demandCache.set(productId, hit);
+    }
+    let data = hit.data;
+    if (c.level('sales') !== 'all') {
+      const ids = [...new Set([...data.reserved.map((r) => r.saleId), ...data.quotations.map((q) => q.orderId)].filter(Boolean))];
+      const seen = new Set();
+      const db = admin.firestore();
+      for (let i = 0; i < ids.length; i += 100) {
+        const snaps = await db.getAll(...ids.slice(i, i + 100).map((id) => db.doc(`erp_sale_orders/${id}`)));
+        for (const s of snaps) if (s.exists && erpSeesDoc(c, 'sales', s.data())) seen.add(Number(s.id));
+      }
+      data = maskDemand(data, (id) => seen.has(id));
+    }
+    return { ...data, at: hit.at };
   },
 );
 

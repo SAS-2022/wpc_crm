@@ -11552,6 +11552,89 @@ class AppLocalizationsAr extends AppLocalizations {
   String get quoteNotFound => 'عرض السعر غير موجود';
 
   @override
+  String get demandColOrder => 'الطلب';
+
+  @override
+  String get demandColQuotation => 'عرض السعر';
+
+  @override
+  String get demandColValidUntil => 'صالح حتى';
+
+  @override
+  String get demandTotalReserved => 'إجمالي المحجوز';
+
+  @override
+  String get demandTotalQuoted => 'إجمالي المعروض';
+
+  @override
+  String demandColQty(String uom) {
+    return 'الكمية ($uom)';
+  }
+
+  @override
+  String get demandReservedFor => 'محجوز لـ';
+
+  @override
+  String get demandNothingReserved => 'لا يوجد شيء محجوز الآن.';
+
+  @override
+  String demandActiveQuotes(int count) {
+    return 'عروض أسعار نشطة ($count)';
+  }
+
+  @override
+  String demandQuotedTotal(String qty) {
+    return '$qty مطلوب في العروض';
+  }
+
+  @override
+  String get demandNoQuotes => 'لا يوجد عرض سعر نشط لهذا المنتج.';
+
+  @override
+  String get demandHiddenCustomer => 'عميل لمندوب آخر';
+
+  @override
+  String get demandTransfer => 'تحويل داخلي';
+
+  @override
+  String get demandProduction => 'تصنيع';
+
+  @override
+  String get demandPartial => 'محجوز جزئياً';
+
+  @override
+  String demandValidUntil(String date) {
+    return 'صالح حتى $date';
+  }
+
+  @override
+  String get demandReading => 'جارٍ القراءة من أودو…';
+
+  @override
+  String demandReadAt(String time) {
+    return 'من أودو الساعة $time';
+  }
+
+  @override
+  String get quoteDocsChecking => 'جارٍ البحث في أودو عن التسليمات والفواتير…';
+
+  @override
+  String get quoteDocsCheck => 'البحث في أودو عن التسليمات والفواتير';
+
+  @override
+  String quoteDocsChecked(String time) {
+    return 'قُرئت التسليمات والفواتير من أودو الساعة $time';
+  }
+
+  @override
+  String get quoteInvoiceNoPdf => 'يُنشئ أودو ملف PDF للفاتورة بعد ترحيلها.';
+
+  @override
+  String quoteOpenQuotation(String name) {
+    return 'فتح $name';
+  }
+
+  @override
   String get quoteNotAllowed =>
       'لا يحق لك إنشاء عروض أسعار. اطلب ذلك من مدير المبيعات (الإعدادات ← صلاحيات ERP).';
 

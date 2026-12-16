@@ -13,6 +13,8 @@ import '../kit/erp_spec.dart';
 import '../kit/erp_table.dart';
 import '../products/erp_products_screen.dart' show ErpSyncButton;
 import '../people/odoo_users.dart';
+import 'erp_quote_screens.dart' show TestDatabaseBanner, TestDocPdfButton;
+import 'erp_quotes.dart' show erpTestDeliveryProvider;
 import 'erp_sales.dart';
 import 'erp_sales_repository.dart';
 
@@ -370,15 +372,17 @@ class ErpSaleOrderScreen extends ConsumerWidget {
   }
 }
 
-/// `/erp/sales/deliveries/:id`.
+/// `/erp/sales/deliveries/:id`; [test] = a delivery of a quotation written
+/// from WPC, on the Odoo test copy (`/erp/sales/test/deliveries/:id`).
 class ErpDeliveryScreen extends ConsumerWidget {
-  const ErpDeliveryScreen({super.key, required this.deliveryId});
+  const ErpDeliveryScreen({super.key, required this.deliveryId, this.test = false});
   final int deliveryId;
+  final bool test;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final v = ref.watch(erpDeliveryProvider(deliveryId));
+    final v = ref.watch(test ? erpTestDeliveryProvider(deliveryId) : erpDeliveryProvider(deliveryId));
     final d = v.value;
     if (d == null) {
       return Scaffold(
@@ -389,7 +393,7 @@ class ErpDeliveryScreen extends ConsumerWidget {
     final today = _today();
     String day(DateTime? x) => erpDay(context, x);
     final statuses = deliveryStatuses(l10n, d, today).skip(1).toList();
-    return ErpRecordPage(
+    final page = ErpRecordPage(
       number: d.name,
       party: [d.customer, if (d.contact != d.customer) d.contact].where((x) => x.isNotEmpty).join(' · '),
       amount: erpQty(context, d.qty),
@@ -412,9 +416,10 @@ class ErpDeliveryScreen extends ConsumerWidget {
         ErpTile(l10n.odooColQty, erpQty(context, d.qty)),
       ],
       actions: [
+        if (test) TestDocPdfButton(delivery: true, id: d.id),
         if (d.saleId != null)
           OutlinedButton.icon(
-            onPressed: () => context.push('/erp/sales/orders/${d.saleId}'),
+            onPressed: () => context.push(test ? '/erp/sales/test/${d.saleId}' : '/erp/sales/orders/${d.saleId}'),
             icon: const Icon(Icons.receipt_long_outlined),
             label: Text(l10n.erpOpenOrder(d.saleName)),
           ),
@@ -458,5 +463,7 @@ class ErpDeliveryScreen extends ConsumerWidget {
         ),
       ],
     );
+    if (!test) return page;
+    return Column(children: [const TestDatabaseBanner(), Expanded(child: page)]);
   }
 }

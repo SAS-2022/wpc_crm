@@ -89,6 +89,8 @@ const WRITE_ALLOWED = {
     // get_portal_url makes the portal access token (for the PDF) when missing.
     methods: ['action_confirm', 'action_cancel', 'action_draft', 'get_portal_url'],
   },
+  // Invoices: only the portal link (for Odoo's invoice PDF on test quotations).
+  'account.move': { methods: ['get_portal_url'] },
 };
 const LINE_FIELDS_ALLOWED = ['product_id', 'product_uom_qty', 'price_unit', 'discount', 'name', 'sequence', 'display_type'];
 

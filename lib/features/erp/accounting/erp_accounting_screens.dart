@@ -15,6 +15,8 @@ import '../products/erp_products_screen.dart' show ErpSyncButton;
 import '../sales/erp_sales_repository.dart';
 import 'erp_accounting.dart';
 import 'erp_accounting_repository.dart';
+import '../sales/erp_quote_screens.dart' show TestDatabaseBanner, TestDocPdfButton;
+import '../sales/erp_quotes.dart' show erpTestInvoiceProvider;
 
 // Accounting workspace pages (ERP plan step 6, web, developer only for now):
 // /erp/accounting (overview), /erp/accounting/invoices(/:id),
@@ -516,14 +518,17 @@ class ErpCustomerAgingScreen extends ConsumerWidget {
 
 // --- Record pages -------------------------------------------------------------------
 
+/// [test] = an invoice of a quotation written from WPC, on the Odoo test copy
+/// (`/erp/sales/test/invoices/:id`): its PDF from there, no payments tab.
 class ErpInvoiceScreen extends ConsumerWidget {
-  const ErpInvoiceScreen({super.key, required this.invoiceId});
+  const ErpInvoiceScreen({super.key, required this.invoiceId, this.test = false});
   final int invoiceId;
+  final bool test;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final v = ref.watch(erpInvoiceProvider(invoiceId));
+    final v = ref.watch(test ? erpTestInvoiceProvider(invoiceId) : erpInvoiceProvider(invoiceId));
     final inv = v.value;
     if (inv == null) {
       return Scaffold(appBar: AppBar(), body: Center(child: v.isLoading ? const CircularProgressIndicator() : Text(l10n.erpNotFound)));
@@ -531,9 +536,9 @@ class ErpInvoiceScreen extends ConsumerWidget {
     final today = _today();
     String day(DateTime? d) => erpDay(context, d);
     String money(double x) => erpMoney(context, x, inv.currency);
-    final payments = ref.watch(erpInvoicePaymentsProvider(invoiceId)).value ?? const <ErpPayment>[];
-    final orderId = ref.watch(erpOrderIdByNameProvider(inv.origin)).value;
-    return ErpRecordPage(
+    final payments = test ? const <ErpPayment>[] : ref.watch(erpInvoicePaymentsProvider(invoiceId)).value ?? const <ErpPayment>[];
+    final orderId = test ? inv.testOrderId : ref.watch(erpOrderIdByNameProvider(inv.origin)).value;
+    final page = ErpRecordPage(
       number: inv.name.isEmpty ? l10n.erpDeliveryDraft : inv.name,
       party: [inv.customer, if (inv.contact != inv.customer) inv.contact].where((x) => x.isNotEmpty).join(' · '),
       amount: money(inv.total),
@@ -547,10 +552,13 @@ class ErpInvoiceScreen extends ConsumerWidget {
         if (inv.isOpen) ErpTile(l10n.erpColAmountDue, money(inv.residual), tone: inv.overdueOn(today) ? ErpTone.danger : ErpTone.waiting),
       ],
       actions: [
-        _InvoicePdfButton(invoice: inv),
+        if (test)
+          TestDocPdfButton(delivery: false, id: inv.id, enabled: inv.state == 'posted')
+        else
+          _InvoicePdfButton(invoice: inv),
         if (orderId != null)
           OutlinedButton.icon(
-            onPressed: () => context.push('/erp/sales/orders/$orderId'),
+            onPressed: () => context.push(test ? '/erp/sales/test/$orderId' : '/erp/sales/orders/$orderId'),
             icon: const Icon(Icons.receipt_long_outlined),
             label: Text(l10n.erpOpenOrder(inv.origin)),
           ),
@@ -611,6 +619,8 @@ class ErpInvoiceScreen extends ConsumerWidget {
         ),
       ],
     );
+    if (!test) return page;
+    return Column(children: [const TestDatabaseBanner(), Expanded(child: page)]);
   }
 }
 

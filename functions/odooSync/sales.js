@@ -270,9 +270,9 @@ const saleOrdersSpec = {
 
 const OUTGOING = ['picking_type_code', '=', 'outgoing'];
 
-async function readDeliveries(odoo, { since, links } = {}) {
+async function readDeliveries(odoo, { since, ids, links } = {}) {
   const { rows, children, newest } = await readWithChildren(odoo, {
-    model: 'stock.picking', fields: PICKING_FIELDS, domain: [OUTGOING, COMPANY], since,
+    model: 'stock.picking', fields: PICKING_FIELDS, domain: [OUTGOING, COMPANY], since, ids,
     childModel: 'stock.move', childFields: MOVE_FIELDS, parentField: 'picking_id',
     childDomain: [['picking_id.picking_type_code', '=', 'outgoing']],
   });

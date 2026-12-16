@@ -31,7 +31,8 @@ Query<Map<String, dynamic>>? scopedQuery(Query<Map<String, dynamic>> q, ErpLevel
 /// Level for a collection: sales / accounting docs by the area's level,
 /// deliveries by Sales unless Stock gives all.
 ErpLevel erpLevelFor(ErpAccess a, String collection) => switch (collection) {
-      'erp_sale_orders' || 'erp_sale_report' || 'erp_test_sale_orders' => a.of(ErpArea.sales),
+      'erp_sale_orders' || 'erp_sale_report' || 'erp_test_sale_orders' || 'erp_test_deliveries' || 'erp_test_invoices' =>
+        a.of(ErpArea.sales),
       'erp_deliveries' => a.can(ErpArea.stock) ? ErpLevel.all : a.of(ErpArea.sales),
       'erp_invoices' || 'erp_payments' || 'erp_receivables' => a.of(ErpArea.accounting),
       'erp_receipts' => a.receipts ? ErpLevel.all : ErpLevel.none,

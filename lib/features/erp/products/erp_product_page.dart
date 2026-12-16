@@ -12,6 +12,7 @@ import '../kit/erp_spec.dart';
 import '../kit/erp_table.dart';
 import 'erp_product.dart';
 import 'erp_products_repository.dart';
+import 'product_demand_view.dart';
 
 /// One product (`/erp/products/:id`): stock per warehouse, sales (last 24
 /// months from the Sales analytics sums: by month and top customers),
@@ -125,6 +126,10 @@ class _Stock extends StatelessWidget {
             child: ErpTable(columns: columns, rows: rows, totalsOf: rows, totalLabel: l10n.erpTotal),
           ),
         ),
+      ),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 900),
+        child: ProductDemandSection(productId: product.id),
       ),
     ]);
   }

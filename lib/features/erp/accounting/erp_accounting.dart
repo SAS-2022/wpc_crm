@@ -21,6 +21,7 @@ class ErpInvoice {
   ErpInvoice(Map<String, Object?> m)
       : _raw = m,
         id = _int(m['id']) ?? 0,
+        testOrderId = (m['testOrderId'] as num?)?.toInt(),
         name = _str(m['name']),
         refund = m['refund'] == true,
         state = _str(m['state']),
@@ -51,6 +52,9 @@ class ErpInvoice {
         lines = [for (final l in (m['lines'] as List? ?? const [])) if (l is Map) OdooLine(l.map((k, v) => MapEntry('$k', v)))];
 
   final Map<String, Object?> _raw;
+
+  /// The WPC quotation it belongs to (test copy only: erp_test_*).
+  final int? testOrderId;
   final int id;
   final String name, state, paymentState, contact, customer, salesperson, origin, ref, company, currency;
   final String paymentTerm, journal, reversedOf, products;

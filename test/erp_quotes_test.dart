@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wpc_crm/core/app_user.dart';
 import 'package:wpc_crm/core/erp_access.dart';
 import 'package:wpc_crm/features/clients/client.dart';
+import 'package:wpc_crm/features/erp/accounting/erp_accounting.dart';
 import 'package:wpc_crm/features/erp/products/erp_product.dart';
+import 'package:wpc_crm/features/erp/sales/erp_sales.dart';
 import 'package:wpc_crm/features/erp/sales/erp_quotes.dart';
 import 'package:wpc_crm/features/odoo/odoo_client_data.dart';
 
@@ -160,5 +162,19 @@ void main() {
     expect(check(5, wh: 99)!.free, 0); // nothing in that warehouse
     final service = ErpProduct.fromMap('2', {'name': 'Cutting', 'storable': false});
     expect(check(5, product: service), isNull);
+  });
+
+  test('a test order keeps its deliveries / invoices; they point back to it', () {
+    final o = OdooOrder({'id': 12768, 'name': 'S12768', 'state': 'sale', 'writeDate': 'w', 'deliveryIds': [14240, 14239], 'invoiceIds': [82730], 'docsAt': 5});
+    expect(o.deliveryIds, [14240, 14239]);
+    expect(o.invoiceIds, [82730]);
+    expect(o.docsAt, 5);
+    final withLines = o.withLines(const []);
+    expect(withLines.deliveryIds, [14240, 14239]);
+    expect(withLines.invoiceIds, [82730]);
+    expect(OdooOrder({'id': 1}).deliveryIds, isEmpty);
+    expect(ErpDelivery({'id': 14240, 'testOrderId': 12768}).withMoves(const []).testOrderId, 12768);
+    expect(ErpInvoice({'id': 82730, 'testOrderId': 12768}).withLines(const []).testOrderId, 12768);
+    expect(ErpInvoice({'id': 1}).testOrderId, isNull);
   });
 }

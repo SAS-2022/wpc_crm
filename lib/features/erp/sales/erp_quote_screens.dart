@@ -23,7 +23,10 @@ import '../kit/erp_record_page.dart';
 import '../kit/erp_spec.dart';
 import '../products/erp_product.dart';
 import '../products/erp_products_repository.dart';
+import '../accounting/erp_accounting.dart';
+import '../products/product_demand_view.dart';
 import 'erp_quotes.dart';
+import 'erp_sales.dart';
 
 // Quotations from WPC on the Odoo TEST copy (ERP phase 2, 2026-12-15):
 // /erp/sales/test (list), /erp/sales/test/new?client= (form),
@@ -154,6 +157,10 @@ class ErpTestOrderScreen extends ConsumerWidget {
     }
     final can = quoteActions(o.state);
     final canQuote = ref.watch(erpAccessProvider).canQuote;
+    final deliveries = ref.watch(erpTestOrderDeliveriesProvider(orderId)).value ?? const <ErpDelivery>[];
+    final invoices = ref.watch(erpTestOrderInvoicesProvider(orderId)).value ?? const <ErpInvoice>[];
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     return Column(children: [
       const TestDatabaseBanner(),
       if (o.partnerId != null)
@@ -184,6 +191,7 @@ class ErpTestOrderScreen extends ConsumerWidget {
             ),
           ]),
         ),
+      if (o.isConfirmed || o.isCancelled || o.deliveryIds.isNotEmpty || o.invoiceIds.isNotEmpty) _TestDocsBar(order: o),
       Expanded(
         child: OdooOrderPage(
           order: o,
@@ -191,6 +199,34 @@ class ErpTestOrderScreen extends ConsumerWidget {
           clientName: o.customer,
           fetchPdf: () => fetchOdooTestOrderPdf(o),
           extraTabs: [
+            if (deliveries.isNotEmpty)
+              ErpRecordTab(
+                '${l10n.erpTabDeliveries} (${deliveries.length})',
+                ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+                  for (final d in deliveries)
+                    ListTile(
+                      leading: const Icon(Icons.local_shipping_outlined),
+                      title: Text(d.name),
+                      subtitle: Text([erpDay(context, d.day), d.warehouse, erpQty(context, d.qty)].where((x) => x.isNotEmpty).join(' · ')),
+                      trailing: Wrap(spacing: 4, children: [for (final st in deliveryStatuses(l10n, d, today)) ErpPill(st)]),
+                      onTap: () => context.push('/erp/sales/test/deliveries/${d.id}'),
+                    ),
+                ]),
+              ),
+            if (invoices.isNotEmpty)
+              ErpRecordTab(
+                '${l10n.erpInvoices} (${invoices.length})',
+                ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+                  for (final inv in invoices)
+                    ListTile(
+                      leading: const Icon(Icons.receipt_outlined),
+                      title: Text(inv.name.isEmpty || inv.name == '/' ? l10n.erpDeliveryDraft : inv.name),
+                      subtitle: Text([erpDay(context, inv.day), erpMoney(context, inv.total, inv.currency)].where((x) => x.isNotEmpty).join(' · ')),
+                      trailing: Wrap(spacing: 4, children: [for (final st in invoiceStatuses(l10n, inv, today)) ErpPill(st)]),
+                      onTap: () => context.push('/erp/sales/test/invoices/${inv.id}'),
+                    ),
+                ]),
+              ),
             ErpRecordTab(
               l10n.quoteTermsTab,
               ListView(padding: const EdgeInsets.all(16), children: [
@@ -235,6 +271,121 @@ class ErpTestOrderScreen extends ConsumerWidget {
         ),
       ),
     ]);
+  }
+}
+
+/// Reads the order's deliveries / invoices from the test copy when the page
+/// opens (they're made / validated in Odoo, not from WPC) and on Refresh.
+class _TestDocsBar extends StatefulWidget {
+  const _TestDocsBar({required this.order});
+  final OdooOrder order;
+
+  @override
+  State<_TestDocsBar> createState() => _TestDocsBarState();
+}
+
+class _TestDocsBarState extends State<_TestDocsBar> {
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _check(false);
+  }
+
+  Future<void> _check(bool refresh) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await refreshTestOrderDocs(widget.order.id, refresh: refresh);
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final small = Theme.of(context).textTheme.bodySmall;
+    final at = widget.order.docsAt;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+      child: Row(children: [
+        if (_busy) ...[
+          const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: 8),
+          Expanded(child: Text(l10n.quoteDocsChecking, style: small)),
+        ] else
+          Expanded(
+            child: Text(
+              _error != null
+                  ? l10n.odooFailed(_error!)
+                  : at == null
+                      ? ''
+                      : l10n.quoteDocsChecked(DateFormat.Hm().format(DateTime.fromMillisecondsSinceEpoch(at))),
+              style: _error != null ? small?.copyWith(color: Theme.of(context).colorScheme.error) : small,
+            ),
+          ),
+        IconButton(
+          tooltip: l10n.quoteDocsCheck,
+          visualDensity: VisualDensity.compact,
+          onPressed: _busy ? null : () => _check(true),
+          icon: const Icon(Icons.refresh, size: 20),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Share Odoo's PDF of a test delivery (delivery slip) or invoice.
+class TestDocPdfButton extends StatefulWidget {
+  const TestDocPdfButton({super.key, required this.delivery, required this.id, this.enabled = true});
+  final bool delivery;
+  final int id;
+  final bool enabled;
+
+  @override
+  State<TestDocPdfButton> createState() => _TestDocPdfButtonState();
+}
+
+class _TestDocPdfButtonState extends State<TestDocPdfButton> {
+  bool _busy = false;
+
+  Future<void> _share() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final pdf = await fetchOdooTestDocPdf(delivery: widget.delivery, id: widget.id);
+      if (pdf == null) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.quoteInvoiceNoPdf)));
+        return;
+      }
+      await sharePdf(pdf.$2, pdf.$1);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.odooFailed('$e'))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final icon = _busy
+        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+        : const Icon(Icons.picture_as_pdf_outlined);
+    final button = OutlinedButton.icon(
+      onPressed: _busy || !widget.enabled ? null : _share,
+      icon: icon,
+      label: Text(l10n.odooSharePdf),
+    );
+    return widget.enabled ? button : Tooltip(message: l10n.quoteInvoiceNoPdf, child: button);
   }
 }
 
@@ -1277,10 +1428,19 @@ Future<void> showQuoteStockDialog(BuildContext context, ErpProduct p, ErpProduct
         );
       }
 
-      return AlertDialog(
-        title: Text(p.displayName),
-        content: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      // A plain Dialog, not AlertDialog: AlertDialog measures its content's
+      // intrinsic size, which the Reserved / quotations tables can't give.
+      return Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 780),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(p.displayName, style: theme.textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             if (!p.storable)
               Text(l10n.quoteStockNotTracked, style: theme.textTheme.bodySmall)
             else ...[
@@ -1307,15 +1467,24 @@ Future<void> showQuoteStockDialog(BuildContext context, ErpProduct p, ErpProduct
               ),
               const SizedBox(height: 8),
               Text('${l10n.erpColUom}: ${p.uom}', style: theme.textTheme.bodySmall),
+              // Who the reserved stock is for + open quotations (live Odoo).
+              ProductDemandSection(productId: p.id, warehouseId: clientWarehouse, onOpen: () => Navigator.pop(ctx)),
             ],
             if (meta.syncedAt != null)
               Text(
                 l10n.quoteStockAsOf('${erpDay(ctx, meta.syncedAt)} ${DateFormat.Hm().format(meta.syncedAt!)}'),
                 style: theme.textTheme.bodySmall,
               ),
-          ]),
+                  ]),
+                ),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(onPressed: () => Navigator.pop(ctx), child: Text(MaterialLocalizations.of(ctx).closeButtonLabel)),
+              ),
+            ]),
+          ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(MaterialLocalizations.of(ctx).closeButtonLabel))],
       );
     },
   );

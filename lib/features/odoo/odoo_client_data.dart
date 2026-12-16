@@ -101,7 +101,18 @@ class OdooOrder {
         products = _str(m['products']),
         toDeliver = _num(m['toDeliver']),
         toInvoiceValue = _num(m['toInvoice']),
-        gone = m['gone'] == true;
+        gone = m['gone'] == true,
+        // Test orders: their deliveries / invoices on the test copy.
+        deliveryIds = _ints(m['deliveryIds']),
+        invoiceIds = _ints(m['invoiceIds']),
+        docsAt = (m['docsAt'] as num?)?.toInt();
+
+  static List<int> _ints(Object? v) => [for (final x in (v is List ? v : const [])) if (x is num) x.toInt()];
+
+  /// Delivery orders / invoices of a test order (`erp_test_deliveries`,
+  /// `erp_test_invoices`) and when WPC last read them from Odoo (ms).
+  final List<int> deliveryIds, invoiceIds;
+  final int? docsAt;
 
   /// Odoo write_date as Odoo writes it (conflict check when editing from WPC).
   final String writeDate;
@@ -190,6 +201,7 @@ class OdooOrder {
         'toDeliver': toDeliver, 'toInvoice': toInvoiceValue, 'gone': gone, 'writeDate': writeDate,
         'partnerId': partnerId, 'terms': terms, 'templateName': templateName, 'pdf': _pdfRaw,
         'pdfBusy': pdfPreparing, 'pdfBusyAt': pdfBusyAt,
+        'deliveryIds': deliveryIds, 'invoiceIds': invoiceIds, 'docsAt': docsAt,
       };
   Map<String, Object?>? get _pdfRaw => pdfSavedAt == null
       ? null

@@ -524,6 +524,15 @@ final routerProvider = Provider<GoRouter>((ref) {
               path: '/erp/sales/test/new',
               builder: (_, s) => QuoteFormScreen(clientId: s.uri.queryParameters['client']),
             ),
+            // Deliveries / invoices of those orders (test copy, 2026-12-16).
+            GoRoute(
+              path: '/erp/sales/test/deliveries/:id',
+              builder: (_, s) => ErpDeliveryScreen(deliveryId: int.tryParse(s.pathParameters['id']!) ?? 0, test: true),
+            ),
+            GoRoute(
+              path: '/erp/sales/test/invoices/:id',
+              builder: (_, s) => ErpInvoiceScreen(invoiceId: int.tryParse(s.pathParameters['id']!) ?? 0, test: true),
+            ),
             GoRoute(
               path: '/erp/sales/test/:id',
               builder: (_, s) => ErpTestOrderScreen(orderId: int.tryParse(s.pathParameters['id']!) ?? 0),

@@ -11527,6 +11527,90 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quoteNotFound => 'Quotation not found';
 
   @override
+  String get demandColOrder => 'Order';
+
+  @override
+  String get demandColQuotation => 'Quotation';
+
+  @override
+  String get demandColValidUntil => 'Valid until';
+
+  @override
+  String get demandTotalReserved => 'Total reserved';
+
+  @override
+  String get demandTotalQuoted => 'Total quoted';
+
+  @override
+  String demandColQty(String uom) {
+    return 'Quantity ($uom)';
+  }
+
+  @override
+  String get demandReservedFor => 'Reserved for';
+
+  @override
+  String get demandNothingReserved => 'Nothing is reserved right now.';
+
+  @override
+  String demandActiveQuotes(int count) {
+    return 'Active quotations ($count)';
+  }
+
+  @override
+  String demandQuotedTotal(String qty) {
+    return '$qty quoted in total';
+  }
+
+  @override
+  String get demandNoQuotes => 'No active quotation has this product.';
+
+  @override
+  String get demandHiddenCustomer => 'Another salesperson\'s customer';
+
+  @override
+  String get demandTransfer => 'Internal transfer';
+
+  @override
+  String get demandProduction => 'Manufacturing';
+
+  @override
+  String get demandPartial => 'Partly reserved';
+
+  @override
+  String demandValidUntil(String date) {
+    return 'valid until $date';
+  }
+
+  @override
+  String get demandReading => 'Reading Odoo…';
+
+  @override
+  String demandReadAt(String time) {
+    return 'From Odoo at $time';
+  }
+
+  @override
+  String get quoteDocsChecking => 'Checking Odoo for deliveries and invoices…';
+
+  @override
+  String get quoteDocsCheck => 'Check Odoo for deliveries and invoices';
+
+  @override
+  String quoteDocsChecked(String time) {
+    return 'Deliveries and invoices read from Odoo at $time';
+  }
+
+  @override
+  String get quoteInvoiceNoPdf =>
+      'Odoo makes the invoice PDF once the invoice is posted.';
+
+  @override
+  String quoteOpenQuotation(String name) {
+    return 'Open $name';
+  }
+
+  @override
   String get quoteNotAllowed =>
       'You may not create quotations. Ask the sales manager (Settings → ERP access).';
 

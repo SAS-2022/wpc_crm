@@ -27,6 +27,7 @@ const paths = [
   'erp_purchase_orders/909', 'erp_purchase_lines/909', 'erp_receipts/909', 'erp_receipt_moves/909',
   'erp_vendor_bills/909', 'erp_vendor_bill_lines/909', 'erp_landed_costs/909',
   'erp_test_sale_orders/909', 'erp_test_sale_lines/909',
+  'erp_test_deliveries/909', 'erp_test_delivery_moves/909', 'erp_test_invoices/909', 'erp_test_invoice_lines/909',
 ];
 // 909 belongs to exec (team: kam); 910 to nobody.
 const owners = { ownerIds: ['exec'], teamIds: ['exec', 'kam'] };
@@ -72,6 +73,11 @@ test('sales exec "own": their orders, lines, report rows, deliveries, invoices, 
   }
   await assertSucceeds(read('exec', 'erp_products/909'));
   await assertSucceeds(read('exec', 'erp_meta/products'));
+  // Test quotations' deliveries / invoices go by Sales (2026-12-16).
+  for (const p of ['erp_test_deliveries', 'erp_test_delivery_moves', 'erp_test_invoices', 'erp_test_invoice_lines']) {
+    await assertSucceeds(read('exec', `${p}/909`));
+    await assertFails(read('exec', `${p}/910`));
+  }
   for (const p of ['erp_product_costs/909', 'erp_purchase_orders/909', 'erp_vendor_bills/909', 'erp_receipts/909', 'erp_landed_costs/909']) {
     await assertFails(read('exec', p));
   }

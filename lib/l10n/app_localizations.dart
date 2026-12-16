@@ -18681,6 +18681,144 @@ abstract class AppLocalizations {
   /// **'Quotation not found'**
   String get quoteNotFound;
 
+  /// No description provided for @demandColOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get demandColOrder;
+
+  /// No description provided for @demandColQuotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation'**
+  String get demandColQuotation;
+
+  /// No description provided for @demandColValidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until'**
+  String get demandColValidUntil;
+
+  /// No description provided for @demandTotalReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Total reserved'**
+  String get demandTotalReserved;
+
+  /// No description provided for @demandTotalQuoted.
+  ///
+  /// In en, this message translates to:
+  /// **'Total quoted'**
+  String get demandTotalQuoted;
+
+  /// No description provided for @demandColQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity ({uom})'**
+  String demandColQty(String uom);
+
+  /// No description provided for @demandReservedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved for'**
+  String get demandReservedFor;
+
+  /// No description provided for @demandNothingReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is reserved right now.'**
+  String get demandNothingReserved;
+
+  /// No description provided for @demandActiveQuotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Active quotations ({count})'**
+  String demandActiveQuotes(int count);
+
+  /// No description provided for @demandQuotedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} quoted in total'**
+  String demandQuotedTotal(String qty);
+
+  /// No description provided for @demandNoQuotes.
+  ///
+  /// In en, this message translates to:
+  /// **'No active quotation has this product.'**
+  String get demandNoQuotes;
+
+  /// No description provided for @demandHiddenCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Another salesperson\'s customer'**
+  String get demandHiddenCustomer;
+
+  /// No description provided for @demandTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal transfer'**
+  String get demandTransfer;
+
+  /// No description provided for @demandProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Manufacturing'**
+  String get demandProduction;
+
+  /// No description provided for @demandPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly reserved'**
+  String get demandPartial;
+
+  /// No description provided for @demandValidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'valid until {date}'**
+  String demandValidUntil(String date);
+
+  /// No description provided for @demandReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading Odoo…'**
+  String get demandReading;
+
+  /// No description provided for @demandReadAt.
+  ///
+  /// In en, this message translates to:
+  /// **'From Odoo at {time}'**
+  String demandReadAt(String time);
+
+  /// No description provided for @quoteDocsChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking Odoo for deliveries and invoices…'**
+  String get quoteDocsChecking;
+
+  /// No description provided for @quoteDocsCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Odoo for deliveries and invoices'**
+  String get quoteDocsCheck;
+
+  /// No description provided for @quoteDocsChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries and invoices read from Odoo at {time}'**
+  String quoteDocsChecked(String time);
+
+  /// No description provided for @quoteInvoiceNoPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo makes the invoice PDF once the invoice is posted.'**
+  String get quoteInvoiceNoPdf;
+
+  /// No description provided for @quoteOpenQuotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}'**
+  String quoteOpenQuotation(String name);
+
   /// No description provided for @quoteNotAllowed.
   ///
   /// In en, this message translates to:
