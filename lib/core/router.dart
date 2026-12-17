@@ -31,7 +31,10 @@ import '../features/erp/sales/sales_analysis_screen.dart';
 import '../features/erp/accounting/erp_accounting_screens.dart';
 import '../features/erp/accounting/erp_statements.dart' show StatementKind;
 import '../features/erp/accounting/erp_statements_screens.dart';
+import '../features/erp/purchase/erp_po_screens.dart';
 import '../features/erp/purchase/erp_purchase_screens.dart';
+import '../features/erp/purchase/erp_receive_screens.dart';
+import '../features/erp/purchase/erp_reorder_screen.dart';
 import '../features/erp/people/odoo_users_screen.dart';
 import '../features/odoo/odoo_client_screen.dart';
 import '../features/odoo/odoo_screen.dart';
@@ -138,7 +141,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           !(me.can.managesVehicles && loc.startsWith('/vehicles')) &&
           !(me.seesPhoneStatus && loc == '/phone-status') &&
           !(me.can.seesCompanyDocs && loc.startsWith('/documents')) &&
-          !(me.can.managesUsers && loc.startsWith('/users'))) {
+          !(me.can.managesUsers && loc.startsWith('/users')) &&
+          // ERP pages their ERP access opens (e.g. warehouse supervisors receiving, 2026-12-17).
+          !(loc.startsWith('/erp') && erpAllowsLocation(me, erpAccessOf(me), loc) == true)) {
         return '/';
       }
       if (loc == '/drivers' && !me.can.seesDrivers) return '/';
@@ -484,6 +489,38 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ],
               ),
             GoRoute(path: '/erp/purchase', builder: (_, _) => const ErpPurchaseOverviewScreen()),
+            // RFQs / POs from WPC on the Odoo test copy + Min / max (ERP phase 2, 2026-12-17).
+            GoRoute(path: '/erp/purchase/reorder', builder: (_, _) => const ErpReorderScreen()),
+            // Receiving (2026-12-17): warehouse supervisors, phones and web.
+            GoRoute(path: '/erp/purchase/receive', builder: (_, _) => const ReceiveListScreen()),
+            GoRoute(
+              path: '/erp/purchase/receive/:id',
+              builder: (_, s) => ReceiveScreen(receiptId: int.tryParse(s.pathParameters['id']!) ?? 0),
+            ),
+            // Returns to the vendor (2026-12-17).
+            GoRoute(
+              path: '/erp/purchase/receive/:id/return',
+              builder: (_, s) => ReturnScreen(receiptId: int.tryParse(s.pathParameters['id']!) ?? 0),
+            ),
+            GoRoute(path: '/erp/purchase/test', builder: (_, _) => const ErpTestPurchaseOrdersScreen()),
+            GoRoute(path: '/erp/purchase/test/new', builder: (_, _) => const PurchaseFormScreen()),
+            // Receipts / bills of those (test copy, 2026-12-17).
+            GoRoute(
+              path: '/erp/purchase/test/receipts/:id',
+              builder: (_, s) => ErpReceiptScreen(receiptId: int.tryParse(s.pathParameters['id']!) ?? 0, test: true),
+            ),
+            GoRoute(
+              path: '/erp/purchase/test/bills/:id',
+              builder: (_, s) => ErpVendorBillScreen(billId: int.tryParse(s.pathParameters['id']!) ?? 0, test: true),
+            ),
+            GoRoute(
+              path: '/erp/purchase/test/:id',
+              builder: (_, s) => ErpTestPurchaseOrderScreen(orderId: int.tryParse(s.pathParameters['id']!) ?? 0),
+            ),
+            GoRoute(
+              path: '/erp/purchase/test/:id/edit',
+              builder: (_, s) => PurchaseFormScreen(orderId: int.tryParse(s.pathParameters['id']!) ?? 0),
+            ),
             for (final (path, kind) in [
               ('/erp/purchase/orders', ErpPurchaseListKind.orders),
               ('/erp/purchase/receipts', ErpPurchaseListKind.receipts),

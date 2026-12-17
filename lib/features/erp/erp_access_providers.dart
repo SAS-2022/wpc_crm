@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_user.dart';
 import '../../core/erp_access.dart';
 import '../../core/providers.dart';
+import 'purchase/erp_receive.dart' show seesReceiving;
 
 // ERP access in the app (step 8, 2026-12-15): what the signed-in person may
 // see, and list queries limited to their level so the security rules
@@ -68,6 +69,9 @@ bool? erpAllowsLocation(AppUser me, ErpAccess a, String loc) {
   if (under('/erp/sales')) return a.can(ErpArea.sales);
   if (under('/erp/accounting/to-invoice')) return a.can(ErpArea.accounting) && a.can(ErpArea.sales);
   if (under('/erp/accounting')) return a.can(ErpArea.accounting) || (loc.contains('statements') && a.can(ErpArea.purchasing));
+  if (under('/erp/purchase/receive')) return seesReceiving(a);
+  if (loc == '/erp/purchase/test/new' || (under('/erp/purchase/test') && loc.endsWith('/edit'))) return a.canPurchase;
+  if (under('/erp/purchase/test') || under('/erp/purchase/reorder')) return a.of(ErpArea.purchasing) == ErpLevel.all;
   if (under('/erp/purchase/receipts')) return a.receipts;
   if (under('/erp/purchase')) return a.can(ErpArea.purchasing);
   if (loc == '/odoo/analytics') return a.salesAll;

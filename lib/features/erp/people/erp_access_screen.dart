@@ -160,6 +160,8 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
         for (final a in ErpArea.values) DataColumn(label: Text(areaText(a))),
         DataColumn(label: Tooltip(message: l10n.erpAccessCostsHint, child: Text(l10n.erpAccessCosts))),
         DataColumn(label: Tooltip(message: l10n.erpAccessQuotesHint, child: Text(l10n.erpAccessQuotes))),
+        DataColumn(label: Tooltip(message: l10n.erpAccessPurchasesHint, child: Text(l10n.erpAccessPurchases))),
+        DataColumn(label: Tooltip(message: l10n.erpAccessReceivesHint, child: Text(l10n.erpAccessReceives))),
         const DataColumn(label: SizedBox.shrink()),
       ],
       rows: [
@@ -177,6 +179,20 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
               onChanged: isDeveloper(p) || _busy || !p.erpAccess.can(ErpArea.sales)
                   ? null
                   : (v) => _save(p.id, p.erpAccess.withQuotes(v)),
+            )),
+            DataCell(Switch(
+              value: isDeveloper(p) || p.erpAccess.purchases,
+              // Needs Purchasing "all".
+              onChanged: isDeveloper(p) || _busy || p.erpAccess.of(ErpArea.purchasing) != ErpLevel.all
+                  ? null
+                  : (v) => _save(p.id, p.erpAccess.withPurchases(v)),
+            )),
+            DataCell(Switch(
+              value: isDeveloper(p) || p.erpAccess.receives,
+              // Needs Stock ("Deliveries & receipts") "all".
+              onChanged: isDeveloper(p) || _busy || p.erpAccess.of(ErpArea.stock) != ErpLevel.all
+                  ? null
+                  : (v) => _save(p.id, p.erpAccess.withReceives(v)),
             )),
             DataCell(isDeveloper(p) || p.erpAccess == ErpAccess.defaultsFor(p)
                 ? const SizedBox.shrink()

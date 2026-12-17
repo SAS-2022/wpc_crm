@@ -11,6 +11,7 @@ import '../users/users_repository.dart';
 import '../settings/page_access.dart';
 import '../../core/app_user.dart' show isDeveloper;
 import '../../core/erp_access.dart';
+import '../erp/purchase/erp_receive.dart' show seesReceiving;
 import '../../core/login_name.dart';
 import '../../core/providers.dart';
 import '../../core/sign_out.dart';
@@ -81,6 +82,10 @@ class MoreScreen extends ConsumerWidget {
         if (role.managesUsers) item(Icons.account_tree_outlined, l10n.orgChart, '/users/chart'),
       ]),
       // Company documents (2026-11-01): the sales team, GM, SM and HR.
+      // Receiving goods (2026-12-17): warehouse supervisors, phones and web.
+      (l10n.workspacePurchasing, [
+        if (seesReceiving(erpAccessOf(me))) item(Icons.inventory_outlined, l10n.receiveTitle, '/erp/purchase/receive'),
+      ]),
       (l10n.moreSectionCompany, [
         if (role.seesCompanyDocs) item(Icons.folder_copy_outlined, l10n.companyDocs, '/documents'),
         // Announcements to everyone (2026-12-01): HR, SM, GM.

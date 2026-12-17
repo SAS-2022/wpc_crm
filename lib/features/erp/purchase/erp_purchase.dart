@@ -41,7 +41,9 @@ List<ErpFile> _files(Object? v) => [for (final f in (v as List? ?? const [])) Er
 /// One purchase order line.
 class ErpPurchaseLine {
   ErpPurchaseLine(Map<String, Object?> m)
-      : productId = _int(m['productId']),
+      : lineId = _int(m['id']),
+        kind = _str(m['kind']).isEmpty ? null : _str(m['kind']),
+        productId = _int(m['productId']),
         product = _str(m['product']),
         ref = _str(m['ref']),
         decorCode = _str(m['decorCode']),
@@ -55,12 +57,26 @@ class ErpPurchaseLine {
         uom = _str(m['uom']),
         planned = odooDate(_str(m['planned']));
 
-  final int? productId;
+  final int? lineId, productId;
+
+  /// null = product; 'section' | 'note' (RFQs written from WPC).
+  final String? kind;
   final String product, ref, decorCode, description, uom;
   final double qty, received, billed, priceUnit, discount, subtotal;
   final DateTime? planned;
 
   String get name => product.isNotEmpty ? product : description;
+  bool get isProduct => kind == null;
+}
+
+/// Product quantity of a test RFQ / PO (`lineQty` on erp_test_purchase_orders).
+class ErpLineQty {
+  ErpLineQty(Map<String, Object?> m)
+      : productId = _int(m['productId']) ?? 0,
+        qty = _num(m['qty']),
+        received = _num(m['received']);
+  final int productId;
+  final double qty, received;
 }
 
 /// A purchase order / request for quotation.
@@ -103,6 +119,14 @@ class ErpPurchaseOrder {
         files = _files(m['files']),
         products = _str(m['products']),
         gone = m['gone'] == true,
+        writeDate = _str(m['writeDate']).isEmpty ? null : _str(m['writeDate']),
+        terms = _str(m['terms']),
+        test = m['test'] == true,
+        readReceiptIds = _ints(m['readReceiptIds']),
+        readBillIds = _ints(m['readBillIds']),
+        docsAt = _int(m['docsAt']),
+        createdBy = _str(m['createdBy']),
+        lineQty = [for (final l in (m['lineQty'] as List? ?? const [])) ErpLineQty(_map(l))],
         lines = [for (final l in (m['lines'] as List? ?? const [])) ErpPurchaseLine(_map(l))];
 
   final Map<String, Object?> _raw;
@@ -113,10 +137,26 @@ class ErpPurchaseOrder {
   final int? vendorId, buyerId, companyId;
   final double untaxed, tax, total, untaxedSar, totalSar, toReceiveSar, toBillSar;
   final List<int> billIds, receiptIds;
+
+  /// Test RFQs / POs: receipts / bills read from the test copy and when
+  /// (ms; `odooTestPurchaseDocs`).
+  final List<int> readReceiptIds, readBillIds;
+  final int? docsAt;
   final int lineCount;
   final bool hasPdf, gone;
   final List<ErpFile> files;
   final List<ErpPurchaseLine> lines;
+
+  /// Odoo's write_date (conflict check for commands on test RFQs).
+  final String? writeDate;
+
+  /// Terms and conditions (notes) — test RFQs only.
+  final String terms;
+
+  /// Written from WPC on the Odoo TEST database.
+  final bool test;
+  final String createdBy;
+  final List<ErpLineQty> lineQty;
 
   /// RFQ (draft / sent / waiting for approval).
   bool get isRfq => state == 'draft' || state == 'sent' || state == 'to approve';

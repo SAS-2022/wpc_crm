@@ -162,3 +162,13 @@ test('more: further docs under the same id', async () => {
   await syncModel({ odoo: null, store, spec, now: 1 });
   assert.deepEqual(store.docs['erp_extra/1'], { r: [1, 2], syncedAt: 1 });
 });
+
+test('products: every warehouse read has a key, null = no stock (merged writes clear old numbers)', () => {
+  const stock = stockOf({ 7: [{ id: 827, qty_available: 1145, free_qty: 1145, virtual_available: 1145 }], 9: [{ id: 827, qty_available: 0 }] });
+  const out = toProductDocs({ id: 827, name: 'SW 062 Vizon 280*210*18', type: 'consu', is_storable: true },
+    { stock, warehouses: [{ id: 1 }, { id: 7 }, { id: 9 }] });
+  assert.equal(out.doc.stock['9'], null);
+  assert.equal(out.doc.stock['1'], null);
+  assert.equal(out.doc.stock['7'].onHand, 1145);
+  assert.equal(out.doc.onHand, 1145);
+});

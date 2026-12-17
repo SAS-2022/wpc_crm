@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/latin_digits.dart';
 import '../../../core/app_user.dart';
 import '../../../core/erp_access.dart';
 import '../../../core/fuzzy_search.dart';
@@ -390,7 +391,16 @@ class _TestDocPdfButtonState extends State<TestDocPdfButton> {
 }
 
 /// "Sending to Odoo…" until the command is done; done = open the order.
-Future<void> showCommandProgress(BuildContext context, String commandId, {bool openOrder = false}) async {
+/// [openBase] = where the order page lives (quotations, or test RFQs at
+/// /erp/purchase/test); [onDone] runs instead of opening a page (min / max).
+Future<void> showCommandProgress(
+  BuildContext context,
+  String commandId, {
+  bool openOrder = false,
+  String openBase = '/erp/sales/test',
+  void Function(OdooCommand c)? onDone,
+}) async {
+  var fired = false;
   final orderId = await showDialog<int>(
     context: context,
     barrierDismissible: false,
@@ -399,7 +409,10 @@ Future<void> showCommandProgress(BuildContext context, String commandId, {bool o
       final c = ref.watch(odooCommandProvider(commandId)).value;
       if (c != null && c.status == 'done') {
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (fired) return;
+          fired = true;
           if (Navigator.of(ctx).canPop()) Navigator.of(ctx).pop(c.orderId);
+          onDone?.call(c);
         });
       }
       final failed = c?.status == 'failed';
@@ -424,7 +437,7 @@ Future<void> showCommandProgress(BuildContext context, String commandId, {bool o
       );
     }),
   );
-  if (openOrder && orderId != null && context.mounted) context.go('/erp/sales/test/$orderId');
+  if (openOrder && orderId != null && context.mounted) context.go('$openBase/$orderId');
 }
 
 /// One editable line of the form: a product, a section or a note.
@@ -484,7 +497,7 @@ class _Row {
   bool get isProduct => kind == null;
 
   static String _num(double v) => v == v.roundToDouble() ? v.toInt().toString() : '$v';
-  static double? _parse(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
+  static double? _parse(String s) => double.tryParse(latinDigits(s).trim().replaceAll(',', '.'));
 
   void pick(ErpProduct p) {
     product = p;
@@ -843,7 +856,7 @@ class _QuoteFormScreenState extends ConsumerState<QuoteFormScreen> {
 
     // --- Lines (Odoo-like table on wide screens, cards on phones) ---------
     const qtyW = 110.0, priceW = 130.0, discW = 90.0, subW = 120.0, delW = 40.0, gap = 8.0, dragW = 28.0;
-    final numbers = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))];
+    final numbers = numberInputFormatters;
 
     Widget productBox(_Row r, int i) {
       final p = r.product;

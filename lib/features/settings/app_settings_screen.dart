@@ -1,4 +1,5 @@
 import '../hr/hr_people.dart';
+import '../../core/latin_digits.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -217,7 +218,7 @@ class _NumberDialogState extends State<_NumberDialog> {
               controller: _controller,
               autofocus: true,
               keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              inputFormatters: [const LatinDigitsFormatter(), FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(
                 border: const OutlineInputBorder(),
                 errorText: _error,

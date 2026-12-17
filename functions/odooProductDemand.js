@@ -13,7 +13,7 @@ const { ALLOWED_COMPANY_IDS } = require('./odoo');
 
 const CTX = { allowed_company_ids: ALLOWED_COMPANY_IDS };
 const COMPANY = ['company_id', 'in', ALLOWED_COMPANY_IDS];
-const MOVE_FIELDS = ['picking_id', 'picking_type_id', 'location_id', 'quantity', 'product_uom', 'origin', 'reference',
+const MOVE_FIELDS = ['picking_id', 'picking_type_id', 'location_id', 'quantity', 'product_uom_qty', 'product_uom', 'origin', 'reference',
   'raw_material_production_id', 'partner_id', 'state', 'date'];
 
 /** ~4 Odoo calls (1.1 s apart). */
@@ -61,6 +61,7 @@ function shapeDemand({ moves = [], locations = [], pickings = [], lines = [], or
       day: saudiDay(str(p.scheduled_date) || str(m.date)),
       qty: round2(num(m.quantity)),
       uom: m2oName(m.product_uom),
+      demand: round2(num(m.product_uom_qty)),
       partial: m.state === 'partially_available',
     };
   }).sort((a, b) => (a.scheduled || '').localeCompare(b.scheduled || '') || a.moveId - b.moveId);

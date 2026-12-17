@@ -82,17 +82,44 @@ const LIVE_WRITES = false;
 // What a writer may do: model → create / write fields and methods. Order
 // lines are written only through sale.order's `order_line` commands
 // (0 = add, 1 = change, 2 = remove a line of a quotation).
+const LINE_FIELDS_ALLOWED = ['product_id', 'product_uom_qty', 'price_unit', 'discount', 'name', 'sequence', 'display_type'];
+// Purchase order lines (ERP phase 2, Purchasing, 2026-12-17).
+const PO_LINE_FIELDS_ALLOWED = ['product_id', 'product_qty', 'price_unit', 'discount', 'name', 'sequence', 'display_type', 'date_planned'];
 const WRITE_ALLOWED = {
   'sale.order': {
     create: ['partner_id', 'company_id', 'user_id', 'validity_date', 'client_order_ref', 'note', 'sale_order_template_id', 'order_line'],
     write: ['validity_date', 'client_order_ref', 'note', 'order_line'],
     // get_portal_url makes the portal access token (for the PDF) when missing.
     methods: ['action_confirm', 'action_cancel', 'action_draft', 'get_portal_url'],
+    lineFields: LINE_FIELDS_ALLOWED,
   },
   // Invoices: only the portal link (for Odoo's invoice PDF on test quotations).
   'account.move': { methods: ['get_portal_url'] },
+  // RFQs / purchase orders from WPC (2026-12-17).
+  'purchase.order': {
+    create: ['partner_id', 'company_id', 'user_id', 'date_planned', 'partner_ref', 'notes', 'origin', 'order_line'],
+    write: ['date_planned', 'partner_ref', 'notes', 'order_line'],
+    methods: ['button_confirm', 'button_cancel', 'button_draft', 'get_portal_url'],
+    lineFields: PO_LINE_FIELDS_ALLOWED,
+  },
+  // Receiving from WPC (2026-12-17): received quantity per move, then validate.
+  'stock.move': { write: ['quantity', 'picked'] },
+  // Returns to the vendor (2026-12-17): the reason as the transfer's note;
+  // action_assign reserves the goods to send back.
+  'stock.picking': { write: ['note'], methods: ['button_validate', 'action_assign'] },
+  // Odoo's return wizard: made for a receipt, quantity + to_refund per line.
+  'stock.return.picking': {
+    create: ['picking_id'],
+    write: ['product_return_moves'],
+    methods: ['action_create_returns'],
+    returnLineFields: ['quantity', 'to_refund'],
+  },
+  // Min / max calculated in WPC (2026-12-17): reordering rules.
+  'stock.warehouse.orderpoint': {
+    create: ['product_id', 'warehouse_id', 'location_id', 'company_id', 'product_min_qty', 'product_max_qty', 'trigger'],
+    write: ['product_min_qty', 'product_max_qty'],
+  },
 };
-const LINE_FIELDS_ALLOWED = ['product_id', 'product_uom_qty', 'price_unit', 'discount', 'name', 'sequence', 'display_type'];
 
 /** Throws unless [vals] only has allowed keys (and allowed order line commands). */
 function checkValues(model, op, vals) {
@@ -101,11 +128,18 @@ function checkValues(model, op, vals) {
   for (const k of Object.keys(vals || {})) {
     if (!allowed.includes(k)) throw new Error(`Refused: field ${k} on ${model}`);
   }
+  // Return wizard lines: change only (command 1), quantity / to_refund.
+  for (const cmd of vals.product_return_moves || []) {
+    if (!Array.isArray(cmd) || cmd[0] !== 1) throw new Error('Refused: return line command');
+    for (const k of Object.keys(cmd[2] || {})) {
+      if (!(WRITE_ALLOWED[model].returnLineFields || []).includes(k)) throw new Error(`Refused: return line field ${k}`);
+    }
+  }
   for (const cmd of vals.order_line || []) {
     if (!Array.isArray(cmd) || ![0, 1, 2].includes(cmd[0])) throw new Error('Refused: order line command');
     if (cmd[0] === 2) continue;
     for (const k of Object.keys(cmd[2] || {})) {
-      if (!LINE_FIELDS_ALLOWED.includes(k)) throw new Error(`Refused: line field ${k}`);
+      if (!(WRITE_ALLOWED[model].lineFields || []).includes(k)) throw new Error(`Refused: line field ${k}`);
     }
   }
 }
@@ -177,4 +211,4 @@ function odooWriter({ login, apiKey, url = TEST_URL, db = TEST_DB, fetchFn = fet
   };
 }
 
-module.exports = { odooWriter, checkValues, WRITE_ALLOWED, TEST_URL, TEST_DB, LIVE_WRITES, odooClient, IGNORED_COMPANY_IDS, ALLOWED_COMPANY_IDS, READ_METHODS, ODOO_URL, ODOO_DB };
+module.exports = { odooWriter, checkValues, WRITE_ALLOWED, LINE_FIELDS_ALLOWED, PO_LINE_FIELDS_ALLOWED, TEST_URL, TEST_DB, LIVE_WRITES, odooClient, IGNORED_COMPANY_IDS, ALLOWED_COMPANY_IDS, READ_METHODS, ODOO_URL, ODOO_DB };

@@ -83,7 +83,7 @@ class ErpTable<T> extends StatelessWidget {
         c,
         second.isEmpty
             ? Text(text, style: style)
-            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            : Column(crossAxisAlignment: c.numeric ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
                 Text(text, style: style),
                 Text(second, style: theme.textTheme.bodySmall),
               ]),

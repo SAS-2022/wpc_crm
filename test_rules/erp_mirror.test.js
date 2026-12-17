@@ -16,6 +16,7 @@ const users = {
   kam: { role: 'kam', email: 'kam@woodpanelsco.com', erpAccess: { products: 'all', sales: 'team', accounting: 'team' } },
   procurement: { role: 'procurement', email: 'buy@woodpanelsco.com', erpAccess: { products: 'all', purchasing: 'all', stock: 'all', costs: true } },
   logistics: { role: 'logistics_manager', email: 'lm@woodpanelsco.com', erpAccess: { products: 'all', stock: 'all' } },
+  ws: { role: 'warehouse_supervisor', email: 'ws@woodpanelsco.com', erpAccess: { products: 'all', stock: 'all', receives: true } },
   hr: { role: 'hr', email: 'hr@woodpanelsco.com' },
   lmEditor: { role: 'logistics_manager', email: 'lm2@woodpanelsco.com' },
   driver: { role: 'driver', email: 'd@woodpanelsco.com' },
@@ -28,6 +29,8 @@ const paths = [
   'erp_vendor_bills/909', 'erp_vendor_bill_lines/909', 'erp_landed_costs/909',
   'erp_test_sale_orders/909', 'erp_test_sale_lines/909',
   'erp_test_deliveries/909', 'erp_test_delivery_moves/909', 'erp_test_invoices/909', 'erp_test_invoice_lines/909',
+  'erp_test_purchase_orders/909', 'erp_test_purchase_lines/909', 'erp_reorder/909',
+  'erp_test_receipts/909', 'erp_test_receipt_moves/909', 'erp_test_vendor_bills/909', 'erp_test_vendor_bill_lines/909',
 ];
 // 909 belongs to exec (team: kam); 910 to nobody.
 const owners = { ownerIds: ['exec'], teamIds: ['exec', 'kam'] };
@@ -153,6 +156,60 @@ test('commands: queued by oneself, test target only, nobody changes them; only o
   await assertFails(getDoc(doc(fs('kam'), 'odoo_commands', ref.id)));
   await assertFails(updateDoc(doc(fs('exec'), 'odoo_commands', ref.id), { status: 'done' }));
   await assertFails(deleteDoc(doc(fs('exec'), 'odoo_commands', ref.id)));
+});
+
+// --- RFQs / POs and min / max from WPC (phase 2, Purchasing, 2026-12-17) -------
+test('purchase commands: Purchasing "all" only, test target, known keys', async () => {
+  const po = (uid, extra = {}) => ({
+    kind: 'po.create', target: 'test', byId: uid, at: serverTimestamp(), status: 'queued',
+    partnerId: 70, companyId: 1, plannedDate: '2027-02-01', vendorRef: 'Q1', lines: [{ productId: 9, qty: 100 }], ...extra,
+  });
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), po('procurement')));
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), po('procurement', {
+    kind: 'minmax.apply', partnerId: null, companyId: null, plannedDate: null, vendorRef: null, lines: null,
+    items: [{ productId: 9, min: 10, max: 20 }],
+  })));
+  await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), po('exec')));
+  await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), po('procurement', { target: 'live' })));
+  await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), po('procurement', { validity: '2026-12-30' })));
+  // A quotation key list doesn't carry purchase keys.
+  await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), quote('exec', { plannedDate: '2027-01-01' })));
+});
+
+test('test POs + reorder data: Purchasing "all"; settings/reorder writable by it and admins', async () => {
+  for (const p of ['erp_test_purchase_orders/910', 'erp_test_purchase_lines/910', 'erp_reorder/910',
+    'erp_test_vendor_bills/910', 'erp_test_vendor_bill_lines/910']) {
+    await assertSucceeds(read('procurement', p));
+    await assertFails(read('exec', p));
+    await assertFails(read('logistics', p));
+  }
+  await assertSucceeds(setDoc(doc(fs('procurement'), 'settings/reorder'), { coverMonths: 3 }));
+  await assertFails(setDoc(doc(fs('procurement'), 'settings/visitRules'), { a: 1 }));
+  await assertFails(setDoc(doc(fs('exec'), 'settings/reorder'), { coverMonths: 3 }));
+});
+
+test('receiving: Stock "all" reads test receipts and queues receipt.validate only', async () => {
+  for (const p of ['erp_test_receipts/910', 'erp_test_receipt_moves/910']) {
+    await assertSucceeds(read('ws', p));
+    await assertFails(read('exec', p));
+  }
+  await assertFails(read('ws', 'erp_test_vendor_bills/910'));
+  await assertFails(read('ws', 'erp_test_purchase_orders/910'));
+  const rc = (uid, extra = {}) => ({
+    kind: 'receipt.validate', target: 'test', byId: uid, at: serverTimestamp(), status: 'queued',
+    pickingId: 14280, baseWriteDate: '2026-12-17 07:50:57', lines: [{ moveId: 1, qty: 2 }], backorder: true, ...extra,
+  });
+  await assertSucceeds(addDoc(collection(fs('ws'), 'odoo_commands'), rc('ws')));
+  await assertFails(addDoc(collection(fs('ws'), 'odoo_commands'), rc('exec')));
+  await assertFails(addDoc(collection(fs('ws'), 'odoo_commands'), rc('ws', { target: 'live' })));
+  await assertFails(addDoc(collection(fs('ws'), 'odoo_commands'), rc('ws', { partnerId: 70 })));
+  await assertFails(addDoc(collection(fs('ws'), 'odoo_commands'), rc('ws', { kind: 'po.create' })));
+  await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), rc('exec')));
+  // Returns to the vendor (same people).
+  const ret = { kind: 'receipt.return', backorder: null, baseWriteDate: null, reason: 'damaged', reasonNote: 'cracked' };
+  await assertSucceeds(addDoc(collection(fs('ws'), 'odoo_commands'), rc('ws', ret)));
+  await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), rc('exec', ret)));
+  await assertFails(addDoc(collection(fs('ws'), 'odoo_commands'), rc('ws', { ...ret, kind: 'receipt.delete' })));
 });
 
 test('odoo_links: readable with a Sales level, not without', async () => {

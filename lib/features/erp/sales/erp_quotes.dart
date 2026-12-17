@@ -138,9 +138,13 @@ class OdooCommand {
       : status = '${m['status'] ?? ''}',
         error = '${m['error'] ?? ''}',
         orderId = ((m['result'] as Map?)?['orderId'] as num?)?.toInt(),
-        orderName = '${(m['result'] as Map?)?['name'] ?? ''}';
+        orderName = '${(m['result'] as Map?)?['name'] ?? ''}',
+        result = m['result'] is Map ? (m['result'] as Map).map((k, v) => MapEntry('$k', v)) : const {};
 
   final String id, status, error, orderName;
+
+  /// What the function reported (e.g. min / max: updated, created, unchanged).
+  final Map<String, Object?> result;
   final int? orderId;
 
   bool get finished => status == 'done' || status == 'failed' || status == 'conflict';

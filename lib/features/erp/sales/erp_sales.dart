@@ -16,19 +16,26 @@ String _str(Object? v) => v is String ? v : '';
 /// One move of a delivery (product, demand, done).
 class ErpDeliveryMove {
   ErpDeliveryMove(Map<String, Object?> m)
-      : productId = (m['productId'] as num?)?.toInt(),
+      : id = (m['id'] as num?)?.toInt(),
+        productId = (m['productId'] as num?)?.toInt(),
         product = _str(m['product']),
         ref = _str(m['ref']),
         decorCode = _str(m['decorCode']),
         description = _str(m['description']),
         demand = _num(m['demand']),
         done = _num(m['done']),
+        returned = _num(m['returned']),
         uom = _str(m['uom']),
         state = _str(m['state']);
 
+  /// Odoo stock.move id (receiving writes the received quantity on it).
+  final int? id;
   final int? productId;
   final String product, ref, decorCode, description, uom, state;
   final double demand, done;
+
+  /// Test receipts: how much of a received line went back to the vendor.
+  final double returned;
 
   String get name => product.isNotEmpty ? product : description;
 }
@@ -68,6 +75,7 @@ class ErpDelivery {
         qty = _num(m['qty']),
         products = _str(m['products']),
         gone = m['gone'] == true,
+        writeDate = _str(m['writeDate']).isEmpty ? null : _str(m['writeDate']),
         moves = [for (final r in (m['moves'] as List? ?? const [])) ErpDeliveryMove(_map(r))];
 
   final int id;
@@ -83,6 +91,9 @@ class ErpDelivery {
   final int moveCount;
   final double qty;
   final List<ErpDeliveryMove> moves;
+
+  /// Odoo's write_date (receiving refuses when it moved meanwhile).
+  final String? writeDate;
 
   bool get isDone => state == 'done';
   bool get isCancelled => state == 'cancel';
@@ -105,6 +116,14 @@ class ErpDelivery {
   final int? testOrderId;
 
   ErpDelivery withMoves(List<Object?> rows) => ErpDelivery({..._raw, 'moves': rows});
+
+  /// Test receipts (2026-12-17): a return to the vendor, of which receipt,
+  /// why ('damaged' | 'wrongItem' | 'extra' | 'quality' | 'other') and notes.
+  bool get isReturn => _raw['isReturn'] == true;
+  String get returnOf => _str(_raw['returnOf']);
+  int? get returnOfId => (_raw['returnOfId'] as num?)?.toInt();
+  String get returnReason => _str(_raw['returnReason']);
+  String get returnNote => _str(_raw['returnNote']);
 }
 
 String deliveryStateLabel(AppLocalizations l10n, String s) => switch (s) {

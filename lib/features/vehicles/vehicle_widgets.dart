@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/latin_digits.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -245,7 +246,7 @@ class _KmDayDialogState extends State<_KmDayDialog> {
             controller: _km,
             autofocus: true,
             keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            inputFormatters: [const LatinDigitsFormatter(), FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(labelText: l10n.odometerKm),
           ),
           ListTile(

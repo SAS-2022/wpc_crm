@@ -11578,6 +11578,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get demandPartial => 'Partly reserved';
 
   @override
+  String demandPartialOf(String qty) {
+    return 'Partly reserved – needs $qty';
+  }
+
+  @override
   String demandValidUntil(String date) {
     return 'valid until $date';
   }
@@ -11862,4 +11867,638 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get erpAccessQuotesHint =>
       'May create, edit, confirm and cancel quotations from WPC for the customers their Sales level covers (Odoo test database for now)';
+
+  @override
+  String get erpAccessPurchases => 'Purchase orders';
+
+  @override
+  String get erpAccessPurchasesHint =>
+      'May create, edit, confirm and cancel RFQs / purchase orders and write the calculated min / max to Odoo (Odoo test database for now). Needs Purchasing \"all\"';
+
+  @override
+  String get poTestTitle => 'Test RFQs';
+
+  @override
+  String get poTestEmpty =>
+      'No RFQs made from WPC yet. Tap \"New RFQ\" – it is written to the Odoo test database, never the live one.';
+
+  @override
+  String get poNew => 'New RFQ';
+
+  @override
+  String get poCreate => 'Create RFQ';
+
+  @override
+  String get poDocsChecking => 'Checking Odoo for receipts and bills…';
+
+  @override
+  String get poDocsCheck => 'Check Odoo for receipts and bills';
+
+  @override
+  String poDocsChecked(String time) {
+    return 'Receipts and bills read from Odoo at $time';
+  }
+
+  @override
+  String get poCreateOrder => 'Create purchase order';
+
+  @override
+  String get poCreateOrderHint =>
+      'Creates the order in Odoo and confirms it at once, without the RFQ step (for products bought without asking the supplier first)';
+
+  @override
+  String poEditTitle(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get poConfirm => 'Confirm order';
+
+  @override
+  String poConfirmAsk(String name) {
+    return 'Confirm $name as a purchase order?';
+  }
+
+  @override
+  String poCancelAsk(String name) {
+    return 'Cancel $name?';
+  }
+
+  @override
+  String get poToDraft => 'Back to RFQ';
+
+  @override
+  String get poNotAllowed =>
+      'You may not create purchase orders. Ask the sales manager to turn on \"Purchase orders\" for you on ERP access.';
+
+  @override
+  String get poNeedVendor => 'Pick the vendor';
+
+  @override
+  String get poTerms => 'Terms and conditions';
+
+  @override
+  String get poTermsHint =>
+      'Optional – shipping, packing, payment … (printed on the RFQ)';
+
+  @override
+  String get poPriceHint =>
+      'Leave the price empty and Odoo uses the vendor\'s price list. Each line shows what is already on order and how many customers have the item on an open quotation.';
+
+  @override
+  String get poOdooPrice => 'Odoo price';
+
+  @override
+  String poEstimate(String amount) {
+    return 'Estimate (typed prices): $amount';
+  }
+
+  @override
+  String get poProductInfo => 'Stock, orders and min / max';
+
+  @override
+  String poAlreadyOrdered(String qty, String uom, String orders) {
+    return 'Already ordered: $qty $uom still to arrive on $orders';
+  }
+
+  @override
+  String poQuotedBy(int customers, int orders, String qty, String uom) {
+    String _temp0 = intl.Intl.pluralLogic(
+      customers,
+      locale: localeName,
+      other: '$customers customers',
+      one: '1 customer',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      orders,
+      locale: localeName,
+      other: '$orders open quotations',
+      one: '1 open quotation',
+    );
+    return 'Quoted to $_temp0 on $_temp1 ($qty $uom)';
+  }
+
+  @override
+  String poQuotedShort(int customers, String qty) {
+    return '$customers customers · $qty';
+  }
+
+  @override
+  String poFreeStock(String qty, String uom) {
+    return 'Free $qty $uom';
+  }
+
+  @override
+  String poSoldMonth(String qty) {
+    return 'sells $qty a month';
+  }
+
+  @override
+  String poMinMax(String min, String max) {
+    return 'min / max $min / $max';
+  }
+
+  @override
+  String poVendorPrice(String price) {
+    return 'vendor price $price';
+  }
+
+  @override
+  String poBelowMin(String qty, String uom) {
+    return 'Below min – order $qty $uom to reach max';
+  }
+
+  @override
+  String get poCoversMax => 'This RFQ brings the stock up to max';
+
+  @override
+  String get poOnRfqs => 'On RFQs';
+
+  @override
+  String get poOpenOrders => 'Open RFQs and purchase orders';
+
+  @override
+  String get poNoOpenOrders => 'Nothing on order.';
+
+  @override
+  String get poOpenQty => 'Still to arrive';
+
+  @override
+  String get poTestTag => 'test';
+
+  @override
+  String get poVendorPrices => 'Vendor prices (Odoo)';
+
+  @override
+  String poMinQty(String qty) {
+    return 'from $qty';
+  }
+
+  @override
+  String get poStockPerWarehouse => 'Stock in each warehouse';
+
+  @override
+  String get reorderTitle => 'Min / max';
+
+  @override
+  String get reorderEmpty => 'No products match.';
+
+  @override
+  String get reorderFirstSync =>
+      'The planning data is read from Odoo every 15 minutes – tap \"Read Odoo now\" for the first read.';
+
+  @override
+  String reorderToOrderShort(String qty, String uom) {
+    return 'Order $qty $uom';
+  }
+
+  @override
+  String reorderCardSold(String qty, String uom, String free) {
+    return 'Sells $qty $uom a month · free $free';
+  }
+
+  @override
+  String reorderCardMinMax(String calc, String odoo) {
+    return 'Min / max $calc · Odoo $odoo';
+  }
+
+  @override
+  String get reorderColAverage => 'Sold a month';
+
+  @override
+  String get reorderColOnOrder => 'On order';
+
+  @override
+  String get reorderColQuoted => 'Quoted to customers';
+
+  @override
+  String get reorderColLead => 'Lead days';
+
+  @override
+  String get reorderColSuggested => 'Min / max (calculated)';
+
+  @override
+  String get reorderColOdoo => 'Min / max in Odoo';
+
+  @override
+  String get reorderColToOrder => 'To order';
+
+  @override
+  String reorderMonthsShort(String months) {
+    return '$months months of stock';
+  }
+
+  @override
+  String reorderRfqShort(String qty) {
+    return '+ $qty on RFQs';
+  }
+
+  @override
+  String reorderCustomers(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n customers',
+      one: '1 customer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reorderNoSales => 'no sales';
+
+  @override
+  String reorderTestApplied(String minmax) {
+    return 'test DB: $minmax';
+  }
+
+  @override
+  String reorderBelowCount(int n) {
+    return 'Below min ($n)';
+  }
+
+  @override
+  String reorderDiffersCount(int n) {
+    return 'Differs from Odoo ($n)';
+  }
+
+  @override
+  String reorderNoRuleCount(int n) {
+    return 'No rule in Odoo ($n)';
+  }
+
+  @override
+  String reorderOnOrderCount(int n) {
+    return 'On order ($n)';
+  }
+
+  @override
+  String reorderQuotedCount(int n) {
+    return 'Quoted to customers ($n)';
+  }
+
+  @override
+  String reorderNoSalesCount(int n) {
+    return 'No sales ($n)';
+  }
+
+  @override
+  String reorderApplyButton(int n) {
+    return 'Write min / max to Odoo ($n)';
+  }
+
+  @override
+  String reorderRfqButton(int n) {
+    return 'New RFQ with the $n below min';
+  }
+
+  @override
+  String get reorderApplyTitle => 'Write min / max to Odoo';
+
+  @override
+  String reorderApplyAsk(int n, String warehouse) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n products',
+      one: '1 product',
+    );
+    return 'Write the calculated min / max of $_temp0 to the reordering rules of $warehouse on the Odoo TEST database? Missing rules are created.';
+  }
+
+  @override
+  String get reorderApplyLimit =>
+      'At most 300 at once – the first 300 shown are written.';
+
+  @override
+  String get reorderApply => 'Write';
+
+  @override
+  String reorderApplied(
+    String updated,
+    String created,
+    String unchanged,
+    String failed,
+  ) {
+    return 'Odoo test database: $updated changed, $created added, $unchanged already right, $failed failed';
+  }
+
+  @override
+  String get reorderSummaryHint =>
+      'Tap a product for its orders, vendor prices and customers\' quotations. The buttons work on the products shown (use the filters).';
+
+  @override
+  String get reorderSettingsTitle => 'Min / max settings';
+
+  @override
+  String reorderSettingsLine(
+    int months,
+    String cover,
+    int lead,
+    String warehouse,
+  ) {
+    return 'Average of $months months · keep $cover months of stock · lead time $lead days · $warehouse';
+  }
+
+  @override
+  String get reorderFormula =>
+      'Min = average sold a month × months of stock to keep. Max = Min + what sells during the lead time. One number per product for the whole company, rounded up to the Odoo rule\'s order multiple, written to the replenishment warehouse\'s rule.';
+
+  @override
+  String get reorderSalesMonths => 'Months of sales (average)';
+
+  @override
+  String get reorderCoverMonths => 'Months of stock to keep (min)';
+
+  @override
+  String get reorderLeadDaysLabel => 'Lead time (days)';
+
+  @override
+  String get reorderWarehouse => 'Replenishment warehouse (Odoo rule)';
+
+  @override
+  String get reorderVendorLead => 'Lead time per vendor';
+
+  @override
+  String get reorderVendorLeadAdd => 'Vendor lead time';
+
+  @override
+  String get reorderVendorLeadNone => 'Same lead time for every vendor.';
+
+  @override
+  String reorderLeadDays(int n) {
+    return '$n days';
+  }
+
+  @override
+  String get reorderSettingsSaved => 'Min / max settings saved';
+
+  @override
+  String get reorderMinMaxTitle => 'Min / max';
+
+  @override
+  String reorderExplain(
+    String avg,
+    String uom,
+    int months,
+    String cover,
+    String min,
+    int lead,
+    String max,
+  ) {
+    return 'Sells $avg $uom a month (average of $months months). Min = $avg × $cover months = $min. Max = Min + $lead days of sales = $max.';
+  }
+
+  @override
+  String get reorderOdooNone =>
+      'Odoo has no reordering rule for it in the replenishment warehouse.';
+
+  @override
+  String reorderOdooIs(String min, String max) {
+    return 'In Odoo now: min $min, max $max.';
+  }
+
+  @override
+  String poLastPaid(
+    String price,
+    String uom,
+    String vendor,
+    String order,
+    String date,
+  ) {
+    return 'Last paid $price / $uom to $vendor · $order · $date';
+  }
+
+  @override
+  String get poLastPrices => 'Last prices paid';
+
+  @override
+  String get receiveTitle => 'Receive goods';
+
+  @override
+  String get receiveCheck => 'Read the open receipts from Odoo again';
+
+  @override
+  String get receiveChecking => 'Reading the open receipts from Odoo…';
+
+  @override
+  String receiveChecked(String time) {
+    return 'Read from Odoo at $time';
+  }
+
+  @override
+  String get receiveSearch => 'Search receipt, vendor, order or product';
+
+  @override
+  String get receiveEmpty => 'No receipts waiting to be received';
+
+  @override
+  String receiveLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String receiveOrdered(String qty, String uom) {
+    return 'Ordered $qty $uom';
+  }
+
+  @override
+  String get receiveReceived => 'Received';
+
+  @override
+  String receiveGot(String qty, String uom) {
+    return 'Received $qty $uom';
+  }
+
+  @override
+  String get receiveAllOfIt => 'All of it arrived';
+
+  @override
+  String get receiveFillAll => 'Everything arrived';
+
+  @override
+  String get receiveClearAll => 'Clear all';
+
+  @override
+  String get receiveValidate => 'Validate receipt';
+
+  @override
+  String receiveExpected(String day) {
+    return 'Expected $day';
+  }
+
+  @override
+  String get receiveViewOnly =>
+      'You can see this receipt but not validate it. Ask the sales manager (Settings → ERP access → Receive goods).';
+
+  @override
+  String receiveNotOpen(String state) {
+    return 'This receipt is $state – nothing to receive.';
+  }
+
+  @override
+  String get receiveEnterQty => 'Enter at least one received quantity';
+
+  @override
+  String get receiveShortTitle => 'Not everything arrived';
+
+  @override
+  String get receiveShortBody =>
+      'Some products arrived short. Will the rest still come from the supplier?';
+
+  @override
+  String get receiveBackorder => 'Yes – keep the rest as a backorder';
+
+  @override
+  String get receiveNoBackorder => 'No – close it short';
+
+  @override
+  String get receiveOverTitle => 'More than ordered';
+
+  @override
+  String get receiveOverBody =>
+      'Some quantities are more than what was ordered. Receive them anyway?';
+
+  @override
+  String get receiveAnyway => 'Receive anyway';
+
+  @override
+  String receiveDone(String name) {
+    return '$name received';
+  }
+
+  @override
+  String receiveDoneBackorder(String name, String backorder) {
+    return '$name received – the rest is waiting in $backorder';
+  }
+
+  @override
+  String get erpAccessReceives => 'Receive goods';
+
+  @override
+  String get erpAccessReceivesHint =>
+      'May enter received quantities and validate receipts (Odoo test database for now). Needs Deliveries & receipts \"all\"';
+
+  @override
+  String receiveToReceive(int count) {
+    return 'To receive ($count)';
+  }
+
+  @override
+  String receiveReceivedTab(int count) {
+    return 'Received ($count)';
+  }
+
+  @override
+  String get receiveNoneReceived => 'Nothing received in the last 30 days';
+
+  @override
+  String get returnToVendor => 'Return to supplier';
+
+  @override
+  String returnTitle(String name) {
+    return 'Return – $name';
+  }
+
+  @override
+  String returnSent(String qty, String uom) {
+    return 'Sent back $qty $uom';
+  }
+
+  @override
+  String returnReturnedQty(String qty, String uom) {
+    return 'returned $qty $uom';
+  }
+
+  @override
+  String returnOfReceipt(String name) {
+    return 'Return of $name';
+  }
+
+  @override
+  String returnsTitle(int count) {
+    return 'Returns to the supplier ($count)';
+  }
+
+  @override
+  String get returnHowMany => 'How much goes back?';
+
+  @override
+  String get returnQtyLabel => 'Return';
+
+  @override
+  String get returnAllOfIt => 'Return all of it';
+
+  @override
+  String returnAtMost(String qty) {
+    return 'At most $qty';
+  }
+
+  @override
+  String get returnReasonTitle => 'Reason *';
+
+  @override
+  String get returnReasonDamaged => 'Damaged';
+
+  @override
+  String get returnReasonWrongItem => 'Wrong item';
+
+  @override
+  String get returnReasonExtra => 'More than ordered';
+
+  @override
+  String get returnReasonQuality => 'Quality problem';
+
+  @override
+  String get returnReasonOther => 'Other';
+
+  @override
+  String get returnNote => 'Details (optional)';
+
+  @override
+  String get returnNoteRequired => 'Details *';
+
+  @override
+  String get returnProblemQty => 'Enter how much goes back';
+
+  @override
+  String get returnProblemTooMuch =>
+      'More than what can still go back on a line';
+
+  @override
+  String get returnProblemReason => 'Pick a reason';
+
+  @override
+  String get returnProblemNote => 'Write why the goods go back';
+
+  @override
+  String get returnLowersReceived =>
+      'The purchase order\'s received quantity goes down by what goes back, so accounting expects a credit note or a replacement from the supplier.';
+
+  @override
+  String returnConfirmTitle(String vendor) {
+    return 'Return to $vendor?';
+  }
+
+  @override
+  String get returnConfirmBody =>
+      'The goods leave the stock now and Odoo records the return.';
+
+  @override
+  String returnDone(String name) {
+    return 'Returned – $name';
+  }
+
+  @override
+  String get returnNothingLeft =>
+      'Everything of this receipt has gone back already.';
+
+  @override
+  String get returnPill => 'Return';
 }

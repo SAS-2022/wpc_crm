@@ -97,3 +97,7 @@ test('toLandedCostDocs: cost lines, POs / receipts of our companies only, bill',
   assert.equal(d.billId, 82188);
   assert.equal(d.month, '2026-12');
 });
+
+test('readPurchaseOrders is exported (WPC reads test RFQs back with it)', () => {
+  assert.equal(typeof require('./purchase').readPurchaseOrders, 'function');
+});

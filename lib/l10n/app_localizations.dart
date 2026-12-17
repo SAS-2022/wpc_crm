@@ -18771,6 +18771,12 @@ abstract class AppLocalizations {
   /// **'Partly reserved'**
   String get demandPartial;
 
+  /// No description provided for @demandPartialOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly reserved – needs {qty}'**
+  String demandPartialOf(String qty);
+
   /// No description provided for @demandValidUntil.
   ///
   /// In en, this message translates to:
@@ -19255,6 +19261,936 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'May create, edit, confirm and cancel quotations from WPC for the customers their Sales level covers (Odoo test database for now)'**
   String get erpAccessQuotesHint;
+
+  /// No description provided for @erpAccessPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase orders'**
+  String get erpAccessPurchases;
+
+  /// No description provided for @erpAccessPurchasesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'May create, edit, confirm and cancel RFQs / purchase orders and write the calculated min / max to Odoo (Odoo test database for now). Needs Purchasing \"all\"'**
+  String get erpAccessPurchasesHint;
+
+  /// No description provided for @poTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Test RFQs'**
+  String get poTestTitle;
+
+  /// No description provided for @poTestEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No RFQs made from WPC yet. Tap \"New RFQ\" – it is written to the Odoo test database, never the live one.'**
+  String get poTestEmpty;
+
+  /// No description provided for @poNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New RFQ'**
+  String get poNew;
+
+  /// No description provided for @poCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create RFQ'**
+  String get poCreate;
+
+  /// No description provided for @poDocsChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking Odoo for receipts and bills…'**
+  String get poDocsChecking;
+
+  /// No description provided for @poDocsCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Odoo for receipts and bills'**
+  String get poDocsCheck;
+
+  /// No description provided for @poDocsChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts and bills read from Odoo at {time}'**
+  String poDocsChecked(String time);
+
+  /// No description provided for @poCreateOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Create purchase order'**
+  String get poCreateOrder;
+
+  /// No description provided for @poCreateOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Creates the order in Odoo and confirms it at once, without the RFQ step (for products bought without asking the supplier first)'**
+  String get poCreateOrderHint;
+
+  /// No description provided for @poEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String poEditTitle(String name);
+
+  /// No description provided for @poConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm order'**
+  String get poConfirm;
+
+  /// No description provided for @poConfirmAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm {name} as a purchase order?'**
+  String poConfirmAsk(String name);
+
+  /// No description provided for @poCancelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {name}?'**
+  String poCancelAsk(String name);
+
+  /// No description provided for @poToDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to RFQ'**
+  String get poToDraft;
+
+  /// No description provided for @poNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You may not create purchase orders. Ask the sales manager to turn on \"Purchase orders\" for you on ERP access.'**
+  String get poNotAllowed;
+
+  /// No description provided for @poNeedVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the vendor'**
+  String get poNeedVendor;
+
+  /// No description provided for @poTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms and conditions'**
+  String get poTerms;
+
+  /// No description provided for @poTermsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional – shipping, packing, payment … (printed on the RFQ)'**
+  String get poTermsHint;
+
+  /// No description provided for @poPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the price empty and Odoo uses the vendor\'s price list. Each line shows what is already on order and how many customers have the item on an open quotation.'**
+  String get poPriceHint;
+
+  /// No description provided for @poOdooPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo price'**
+  String get poOdooPrice;
+
+  /// No description provided for @poEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate (typed prices): {amount}'**
+  String poEstimate(String amount);
+
+  /// No description provided for @poProductInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock, orders and min / max'**
+  String get poProductInfo;
+
+  /// No description provided for @poAlreadyOrdered.
+  ///
+  /// In en, this message translates to:
+  /// **'Already ordered: {qty} {uom} still to arrive on {orders}'**
+  String poAlreadyOrdered(String qty, String uom, String orders);
+
+  /// No description provided for @poQuotedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Quoted to {customers, plural, =1{1 customer} other{{customers} customers}} on {orders, plural, =1{1 open quotation} other{{orders} open quotations}} ({qty} {uom})'**
+  String poQuotedBy(int customers, int orders, String qty, String uom);
+
+  /// No description provided for @poQuotedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{customers} customers · {qty}'**
+  String poQuotedShort(int customers, String qty);
+
+  /// No description provided for @poFreeStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Free {qty} {uom}'**
+  String poFreeStock(String qty, String uom);
+
+  /// No description provided for @poSoldMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'sells {qty} a month'**
+  String poSoldMonth(String qty);
+
+  /// No description provided for @poMinMax.
+  ///
+  /// In en, this message translates to:
+  /// **'min / max {min} / {max}'**
+  String poMinMax(String min, String max);
+
+  /// No description provided for @poVendorPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'vendor price {price}'**
+  String poVendorPrice(String price);
+
+  /// No description provided for @poBelowMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Below min – order {qty} {uom} to reach max'**
+  String poBelowMin(String qty, String uom);
+
+  /// No description provided for @poCoversMax.
+  ///
+  /// In en, this message translates to:
+  /// **'This RFQ brings the stock up to max'**
+  String get poCoversMax;
+
+  /// No description provided for @poOnRfqs.
+  ///
+  /// In en, this message translates to:
+  /// **'On RFQs'**
+  String get poOnRfqs;
+
+  /// No description provided for @poOpenOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Open RFQs and purchase orders'**
+  String get poOpenOrders;
+
+  /// No description provided for @poNoOpenOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on order.'**
+  String get poNoOpenOrders;
+
+  /// No description provided for @poOpenQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Still to arrive'**
+  String get poOpenQty;
+
+  /// No description provided for @poTestTag.
+  ///
+  /// In en, this message translates to:
+  /// **'test'**
+  String get poTestTag;
+
+  /// No description provided for @poVendorPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor prices (Odoo)'**
+  String get poVendorPrices;
+
+  /// No description provided for @poMinQty.
+  ///
+  /// In en, this message translates to:
+  /// **'from {qty}'**
+  String poMinQty(String qty);
+
+  /// No description provided for @poStockPerWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock in each warehouse'**
+  String get poStockPerWarehouse;
+
+  /// No description provided for @reorderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Min / max'**
+  String get reorderTitle;
+
+  /// No description provided for @reorderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No products match.'**
+  String get reorderEmpty;
+
+  /// No description provided for @reorderFirstSync.
+  ///
+  /// In en, this message translates to:
+  /// **'The planning data is read from Odoo every 15 minutes – tap \"Read Odoo now\" for the first read.'**
+  String get reorderFirstSync;
+
+  /// No description provided for @reorderToOrderShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {qty} {uom}'**
+  String reorderToOrderShort(String qty, String uom);
+
+  /// No description provided for @reorderCardSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sells {qty} {uom} a month · free {free}'**
+  String reorderCardSold(String qty, String uom, String free);
+
+  /// No description provided for @reorderCardMinMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Min / max {calc} · Odoo {odoo}'**
+  String reorderCardMinMax(String calc, String odoo);
+
+  /// No description provided for @reorderColAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold a month'**
+  String get reorderColAverage;
+
+  /// No description provided for @reorderColOnOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'On order'**
+  String get reorderColOnOrder;
+
+  /// No description provided for @reorderColQuoted.
+  ///
+  /// In en, this message translates to:
+  /// **'Quoted to customers'**
+  String get reorderColQuoted;
+
+  /// No description provided for @reorderColLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead days'**
+  String get reorderColLead;
+
+  /// No description provided for @reorderColSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Min / max (calculated)'**
+  String get reorderColSuggested;
+
+  /// No description provided for @reorderColOdoo.
+  ///
+  /// In en, this message translates to:
+  /// **'Min / max in Odoo'**
+  String get reorderColOdoo;
+
+  /// No description provided for @reorderColToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'To order'**
+  String get reorderColToOrder;
+
+  /// No description provided for @reorderMonthsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{months} months of stock'**
+  String reorderMonthsShort(String months);
+
+  /// No description provided for @reorderRfqShort.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {qty} on RFQs'**
+  String reorderRfqShort(String qty);
+
+  /// No description provided for @reorderCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 customer} other{{n} customers}}'**
+  String reorderCustomers(int n);
+
+  /// No description provided for @reorderNoSales.
+  ///
+  /// In en, this message translates to:
+  /// **'no sales'**
+  String get reorderNoSales;
+
+  /// No description provided for @reorderTestApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'test DB: {minmax}'**
+  String reorderTestApplied(String minmax);
+
+  /// No description provided for @reorderBelowCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Below min ({n})'**
+  String reorderBelowCount(int n);
+
+  /// No description provided for @reorderDiffersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Differs from Odoo ({n})'**
+  String reorderDiffersCount(int n);
+
+  /// No description provided for @reorderNoRuleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'No rule in Odoo ({n})'**
+  String reorderNoRuleCount(int n);
+
+  /// No description provided for @reorderOnOrderCount.
+  ///
+  /// In en, this message translates to:
+  /// **'On order ({n})'**
+  String reorderOnOrderCount(int n);
+
+  /// No description provided for @reorderQuotedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Quoted to customers ({n})'**
+  String reorderQuotedCount(int n);
+
+  /// No description provided for @reorderNoSalesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales ({n})'**
+  String reorderNoSalesCount(int n);
+
+  /// No description provided for @reorderApplyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Write min / max to Odoo ({n})'**
+  String reorderApplyButton(int n);
+
+  /// No description provided for @reorderRfqButton.
+  ///
+  /// In en, this message translates to:
+  /// **'New RFQ with the {n} below min'**
+  String reorderRfqButton(int n);
+
+  /// No description provided for @reorderApplyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write min / max to Odoo'**
+  String get reorderApplyTitle;
+
+  /// No description provided for @reorderApplyAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the calculated min / max of {n, plural, =1{1 product} other{{n} products}} to the reordering rules of {warehouse} on the Odoo TEST database? Missing rules are created.'**
+  String reorderApplyAsk(int n, String warehouse);
+
+  /// No description provided for @reorderApplyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 300 at once – the first 300 shown are written.'**
+  String get reorderApplyLimit;
+
+  /// No description provided for @reorderApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get reorderApply;
+
+  /// No description provided for @reorderApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo test database: {updated} changed, {created} added, {unchanged} already right, {failed} failed'**
+  String reorderApplied(
+    String updated,
+    String created,
+    String unchanged,
+    String failed,
+  );
+
+  /// No description provided for @reorderSummaryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a product for its orders, vendor prices and customers\' quotations. The buttons work on the products shown (use the filters).'**
+  String get reorderSummaryHint;
+
+  /// No description provided for @reorderSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Min / max settings'**
+  String get reorderSettingsTitle;
+
+  /// No description provided for @reorderSettingsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Average of {months} months · keep {cover} months of stock · lead time {lead} days · {warehouse}'**
+  String reorderSettingsLine(
+    int months,
+    String cover,
+    int lead,
+    String warehouse,
+  );
+
+  /// No description provided for @reorderFormula.
+  ///
+  /// In en, this message translates to:
+  /// **'Min = average sold a month × months of stock to keep. Max = Min + what sells during the lead time. One number per product for the whole company, rounded up to the Odoo rule\'s order multiple, written to the replenishment warehouse\'s rule.'**
+  String get reorderFormula;
+
+  /// No description provided for @reorderSalesMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Months of sales (average)'**
+  String get reorderSalesMonths;
+
+  /// No description provided for @reorderCoverMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Months of stock to keep (min)'**
+  String get reorderCoverMonths;
+
+  /// No description provided for @reorderLeadDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead time (days)'**
+  String get reorderLeadDaysLabel;
+
+  /// No description provided for @reorderWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Replenishment warehouse (Odoo rule)'**
+  String get reorderWarehouse;
+
+  /// No description provided for @reorderVendorLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Lead time per vendor'**
+  String get reorderVendorLead;
+
+  /// No description provided for @reorderVendorLeadAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor lead time'**
+  String get reorderVendorLeadAdd;
+
+  /// No description provided for @reorderVendorLeadNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Same lead time for every vendor.'**
+  String get reorderVendorLeadNone;
+
+  /// No description provided for @reorderLeadDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days'**
+  String reorderLeadDays(int n);
+
+  /// No description provided for @reorderSettingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Min / max settings saved'**
+  String get reorderSettingsSaved;
+
+  /// No description provided for @reorderMinMaxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Min / max'**
+  String get reorderMinMaxTitle;
+
+  /// No description provided for @reorderExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sells {avg} {uom} a month (average of {months} months). Min = {avg} × {cover} months = {min}. Max = Min + {lead} days of sales = {max}.'**
+  String reorderExplain(
+    String avg,
+    String uom,
+    int months,
+    String cover,
+    String min,
+    int lead,
+    String max,
+  );
+
+  /// No description provided for @reorderOdooNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo has no reordering rule for it in the replenishment warehouse.'**
+  String get reorderOdooNone;
+
+  /// No description provided for @reorderOdooIs.
+  ///
+  /// In en, this message translates to:
+  /// **'In Odoo now: min {min}, max {max}.'**
+  String reorderOdooIs(String min, String max);
+
+  /// No description provided for @poLastPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Last paid {price} / {uom} to {vendor} · {order} · {date}'**
+  String poLastPaid(
+    String price,
+    String uom,
+    String vendor,
+    String order,
+    String date,
+  );
+
+  /// No description provided for @poLastPrices.
+  ///
+  /// In en, this message translates to:
+  /// **'Last prices paid'**
+  String get poLastPrices;
+
+  /// No description provided for @receiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive goods'**
+  String get receiveTitle;
+
+  /// No description provided for @receiveCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the open receipts from Odoo again'**
+  String get receiveCheck;
+
+  /// No description provided for @receiveChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the open receipts from Odoo…'**
+  String get receiveChecking;
+
+  /// No description provided for @receiveChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from Odoo at {time}'**
+  String receiveChecked(String time);
+
+  /// No description provided for @receiveSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search receipt, vendor, order or product'**
+  String get receiveSearch;
+
+  /// No description provided for @receiveEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No receipts waiting to be received'**
+  String get receiveEmpty;
+
+  /// No description provided for @receiveLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 product} other{{count} products}}'**
+  String receiveLines(int count);
+
+  /// No description provided for @receiveOrdered.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered {qty} {uom}'**
+  String receiveOrdered(String qty, String uom);
+
+  /// No description provided for @receiveReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get receiveReceived;
+
+  /// No description provided for @receiveGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Received {qty} {uom}'**
+  String receiveGot(String qty, String uom);
+
+  /// No description provided for @receiveAllOfIt.
+  ///
+  /// In en, this message translates to:
+  /// **'All of it arrived'**
+  String get receiveAllOfIt;
+
+  /// No description provided for @receiveFillAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything arrived'**
+  String get receiveFillAll;
+
+  /// No description provided for @receiveClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get receiveClearAll;
+
+  /// No description provided for @receiveValidate.
+  ///
+  /// In en, this message translates to:
+  /// **'Validate receipt'**
+  String get receiveValidate;
+
+  /// No description provided for @receiveExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected {day}'**
+  String receiveExpected(String day);
+
+  /// No description provided for @receiveViewOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'You can see this receipt but not validate it. Ask the sales manager (Settings → ERP access → Receive goods).'**
+  String get receiveViewOnly;
+
+  /// No description provided for @receiveNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'This receipt is {state} – nothing to receive.'**
+  String receiveNotOpen(String state);
+
+  /// No description provided for @receiveEnterQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one received quantity'**
+  String get receiveEnterQty;
+
+  /// No description provided for @receiveShortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not everything arrived'**
+  String get receiveShortTitle;
+
+  /// No description provided for @receiveShortBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Some products arrived short. Will the rest still come from the supplier?'**
+  String get receiveShortBody;
+
+  /// No description provided for @receiveBackorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes – keep the rest as a backorder'**
+  String get receiveBackorder;
+
+  /// No description provided for @receiveNoBackorder.
+  ///
+  /// In en, this message translates to:
+  /// **'No – close it short'**
+  String get receiveNoBackorder;
+
+  /// No description provided for @receiveOverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More than ordered'**
+  String get receiveOverTitle;
+
+  /// No description provided for @receiveOverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Some quantities are more than what was ordered. Receive them anyway?'**
+  String get receiveOverBody;
+
+  /// No description provided for @receiveAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive anyway'**
+  String get receiveAnyway;
+
+  /// No description provided for @receiveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} received'**
+  String receiveDone(String name);
+
+  /// No description provided for @receiveDoneBackorder.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} received – the rest is waiting in {backorder}'**
+  String receiveDoneBackorder(String name, String backorder);
+
+  /// No description provided for @erpAccessReceives.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive goods'**
+  String get erpAccessReceives;
+
+  /// No description provided for @erpAccessReceivesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'May enter received quantities and validate receipts (Odoo test database for now). Needs Deliveries & receipts \"all\"'**
+  String get erpAccessReceivesHint;
+
+  /// No description provided for @receiveToReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'To receive ({count})'**
+  String receiveToReceive(int count);
+
+  /// No description provided for @receiveReceivedTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Received ({count})'**
+  String receiveReceivedTab(int count);
+
+  /// No description provided for @receiveNoneReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing received in the last 30 days'**
+  String get receiveNoneReceived;
+
+  /// No description provided for @returnToVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to supplier'**
+  String get returnToVendor;
+
+  /// No description provided for @returnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Return – {name}'**
+  String returnTitle(String name);
+
+  /// No description provided for @returnSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent back {qty} {uom}'**
+  String returnSent(String qty, String uom);
+
+  /// No description provided for @returnReturnedQty.
+  ///
+  /// In en, this message translates to:
+  /// **'returned {qty} {uom}'**
+  String returnReturnedQty(String qty, String uom);
+
+  /// No description provided for @returnOfReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Return of {name}'**
+  String returnOfReceipt(String name);
+
+  /// No description provided for @returnsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns to the supplier ({count})'**
+  String returnsTitle(int count);
+
+  /// No description provided for @returnHowMany.
+  ///
+  /// In en, this message translates to:
+  /// **'How much goes back?'**
+  String get returnHowMany;
+
+  /// No description provided for @returnQtyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get returnQtyLabel;
+
+  /// No description provided for @returnAllOfIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Return all of it'**
+  String get returnAllOfIt;
+
+  /// No description provided for @returnAtMost.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {qty}'**
+  String returnAtMost(String qty);
+
+  /// No description provided for @returnReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason *'**
+  String get returnReasonTitle;
+
+  /// No description provided for @returnReasonDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get returnReasonDamaged;
+
+  /// No description provided for @returnReasonWrongItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong item'**
+  String get returnReasonWrongItem;
+
+  /// No description provided for @returnReasonExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'More than ordered'**
+  String get returnReasonExtra;
+
+  /// No description provided for @returnReasonQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality problem'**
+  String get returnReasonQuality;
+
+  /// No description provided for @returnReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get returnReasonOther;
+
+  /// No description provided for @returnNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Details (optional)'**
+  String get returnNote;
+
+  /// No description provided for @returnNoteRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Details *'**
+  String get returnNoteRequired;
+
+  /// No description provided for @returnProblemQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter how much goes back'**
+  String get returnProblemQty;
+
+  /// No description provided for @returnProblemTooMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'More than what can still go back on a line'**
+  String get returnProblemTooMuch;
+
+  /// No description provided for @returnProblemReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a reason'**
+  String get returnProblemReason;
+
+  /// No description provided for @returnProblemNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Write why the goods go back'**
+  String get returnProblemNote;
+
+  /// No description provided for @returnLowersReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase order\'s received quantity goes down by what goes back, so accounting expects a credit note or a replacement from the supplier.'**
+  String get returnLowersReceived;
+
+  /// No description provided for @returnConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to {vendor}?'**
+  String returnConfirmTitle(String vendor);
+
+  /// No description provided for @returnConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The goods leave the stock now and Odoo records the return.'**
+  String get returnConfirmBody;
+
+  /// No description provided for @returnDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned – {name}'**
+  String returnDone(String name);
+
+  /// No description provided for @returnNothingLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything of this receipt has gone back already.'**
+  String get returnNothingLeft;
+
+  /// No description provided for @returnPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get returnPill;
 }
 
 class _AppLocalizationsDelegate

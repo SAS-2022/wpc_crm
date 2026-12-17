@@ -3410,6 +3410,7 @@ const { saleOrdersSpec, deliveriesSpec } = require('./odooSync/sales');
 const { invoicesSpec, paymentsSpec, receivablesSpec } = require('./odooSync/accounting');
 const { odooUsersSpec } = require('./odooSync/users');
 const { purchaseOrdersSpec, receiptsSpec, vendorBillsSpec, landedCostsSpec, readAttachmentFile } = require('./odooSync/purchase');
+const { reorderSpec } = require('./odooSync/reorder');
 
 // Odoo partner id → CRM client id (odoo_links), kept 30 min per instance.
 let erpLinksCache = null;
@@ -3445,6 +3446,7 @@ const ERP_SPECS = {
   receipts: receiptsSpec,
   vendor_bills: vendorBillsSpec,
   landed_costs: landedCostsSpec,
+  reorder: reorderSpec,
 };
 
 function firestoreSyncStore() {
@@ -3598,9 +3600,9 @@ async function fetchTestPdf(odoo, orderId) {
 
 /** Makes the order's portal link when it has none (get_portal_url changes
  *  write_date, so new orders get it BEFORE readTestOrder). */
-async function ensurePortalLink(odoo, orderId) {
-  const [order] = await odoo.call('sale.order', 'read', [[orderId], ['access_token']], { context: WRITE_CTX });
-  if (order && !order.access_token) await odoo.action('sale.order', 'get_portal_url', [orderId], WRITE_CTX);
+async function ensurePortalLink(odoo, orderId, model = 'sale.order') {
+  const [order] = await odoo.call(model, 'read', [[orderId], ['access_token']], { context: WRITE_CTX });
+  if (order && !order.access_token) await odoo.action(model, 'get_portal_url', [orderId], WRITE_CTX);
 }
 
 /**
@@ -3729,6 +3731,9 @@ async function readTestOrderDocs(odoo, orderId, so = null) {
 
 async function runQuoteCommand(cmd) {
   const db = admin.firestore();
+  if (purchases.PO_KINDS.includes(cmd.kind) || cmd.kind === purchases.MINMAX_KIND) return runPurchaseCommand(cmd);
+  if (cmd.kind === receiving.RECEIPT_KIND) return runReceiptCommand(cmd);
+  if (cmd.kind === receiving.RETURN_KIND) return runReturnCommand(cmd);
   if (!quotes.KINDS.includes(cmd.kind)) throw new Error('Unknown command');
   if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
   const me = await db.doc(`users/${cmd.byId}`).get();
@@ -3800,6 +3805,409 @@ async function runQuoteCommand(cmd) {
     },
   };
 }
+
+// RFQs / purchase orders and min / max from WPC (ERP phase 2, Purchasing,
+// 2026-12-17), on the TEST database only, through the same queue. Logic and
+// checks: odooPurchases.js (node tested).
+const purchases = require('./odooPurchases');
+const { readPurchaseOrders, readReceipts, readVendorBills, toPurchaseOrderDocs, toReceiptDocs, toVendorBillDocs } = require('./odooSync/purchase');
+
+/** Reads one RFQ / PO from the test DB into `erp_test_purchase_orders` +
+ *  `erp_test_purchase_lines` (live mirror shape + test, createdBy, terms,
+ *  `lineQty` [{productId, qty, received}] for the "already ordered" check). */
+async function readTestPurchaseOrder(odoo, orderId, createdBy) {
+  const { rows, extra } = await readPurchaseOrders(odoo, { ids: [orderId], sections: true });
+  if (!rows.length) throw new Error('Purchase order not found in Odoo');
+  const out = toPurchaseOrderDocs(rows[0], extra);
+  const [more] = await odoo.call('purchase.order', 'read', [[orderId], ['notes']], { context: WRITE_CTX });
+  const db = admin.firestore();
+  const ref = db.doc(`erp_test_purchase_orders/${orderId}`);
+  const old = (await ref.get()).data() || {};
+  const doc = {
+    ...out.doc,
+    terms: quotes.htmlToText(more && more.notes),
+    lineQty: out.detail.lines.filter((l) => !l.kind && l.productId).map((l) => ({ productId: l.productId, qty: l.qty, received: l.received })),
+    test: true, createdBy: old.createdBy || createdBy, gone: false, syncedAt: Date.now(),
+    // Its receipts / bills read so far (readTestPurchaseDocs) stay.
+    readReceiptIds: old.readReceiptIds || [], readBillIds: old.readBillIds || [], docsAt: old.docsAt || null,
+  };
+  await ref.set(doc);
+  await db.doc(`erp_test_purchase_lines/${orderId}`).set({ ...out.detail, syncedAt: Date.now() });
+  return doc;
+}
+
+/**
+ * Reads a test RFQ / PO's receipts and vendor bills from the TEST database
+ * into `erp_test_receipts` (+ `erp_test_receipt_moves`) and
+ * `erp_test_vendor_bills` (+ `erp_test_vendor_bill_lines`), live mirror
+ * shapes + test, testOrderId (2026-12-17, user: follow a test PO through
+ * receiving and billing). Ids read are kept on the order (`readReceiptIds`,
+ * `readBillIds`, `docsAt`); ones Odoo no longer lists get `gone: true`. Read only.
+ */
+async function readTestPurchaseDocs(odoo, orderId) {
+  const db = admin.firestore();
+  const ref = db.doc(`erp_test_purchase_orders/${orderId}`);
+  const order = (await ref.get()).data();
+  if (!order) return null;
+  const extra = { test: true, testOrderId: orderId, gone: false, syncedAt: Date.now() };
+  const batch = db.batch();
+  const receiptIds = [];
+  const billIds = [];
+  if ((order.receiptIds || []).length) {
+    // Receipts and returns to the vendor (2026-12-17), with `returned` per move.
+    const docs = await saveTestReceipts(odoo, order.receiptIds, new Map(order.receiptIds.map((id) => [id, { testOrderId: orderId }])));
+    for (const d of docs) receiptIds.push(d.id);
+  }
+  if ((order.billIds || []).length) {
+    const { rows, extra: x } = await readVendorBills(odoo, { ids: order.billIds });
+    for (const r of rows) {
+      const out = toVendorBillDocs(r, x);
+      if (!out) continue;
+      billIds.push(out.id);
+      batch.set(db.doc(`erp_test_vendor_bills/${out.id}`), { ...out.doc, ...extra, files: [], fileCount: 0 });
+      batch.set(db.doc(`erp_test_vendor_bill_lines/${out.id}`), { ...out.detail });
+    }
+  }
+  for (const id of order.readReceiptIds || []) {
+    if (!receiptIds.includes(id)) batch.set(db.doc(`erp_test_receipts/${id}`), { gone: true }, { merge: true });
+  }
+  for (const id of order.readBillIds || []) {
+    if (!billIds.includes(id)) batch.set(db.doc(`erp_test_vendor_bills/${id}`), { gone: true }, { merge: true });
+  }
+  batch.update(ref, { readReceiptIds: receiptIds.sort((a, b) => a - b), readBillIds: billIds.sort((a, b) => a - b), docsAt: Date.now() });
+  await batch.commit();
+  return { receiptIds, billIds };
+}
+
+const receiving = require('./odooReceipts');
+
+/** How much of each received move went back already ({moveId → qty}). */
+async function returnedBefore(odoo, moveIds) {
+  const out = new Map();
+  if (!moveIds.length) return out;
+  const rows = await odoo.call('stock.move', 'search_read', [[['origin_returned_move_id', 'in', moveIds], ['state', '!=', 'cancel']]],
+    { fields: ['origin_returned_move_id', 'product_uom_qty', 'quantity', 'state'], context: WRITE_CTX });
+  for (const r of rows) {
+    const id = Array.isArray(r.origin_returned_move_id) ? r.origin_returned_move_id[0] : null;
+    if (!id) continue;
+    const q = Number(r.state === 'done' ? r.quantity : r.product_uom_qty) || 0;
+    out.set(id, (out.get(id) || 0) + q);
+  }
+  return out;
+}
+
+/** Reads test receipts (and returns to the vendor) [ids] into
+ *  `erp_test_receipts` (+ moves; done receipts' moves carry `returned`);
+ *  returns the docs. [extra] = more fields per id (e.g. the return reason). */
+async function saveTestReceipts(odoo, ids, extraOf = new Map()) {
+  if (!ids.length) return [];
+  const db = admin.firestore();
+  const { rows, extra: x } = await readReceipts(odoo, { ids, withReturns: true });
+  const doneMoves = rows.filter((r) => r.state === 'done' && r.picking_type_code === 'incoming')
+    .flatMap((r) => (x.moves.get(r.id) || []).map((m) => m.id));
+  const back = await returnedBefore(odoo, doneMoves);
+  const batch = db.batch();
+  const docs = [];
+  for (const r of rows) {
+    const out = toReceiptDocs(r, x);
+    if (!out) continue;
+    const isReturn = r.picking_type_code === 'outgoing';
+    const doc = {
+      ...out.doc, test: true, testOrderId: out.doc.purchaseId || null, gone: false, syncedAt: Date.now(),
+      isReturn, returnOf: isReturn && Array.isArray(r.return_id) ? r.return_id[1] : null,
+      returnOfId: isReturn && Array.isArray(r.return_id) ? r.return_id[0] : null,
+      ...(extraOf.get(out.id) || {}),
+    };
+    docs.push({ id: out.id, ...doc });
+    batch.set(db.doc(`erp_test_receipts/${out.id}`), doc, { merge: true });
+    const moves = out.detail.moves.map((m) => ({ ...m, returned: back.get(m.id) || 0 }));
+    batch.set(db.doc(`erp_test_receipt_moves/${out.id}`), { ...out.detail, moves });
+  }
+  const found = new Set(docs.map((d) => d.id));
+  for (const id of ids) if (!found.has(id)) batch.set(db.doc(`erp_test_receipts/${id}`), { gone: true }, { merge: true });
+  await batch.commit();
+  return docs;
+}
+
+/**
+ * Validates a receipt on the TEST database (warehouse supervisors, 2026-12-17):
+ * received quantity per move, then button_validate without Odoo's wizard —
+ * the rest of a short receipt becomes a backorder or is dropped, as the
+ * person chose. Conflict when Odoo changed it since the page was read.
+ */
+async function runReceiptCommand(cmd) {
+  const db = admin.firestore();
+  if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
+  const me = await db.doc(`users/${cmd.byId}`).get();
+  if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
+  const developer = ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase());
+  if (!receiving.mayReceive({ developer, access: me.get('erpAccess') || {} })) throw new Error('You may not receive goods (ERP access)');
+  const pickingId = Number(cmd.pickingId);
+  if (!Number.isInteger(pickingId)) throw new Error('Receipt not found');
+  const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+  const [p] = await odoo.call('stock.picking', 'search_read', [[
+    ['id', '=', pickingId], ['picking_type_code', '=', 'incoming'], ['company_id', 'in', ALLOWED_COMPANY_IDS],
+  ]], { fields: ['name', 'state', 'write_date', 'move_ids', 'purchase_id'], limit: 1, context: WRITE_CTX });
+  if (!p) throw new Error('Receipt not found in Odoo');
+  if (cmd.baseWriteDate && p.write_date !== cmd.baseWriteDate) {
+    await saveTestReceipts(odoo, [pickingId]);
+    return { status: 'conflict', result: { pickingId, name: p.name, state: p.state, receipt: true } };
+  }
+  if (!receiving.OPEN_STATES.includes(p.state)) throw new Error(`Not possible while the receipt is "${p.state}"`);
+  const moves = await odoo.call('stock.move', 'read', [p.move_ids, ['product_uom_qty', 'state']], { context: WRITE_CTX });
+  const open = moves.filter((m) => m.state !== 'cancel' && m.state !== 'done').map((m) => ({ id: m.id, demand: Number(m.product_uom_qty) || 0 }));
+  const { writes } = receiving.receiveWrites(cmd.lines, open);
+  for (const w of writes) await odoo.write('stock.move', [w.id], { quantity: w.quantity, picked: w.picked }, WRITE_CTX);
+  const res = await odoo.action('stock.picking', 'button_validate', [pickingId], receiving.validateContext(WRITE_CTX, pickingId, cmd.backorder === true));
+  const [after] = await odoo.call('stock.picking', 'read', [[pickingId], ['name', 'state']], { context: WRITE_CTX });
+  if (!after || after.state !== 'done') {
+    const asks = res && typeof res === 'object' && res.res_model ? ` (Odoo asks: ${res.res_model})` : '';
+    throw new Error(`Odoo did not validate the receipt${asks}`);
+  }
+  const backorders = await odoo.call('stock.picking', 'search_read', [[['backorder_id', '=', pickingId]]], { fields: ['id', 'name'], context: WRITE_CTX });
+  await saveTestReceipts(odoo, [pickingId, ...backorders.map((b) => b.id)]);
+  // A test PO from WPC: its stock / billing status and receipts list move on.
+  const poId = Array.isArray(p.purchase_id) ? p.purchase_id[0] : null;
+  if (poId) {
+    const po = await db.doc(`erp_test_purchase_orders/${poId}`).get();
+    if (po.exists) {
+      await readTestPurchaseOrder(odoo, poId, po.get('createdBy'));
+      await readTestPurchaseDocs(odoo, poId).catch((e) => console.warn('test po docs', poId, e && e.message));
+    }
+  }
+  const b = backorders[0] || null;
+  return { status: 'done', result: { pickingId, name: after.name, state: after.state, backorderId: b ? b.id : null, backorderName: b ? b.name : null, receipt: true } };
+}
+
+/**
+ * Returns goods of a validated receipt to the vendor on the TEST database
+ * (warehouse supervisors, 2026-12-17): Odoo's return wizard with the typed
+ * quantities and `to_refund` (the PO's received quantity goes down, user),
+ * the reason as the return's note, then the return is validated at once.
+ */
+async function runReturnCommand(cmd) {
+  const db = admin.firestore();
+  if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
+  const me = await db.doc(`users/${cmd.byId}`).get();
+  if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
+  const developer = ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase());
+  if (!receiving.mayReceive({ developer, access: me.get('erpAccess') || {} })) throw new Error('You may not return goods (ERP access)');
+  const pickingId = Number(cmd.pickingId);
+  if (!Number.isInteger(pickingId)) throw new Error('Receipt not found');
+  const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+  const [p] = await odoo.call('stock.picking', 'search_read', [[
+    ['id', '=', pickingId], ['picking_type_code', '=', 'incoming'], ['company_id', 'in', ALLOWED_COMPANY_IDS],
+  ]], { fields: ['name', 'state', 'move_ids', 'purchase_id'], limit: 1, context: WRITE_CTX });
+  if (!p) throw new Error('Receipt not found in Odoo');
+  if (p.state !== 'done') throw new Error('Only received goods can be returned');
+  const moves = (await odoo.call('stock.move', 'read', [p.move_ids, ['quantity', 'state']], { context: WRITE_CTX }))
+    .filter((m) => m.state === 'done');
+  const left = receiving.returnable(moves.map((m) => ({ id: m.id, received: Number(m.quantity) || 0 })), await returnedBefore(odoo, moves.map((m) => m.id)));
+  const want = receiving.checkReturn(cmd, left);
+  const ctx = { ...WRITE_CTX, active_id: pickingId, active_ids: [pickingId], active_model: 'stock.picking' };
+  const wizardId = await odoo.create('stock.return.picking', { picking_id: pickingId }, ctx);
+  const wl = await odoo.call('stock.return.picking.line', 'search_read', [[['wizard_id', '=', wizardId]]], { fields: ['move_id'], context: WRITE_CTX });
+  const qtyOf = new Map(want.lines.map((l) => [l.moveId, l.qty]));
+  await odoo.write('stock.return.picking', [wizardId], {
+    product_return_moves: wl.map((l) => [1, l.id, { quantity: qtyOf.get(Array.isArray(l.move_id) ? l.move_id[0] : null) || 0, to_refund: true }]),
+  }, ctx);
+  const res = await odoo.action('stock.return.picking', 'action_create_returns', [wizardId], ctx);
+  let returnId = res && Number.isInteger(res.res_id) ? res.res_id : null;
+  if (!returnId) {
+    const [r] = await odoo.call('stock.picking', 'search_read', [[['return_id', '=', pickingId]]], { fields: ['id'], order: 'id desc', limit: 1, context: WRITE_CTX });
+    returnId = r ? r.id : null;
+  }
+  if (!returnId) throw new Error('Odoo did not make the return');
+  const byName = String(me.get('name') || '');
+  await odoo.write('stock.picking', [returnId], { note: quotes.textToHtml(receiving.returnNoteText(want.reason, want.note, byName)) }, WRITE_CTX);
+  // Send it now: reserve, every line as asked, validate (no backorder).
+  await odoo.action('stock.picking', 'action_assign', [returnId], WRITE_CTX).catch((e) => console.warn('return assign', returnId, e && e.message));
+  const [rp] = await odoo.call('stock.picking', 'read', [[returnId], ['move_ids']], { context: WRITE_CTX });
+  const rmoves = await odoo.call('stock.move', 'read', [rp.move_ids, ['product_uom_qty', 'state']], { context: WRITE_CTX });
+  for (const m of rmoves) {
+    if (m.state === 'cancel') continue;
+    await odoo.write('stock.move', [m.id], { quantity: Number(m.product_uom_qty) || 0, picked: true }, WRITE_CTX);
+  }
+  const vres = await odoo.action('stock.picking', 'button_validate', [returnId], receiving.validateContext(WRITE_CTX, returnId, false));
+  const [after] = await odoo.call('stock.picking', 'read', [[returnId], ['name', 'state']], { context: WRITE_CTX });
+  const reason = { returnReason: want.reason, returnNote: want.note, returnedBy: cmd.byId };
+  await saveTestReceipts(odoo, [pickingId, returnId], new Map([[returnId, reason]]));
+  const poId = Array.isArray(p.purchase_id) ? p.purchase_id[0] : null;
+  if (poId) {
+    const po = await db.doc(`erp_test_purchase_orders/${poId}`).get();
+    if (po.exists) {
+      await readTestPurchaseOrder(odoo, poId, po.get('createdBy'));
+      await readTestPurchaseDocs(odoo, poId).catch((e) => console.warn('test po docs', poId, e && e.message));
+    }
+  }
+  if (!after || after.state !== 'done') {
+    const asks = vres && typeof vres === 'object' && vres.res_model ? ` (Odoo asks: ${vres.res_model})` : '';
+    throw new Error(`The return ${after ? after.name : ''} was made but not sent – check it in Odoo${asks}`);
+  }
+  return { status: 'done', result: { pickingId, returnId, returnName: after.name, name: p.name, state: after.state, receipt: true } };
+}
+
+/** Open receipts (waiting / ready) of the TEST database for the "Receive
+ *  goods" list, read when the list opens (≤ once a minute unless refresh);
+ *  receipts saved before that aren't open any more are read again (done /
+ *  cancelled in Odoo). Stock or Purchasing "all". Read only. */
+exports.odooTestOpenReceipts = onCall(
+  { timeoutSeconds: 120, memory: '512MiB', maxInstances: 2, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  async (req) => {
+    const c = await erpCaller(req);
+    if (c.level('stock') !== 'all' && c.level('purchasing') !== 'all') throw new HttpsError('permission-denied', 'Not allowed');
+    const db = admin.firestore();
+    const meta = db.doc('erp_meta/testReceipts');
+    const at = Number((await meta.get()).get('at') || 0);
+    if (req.data?.refresh !== true && Date.now() - at < 60 * 1000) return { fresh: true };
+    const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+    const open = await odoo.call('stock.picking', 'search_read', [[
+      ['picking_type_code', '=', 'incoming'], ['company_id', 'in', ALLOWED_COMPANY_IDS], ['state', 'in', receiving.OPEN_STATES],
+    ]], { fields: ['id'], context: WRITE_CTX });
+    // Received in the last 30 days too (the "Received" view: return goods).
+    const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+    const done = await odoo.call('stock.picking', 'search_read', [[
+      ['picking_type_code', '=', 'incoming'], ['company_id', 'in', ALLOWED_COMPANY_IDS], ['state', '=', 'done'], ['date_done', '>=', since],
+    ]], { fields: ['id'], context: WRITE_CTX });
+    const ids = new Set([...open.map((r) => r.id), ...done.map((r) => r.id)]);
+    const saved = await db.collection('erp_test_receipts').where('state', 'in', receiving.OPEN_STATES).get();
+    for (const d of saved.docs) ids.add(Number(d.id));
+    const docs = await saveTestReceipts(odoo, [...ids]);
+    await meta.set({ at: Date.now() });
+    return { open: docs.filter((d) => receiving.OPEN_STATES.includes(d.state)).length };
+  },
+);
+
+/** Re-reads a test RFQ / PO (when it changed in Odoo) and its receipts / bills
+ *  when its page opens: those are validated / made in Odoo, not from WPC. At
+ *  most once a minute per order unless [refresh]. Purchasing "all". Read only. */
+exports.odooTestPurchaseDocs = onCall(
+  { timeoutSeconds: 120, memory: '512MiB', maxInstances: 2, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  async (req) => {
+    const orderId = Number(req.data?.orderId);
+    if (!Number.isInteger(orderId)) throw new HttpsError('invalid-argument', 'orderId');
+    await requireErp(req, 'purchasing', 'all');
+    const doc = (await admin.firestore().doc(`erp_test_purchase_orders/${orderId}`).get()).data();
+    if (!doc) throw new HttpsError('not-found', 'Purchase order not found');
+    if (req.data?.refresh !== true && Date.now() - Number(doc.docsAt || 0) < 60 * 1000) return { fresh: true };
+    const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+    const [po] = await odoo.call('purchase.order', 'read', [[orderId], ['write_date']], { context: WRITE_CTX });
+    if (!po) throw new HttpsError('not-found', 'Purchase order not found in Odoo');
+    if (po.write_date !== doc.writeDate) await readTestPurchaseOrder(odoo, orderId, doc.createdBy);
+    const r = await readTestPurchaseDocs(odoo, orderId);
+    return { receipts: r ? r.receiptIds.length : 0, bills: r ? r.billIds.length : 0 };
+  },
+);
+
+async function runPurchaseCommand(cmd) {
+  const db = admin.firestore();
+  if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
+  const me = await db.doc(`users/${cmd.byId}`).get();
+  if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
+  const developer = ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase());
+  if (!purchases.mayBuy({ developer, access: me.get('erpAccess') || {} })) throw new Error('You may not create purchase orders (ERP access)');
+  const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+
+  if (cmd.kind === purchases.MINMAX_KIND) {
+    const items = purchases.checkMinMax(cmd.items);
+    const settings = (await db.doc('settings/reorder').get()).data() || {};
+    const warehouseId = Number.isInteger(settings.warehouseId) ? settings.warehouseId : 9;
+    const [wh] = await odoo.call('stock.warehouse', 'read', [[warehouseId], ['name', 'lot_stock_id', 'company_id']], { context: WRITE_CTX });
+    const companyId = wh && Array.isArray(wh.company_id) ? wh.company_id[0] : null;
+    if (!wh || !ALLOWED_COMPANY_IDS.includes(companyId)) throw new Error('Replenishment warehouse not found');
+    const found = await odoo.call('stock.warehouse.orderpoint', 'search_read', [[
+      ['warehouse_id', '=', warehouseId], ['product_id', 'in', items.map((i) => i.productId)], ['active', '=', true],
+    ]], { fields: ['product_id', 'product_min_qty', 'product_max_qty'], order: 'id', context: WRITE_CTX });
+    const plan = purchases.planMinMax(items, found.map((r) => ({
+      id: r.id, productId: r.product_id[0], min: Number(r.product_min_qty) || 0, max: Number(r.product_max_qty) || 0,
+    })));
+    for (const w of plan.writes) {
+      await odoo.write('stock.warehouse.orderpoint', [w.id], { product_min_qty: w.min, product_max_qty: w.max }, WRITE_CTX);
+    }
+    const failed = [];
+    for (const c of plan.creates) {
+      try {
+        await odoo.create('stock.warehouse.orderpoint', {
+          product_id: c.productId, warehouse_id: warehouseId, location_id: wh.lot_stock_id[0], company_id: companyId,
+          product_min_qty: c.min, product_max_qty: c.max, trigger: 'manual',
+        }, WRITE_CTX);
+      } catch (e) {
+        failed.push(c.productId);
+        console.warn('minmax create', c.productId, e && e.message);
+      }
+    }
+    // What was applied on the test DB, shown next to the live values.
+    const at = Date.now();
+    const applied = {};
+    for (const it of items) if (!failed.includes(it.productId)) applied[it.productId] = { min: it.min, max: it.max, at, byId: cmd.byId };
+    await db.doc('erp_meta/reorderTest').set({ warehouseId, applied }, { merge: true });
+    return {
+      status: 'done',
+      result: { updated: plan.writes.length, created: plan.creates.length - failed.length, unchanged: plan.unchanged, failed: failed.length, warehouseId },
+    };
+  }
+
+  if (cmd.kind === 'po.create') {
+    const buyerId = me.get('odooUserId') ?? null;
+    const id = await odoo.create('purchase.order', purchases.poCreateVals(cmd, { buyerId }), WRITE_CTX);
+    await ensurePortalLink(odoo, id, 'purchase.order').catch((e) => console.warn('po portal link', id, e && e.message));
+    const doc = await readTestPurchaseOrder(odoo, id, cmd.byId);
+    return { status: 'done', result: { orderId: id, name: doc.name, state: doc.state, total: doc.total, purchase: true } };
+  }
+
+  const orderId = Number(cmd.orderId);
+  const snap = await db.doc(`erp_test_purchase_orders/${orderId}`).get();
+  if (!Number.isInteger(orderId) || !snap.exists) throw new Error('Purchase order not found');
+  const [cur] = await odoo.call('purchase.order', 'read', [[orderId], ['state', 'write_date']], { context: WRITE_CTX });
+  if (!cur) throw new Error('Purchase order not found in Odoo');
+  if (cmd.baseWriteDate && cur.write_date !== cmd.baseWriteDate) {
+    const doc = await readTestPurchaseOrder(odoo, orderId, cmd.byId);
+    return { status: 'conflict', result: { orderId, name: doc.name, state: doc.state, writeDate: cur.write_date, purchase: true } };
+  }
+  if (!purchases.poStateAllows(cmd.kind, cur.state)) throw new Error(`Not possible while the order is "${cur.state}"`);
+  if (cmd.kind === 'po.update') {
+    const lines = await odoo.call('purchase.order.line', 'search_read',
+      [[['order_id', '=', orderId]]], { fields: ['id', 'display_type'], context: WRITE_CTX });
+    const existing = lines.map((l) => ({
+      id: l.id, kind: l.display_type === 'line_section' ? 'section' : l.display_type === 'line_note' ? 'note' : null,
+    }));
+    await odoo.write('purchase.order', [orderId], purchases.poUpdateVals(cmd, existing), WRITE_CTX);
+  } else {
+    await odoo.action('purchase.order', purchases.PO_ACTION_OF[cmd.kind], [orderId], WRITE_CTX);
+  }
+  const doc = await readTestPurchaseOrder(odoo, orderId, cmd.byId);
+  // Confirm makes the receipt; cancel / draft change it.
+  if (cmd.kind !== 'po.update') await readTestPurchaseDocs(odoo, orderId).catch((e) => console.warn('test po docs', orderId, e && e.message));
+  return { status: 'done', result: { orderId, name: doc.name, state: doc.state, total: doc.total, purchase: true } };
+}
+
+/** Odoo's PDF of an RFQ / PO written from WPC (TEST database), fetched when
+ *  asked (portal link, made when missing). Purchasing "all". */
+exports.odooTestPurchasePdf = onCall(
+  { timeoutSeconds: 60, memory: '512MiB', maxInstances: 2, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  async (req) => {
+    await requireErp(req, 'purchasing', 'all');
+    const orderId = Number(req.data?.orderId);
+    if (!Number.isInteger(orderId)) throw new HttpsError('invalid-argument', 'orderId');
+    const snap = await admin.firestore().doc(`erp_test_purchase_orders/${orderId}`).get();
+    if (!snap.exists) throw new HttpsError('not-found', 'Purchase order not found');
+    const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+    const fields = ['name', 'access_token', 'write_date'];
+    let [po] = await odoo.call('purchase.order', 'read', [[orderId], fields], { context: WRITE_CTX });
+    if (!po) throw new HttpsError('not-found', 'Purchase order not found in Odoo');
+    if (!po.access_token) {
+      await odoo.action('purchase.order', 'get_portal_url', [orderId], WRITE_CTX);
+      [po] = await odoo.call('purchase.order', 'read', [[orderId], fields], { context: WRITE_CTX });
+      // Making the link moves write_date: keep the mirror in step (else the next command conflicts).
+      if (snap.get('writeDate') && snap.get('writeDate') !== po.write_date) await readTestPurchaseOrder(odoo, orderId, snap.get('createdBy'));
+    }
+    if (!po.access_token) return { missing: true };
+    const res = await fetch(`${TEST_URL}/my/purchase/${orderId}?access_token=${encodeURIComponent(po.access_token)}&report_type=pdf&download=true`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!res.ok || buf.subarray(0, 5).toString() !== '%PDF-') throw new HttpsError('unavailable', `Odoo PDF ${res.status}`);
+    return { name: `${String(po.name).replace(/[^\w.-]+/g, '_')}.pdf`, base64: buf.toString('base64') };
+  },
+);
 
 /** Odoo's PDF of a quotation written from WPC (TEST database). Every command
  *  saves the PDF in Storage (fetchTestPdf); this returns that copy while the
@@ -3971,7 +4379,7 @@ exports.odooTestOrderPdf = onCall(
 );
 
 exports.odooCommandCreated = onDocumentCreated(
-  { document: 'odoo_commands/{id}', maxInstances: 1, concurrency: 1, timeoutSeconds: 120, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  { document: 'odoo_commands/{id}', maxInstances: 1, concurrency: 1, timeoutSeconds: 540, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
   async (event) => {
     const ref = event.data.ref;
     const cmd = event.data.data();

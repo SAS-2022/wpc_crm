@@ -24,6 +24,7 @@ class ReservedFor {
         saleName = _s(m['saleName']),
         day = _day(m['day']),
         qty = _n(m['qty']),
+        demand = _n(m['demand']),
         uom = _s(m['uom']),
         partial = m['partial'] == true,
         hidden = m['hidden'] == true;
@@ -35,6 +36,9 @@ class ReservedFor {
   final String warehouse, ref, customer, saleName, uom;
   final DateTime? day;
   final double qty;
+
+  /// What the delivery / transfer asks for (0 = not known, older answers).
+  final double demand;
 
   /// Only part of the demand is reserved yet.
   final bool partial;

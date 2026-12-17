@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/app_user.dart';
 import '../../core/erp_access.dart';
 import '../erp/erp_access_providers.dart' show canSetErpAccess;
+import '../erp/purchase/erp_receive.dart' show seesReceiving;
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../announcements/announcement.dart' show canSendAnnouncements;
@@ -288,12 +289,19 @@ List<Workspace> webWorkspaces(WidgetRef ref, AppUser me, AppLocalizations l10n) 
           MenuPage(path: '/erp/purchase', icon: Icons.space_dashboard_outlined, selected: Icons.space_dashboard, label: l10n.erpSalesOverview),
         if (erp.can(ErpArea.purchasing))
           MenuPage(path: '/erp/purchase/orders', icon: Icons.shopping_cart_outlined, selected: Icons.shopping_cart, label: l10n.erpPurchaseOrders),
+        if (seesReceiving(erp))
+          MenuPage(path: '/erp/purchase/receive', icon: Icons.inventory_outlined, selected: Icons.inventory, label: l10n.receiveTitle),
         if (erp.receipts)
           MenuPage(path: '/erp/purchase/receipts', icon: Icons.move_to_inbox_outlined, selected: Icons.move_to_inbox, label: l10n.erpReceipts),
         if (erp.can(ErpArea.purchasing)) ...[
           MenuPage(path: '/erp/purchase/bills', icon: Icons.description_outlined, selected: Icons.description, label: l10n.erpVendorBills),
           MenuPage(path: '/erp/purchase/landed', icon: Icons.sailing_outlined, selected: Icons.sailing, label: l10n.erpLandedCosts),
           MenuPage(path: '/erp/purchase/vendors', icon: Icons.storefront_outlined, selected: Icons.storefront, label: l10n.erpVendors),
+        ],
+        // Phase 2 (2026-12-17): RFQs on the test database, min / max from sales.
+        if (erp.of(ErpArea.purchasing) == ErpLevel.all) ...[
+          MenuPage(path: '/erp/purchase/reorder', icon: Icons.stacked_bar_chart_outlined, selected: Icons.stacked_bar_chart, label: l10n.reorderTitle),
+          MenuPage(path: '/erp/purchase/test', icon: Icons.science_outlined, selected: Icons.science, label: l10n.poTestTitle),
         ],
       ],
     ),

@@ -15,7 +15,9 @@ import '../kit/erp_record_page.dart';
 import '../kit/erp_spec.dart';
 import '../kit/erp_table.dart';
 import '../products/erp_products_screen.dart' show ErpSyncButton;
+import '../sales/erp_quote_screens.dart' show TestDatabaseBanner;
 import '../sales/erp_sales.dart';
+import 'erp_po.dart';
 import 'erp_purchase.dart';
 import 'erp_purchase_repository.dart';
 
@@ -654,7 +656,7 @@ class ErpPurchaseOrderScreen extends ConsumerWidget {
             ),
           ]),
         ),
-        ErpRecordTab('${l10n.erpReceipts} (${receipts.length})', _ReceiptList(receipts: receipts)),
+        ErpRecordTab('${l10n.erpReceipts} (${receipts.length})', ErpReceiptList(receipts: receipts)),
         ErpRecordTab(
           '${l10n.erpVendorBills} (${bills.length})',
           ErpListView<ErpVendorBill>(
@@ -694,9 +696,11 @@ class ErpPurchaseOrderScreen extends ConsumerWidget {
   }
 }
 
-class _ReceiptList extends StatelessWidget {
-  const _ReceiptList({required this.receipts});
+/// Receipts of a purchase order; [test] = of a test RFQ / PO (test copy pages).
+class ErpReceiptList extends StatelessWidget {
+  const ErpReceiptList({super.key, required this.receipts, this.test = false});
   final List<ErpDelivery> receipts;
+  final bool test;
 
   @override
   Widget build(BuildContext context) {
@@ -707,8 +711,12 @@ class _ReceiptList extends StatelessWidget {
         ListTile(
           title: Text(r.name),
           subtitle: Text([erpDay(context, r.day), r.warehouse, erpQty(context, r.qty)].where((x) => x.isNotEmpty).join(' · ')),
-          trailing: Wrap(spacing: 4, children: [for (final s in deliveryStatuses(l10n, r, _today())) ErpPill(s)]),
-          onTap: () => context.push('/erp/purchase/receipts/${r.id}'),
+          leading: r.isReturn ? Icon(Icons.assignment_return_outlined, color: Colors.orange.shade800) : null,
+          trailing: Wrap(spacing: 4, children: [
+            if (r.isReturn) ErpPill(ErpStatus(l10n.returnPill, ErpTone.waiting)),
+            for (final s in deliveryStatuses(l10n, r, _today())) ErpPill(s),
+          ]),
+          onTap: () => context.push(test ? '/erp/purchase/test/receipts/${r.id}' : '/erp/purchase/receipts/${r.id}'),
         ),
     ]);
   }
@@ -779,14 +787,17 @@ class _PurchasePdfButtonState extends State<_PurchasePdfButton> {
 
 // --- Receipt page ----------------------------------------------------------------------------
 
+/// `/erp/purchase/receipts/:id`; [test] = a receipt of a test RFQ / PO, on
+/// the Odoo test copy (`/erp/purchase/test/receipts/:id`).
 class ErpReceiptScreen extends ConsumerWidget {
-  const ErpReceiptScreen({super.key, required this.receiptId});
+  const ErpReceiptScreen({super.key, required this.receiptId, this.test = false});
   final int receiptId;
+  final bool test;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final v = ref.watch(erpReceiptProvider(receiptId));
+    final v = ref.watch(test ? erpTestReceiptProvider(receiptId) : erpReceiptProvider(receiptId));
     final d = v.value;
     if (d == null) {
       return Scaffold(appBar: AppBar(), body: Center(child: v.isLoading ? const CircularProgressIndicator() : Text(l10n.erpNotFound)));
@@ -794,10 +805,11 @@ class ErpReceiptScreen extends ConsumerWidget {
     final today = _today();
     String day(DateTime? x) => erpDay(context, x);
     final landed = [
-      for (final c in ref.watch(erpLandedCostsProvider).value ?? const <ErpLandedCost>[])
-        if (!c.gone && c.receiptIds.contains(d.id)) c,
+      if (!test)
+        for (final c in ref.watch(erpLandedCostsProvider).value ?? const <ErpLandedCost>[])
+          if (!c.gone && c.receiptIds.contains(d.id)) c,
     ];
-    return ErpRecordPage(
+    final page = ErpRecordPage(
       number: d.name,
       party: [d.customer, if (d.contact != d.customer) d.contact].where((x) => x.isNotEmpty).join(' · '),
       amount: erpQty(context, d.qty),
@@ -823,7 +835,7 @@ class ErpReceiptScreen extends ConsumerWidget {
       actions: [
         if (d.purchaseId != null)
           OutlinedButton.icon(
-            onPressed: () => context.push('/erp/purchase/orders/${d.purchaseId}'),
+            onPressed: () => context.push(test ? '/erp/purchase/test/${d.purchaseId}' : '/erp/purchase/orders/${d.purchaseId}'),
             icon: const Icon(Icons.shopping_cart_outlined),
             label: Text(l10n.erpOpenOrder(d.purchaseName)),
           ),
@@ -853,19 +865,24 @@ class ErpReceiptScreen extends ConsumerWidget {
         ),
       ],
     );
+    if (!test) return page;
+    return Column(children: [const TestDatabaseBanner(), Expanded(child: page)]);
   }
 }
 
 // --- Vendor bill page ---------------------------------------------------------------------------
 
+/// `/erp/purchase/bills/:id`; [test] = a bill of a test RFQ / PO, on the Odoo
+/// test copy (`/erp/purchase/test/bills/:id`).
 class ErpVendorBillScreen extends ConsumerWidget {
-  const ErpVendorBillScreen({super.key, required this.billId});
+  const ErpVendorBillScreen({super.key, required this.billId, this.test = false});
   final int billId;
+  final bool test;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final v = ref.watch(erpVendorBillProvider(billId));
+    final v = ref.watch(test ? erpTestVendorBillProvider(billId) : erpVendorBillProvider(billId));
     final b = v.value;
     if (b == null) {
       return Scaffold(appBar: AppBar(), body: Center(child: v.isLoading ? const CircularProgressIndicator() : Text(l10n.erpNotFound)));
@@ -874,15 +891,16 @@ class ErpVendorBillScreen extends ConsumerWidget {
     String money(double x, String c) => erpMoney(context, x, c);
     String day(DateTime? d) => erpDay(context, d);
     final orders = [
-      for (final o in ref.watch(erpPurchaseOrdersProvider).value ?? const <ErpPurchaseOrder>[])
-        if (!o.gone && (o.billIds.contains(b.id) || b.poNames.contains(o.name))) o,
+      for (final o in ref.watch(test ? erpTestPurchaseOrdersProvider : erpPurchaseOrdersProvider).value ?? const <ErpPurchaseOrder>[])
+        if (!o.gone && (o.billIds.contains(b.id) || (!test && b.poNames.contains(o.name)))) o,
     ];
     final landed = [
-      for (final c in ref.watch(erpLandedCostsProvider).value ?? const <ErpLandedCost>[])
-        if (!c.gone && c.billId == b.id) c,
+      if (!test)
+        for (final c in ref.watch(erpLandedCostsProvider).value ?? const <ErpLandedCost>[])
+          if (!c.gone && c.billId == b.id) c,
     ];
     final foreign = b.currency != 'SAR';
-    return ErpRecordPage(
+    final page = ErpRecordPage(
       number: b.name,
       party: [b.vendor, if (b.contact != b.vendor) b.contact, if (b.ref.isNotEmpty) b.ref].where((x) => x.isNotEmpty).join(' · '),
       amount: money(b.refund ? -b.total : b.total, b.currency),
@@ -898,7 +916,7 @@ class ErpVendorBillScreen extends ConsumerWidget {
       actions: [
         for (final o in orders)
           OutlinedButton.icon(
-            onPressed: () => context.push('/erp/purchase/orders/${o.id}'),
+            onPressed: () => context.push(test ? '/erp/purchase/test/${o.id}' : '/erp/purchase/orders/${o.id}'),
             icon: const Icon(Icons.shopping_cart_outlined),
             label: Text(l10n.erpOpenOrder(o.name)),
           ),
@@ -927,7 +945,7 @@ class ErpVendorBillScreen extends ConsumerWidget {
             ),
           ]),
         ),
-        ErpRecordTab('${l10n.erpTabFiles} (${b.files.length})', ErpFilesList(files: b.files)),
+        if (!test) ErpRecordTab('${l10n.erpTabFiles} (${b.files.length})', ErpFilesList(files: b.files)),
         if (landed.isNotEmpty) ErpRecordTab('${l10n.erpLandedCosts} (${landed.length})', _LandedList(costs: landed)),
         ErpRecordTab(
           l10n.erpTabDetails,
@@ -947,6 +965,8 @@ class ErpVendorBillScreen extends ConsumerWidget {
         ),
       ],
     );
+    if (!test) return page;
+    return Column(children: [const TestDatabaseBanner(), Expanded(child: page)]);
   }
 }
 

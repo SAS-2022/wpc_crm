@@ -55,7 +55,9 @@ class ErpProduct {
         dims = productDims(_str(m['name'])),
         brandName = brandOf(_str(m['brand']), _str(m['name'])),
         stock = {
-          for (final e in _map(m['stock']).entries) ?int.tryParse(e.key): ErpStock.fromMap(_map(e.value)),
+          // null = no stock there (kept so merged writes clear old numbers).
+          for (final e in _map(m['stock']).entries)
+            if (e.value != null) ?int.tryParse(e.key): ErpStock.fromMap(_map(e.value)),
         };
 
   final int id;

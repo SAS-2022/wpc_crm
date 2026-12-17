@@ -678,7 +678,8 @@ service cloud.firestore {
     // App settings such as visit frequency per client category.
     match /settings/{settingId} {
       allow read: if active();
-      allow write: if isAdmin();
+      // Min / max settings (2026-12-17): also whoever has Purchasing "all".
+      allow write: if isAdmin() || (settingId == 'reorder' && erpLevel('purchasing') == 'all');
     }
 
     match /import_batches/{batchId} {
@@ -851,13 +852,27 @@ service cloud.firestore {
     // a command; the odooCommandCreated function runs it on the Odoo TEST
     // copy and checks the ERP access again. Only queued commands of oneself.
     match /odoo_commands/{id} {
-      allow create: if active() && erpLevel('sales') != 'none'
+      // Quotations (Sales ≠ none) and, since 2026-12-17, RFQs / purchase
+      // orders and min / max (Purchasing "all"). The function checks the
+      // "Create quotations" / "Create purchase orders" switches again.
+      allow create: if active()
         && request.resource.data.byId == request.auth.uid
         && request.resource.data.status == 'queued' && request.resource.data.target == 'test'
         && request.resource.data.at == request.time
-        && request.resource.data.kind in ['quote.create', 'quote.update', 'quote.confirm', 'quote.cancel', 'quote.draft']
-        && request.resource.data.keys().hasOnly(['kind', 'target', 'byId', 'at', 'status', 'clientId', 'partnerId',
-             'companyId', 'orderId', 'baseWriteDate', 'validity', 'customerRef', 'note', 'templateId', 'lines']);
+        && ((erpLevel('sales') != 'none'
+            && request.resource.data.kind in ['quote.create', 'quote.update', 'quote.confirm', 'quote.cancel', 'quote.draft']
+            && request.resource.data.keys().hasOnly(['kind', 'target', 'byId', 'at', 'status', 'clientId', 'partnerId',
+                 'companyId', 'orderId', 'baseWriteDate', 'validity', 'customerRef', 'note', 'templateId', 'lines']))
+          || (erpLevel('purchasing') == 'all'
+            && request.resource.data.kind in ['po.create', 'po.update', 'po.confirm', 'po.cancel', 'po.draft', 'minmax.apply']
+            && request.resource.data.keys().hasOnly(['kind', 'target', 'byId', 'at', 'status', 'partnerId', 'companyId',
+                 'orderId', 'baseWriteDate', 'plannedDate', 'vendorRef', 'note', 'origin', 'lines', 'items']))
+          // Receiving (2026-12-17): Stock "all"; the function checks the
+          // "Receive goods" switch again.
+          || (erpLevel('stock') == 'all'
+            && request.resource.data.kind in ['receipt.validate', 'receipt.return']
+            && request.resource.data.keys().hasOnly(['kind', 'target', 'byId', 'at', 'status', 'pickingId',
+                 'baseWriteDate', 'lines', 'backorder', 'reason', 'reasonNote'])));
       allow read: if active() && (resource.data.byId == request.auth.uid || isDeveloper());
       allow update, delete: if false;
     }
@@ -913,6 +928,38 @@ service cloud.firestore {
     }
     // Purchasing mirror (step 7): all or nothing (vendor prices are in it).
     // Receipts also for Stock.
+    // RFQs / POs made from WPC on the test copy, and min / max planning data
+    // (2026-12-17): Purchasing "all", like the purchase mirror.
+    match /erp_test_purchase_orders/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
+      allow write: if false;
+    }
+    match /erp_test_purchase_lines/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
+      allow write: if false;
+    }
+    // Receipts / vendor bills of those (test copy, 2026-12-17); receipts
+    // also for Stock "all" (receiving).
+    match /erp_test_receipts/{id} {
+      allow read: if erpLevel('purchasing') == 'all' || erpLevel('stock') == 'all';
+      allow write: if false;
+    }
+    match /erp_test_receipt_moves/{id} {
+      allow read: if erpLevel('purchasing') == 'all' || erpLevel('stock') == 'all';
+      allow write: if false;
+    }
+    match /erp_test_vendor_bills/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
+      allow write: if false;
+    }
+    match /erp_test_vendor_bill_lines/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
+      allow write: if false;
+    }
+    match /erp_reorder/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
+      allow write: if false;
+    }
     match /erp_purchase_orders/{id} {
       allow read: if erpLevel('purchasing') == 'all';
       allow write: if false;

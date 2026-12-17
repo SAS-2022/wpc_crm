@@ -11603,6 +11603,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get demandPartial => 'محجوز جزئياً';
 
   @override
+  String demandPartialOf(String qty) {
+    return 'محجوز جزئياً – المطلوب $qty';
+  }
+
+  @override
   String demandValidUntil(String date) {
     return 'صالح حتى $date';
   }
@@ -11883,4 +11888,636 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get erpAccessQuotesHint =>
       'يمكنه إنشاء عروض الأسعار وتعديلها وتأكيدها وإلغاؤها من WPC للعملاء الذين يغطيهم مستوى المبيعات (قاعدة أودو التجريبية حاليًا)';
+
+  @override
+  String get erpAccessPurchases => 'أوامر الشراء';
+
+  @override
+  String get erpAccessPurchasesHint =>
+      'يمكنه إنشاء طلبات عروض الأسعار وأوامر الشراء وتعديلها وتأكيدها وإلغاؤها، وكتابة الحد الأدنى والأقصى المحسوبين في أودو (قاعدة الاختبار حالياً). يتطلب صلاحية المشتريات \"الكل\"';
+
+  @override
+  String get poTestTitle => 'طلبات عروض أسعار تجريبية';
+
+  @override
+  String get poTestEmpty =>
+      'لا توجد طلبات عروض أسعار من WPC بعد. اضغط \"طلب عرض أسعار جديد\" – يُكتب في قاعدة اختبار أودو فقط، وليس الحية.';
+
+  @override
+  String get poNew => 'طلب عرض أسعار جديد';
+
+  @override
+  String get poCreate => 'إنشاء طلب عرض الأسعار';
+
+  @override
+  String get poDocsChecking => 'جارٍ التحقق من الاستلامات والفواتير في Odoo…';
+
+  @override
+  String get poDocsCheck => 'التحقق من الاستلامات والفواتير في Odoo';
+
+  @override
+  String poDocsChecked(String time) {
+    return 'تمت قراءة الاستلامات والفواتير من Odoo الساعة $time';
+  }
+
+  @override
+  String get poCreateOrder => 'إنشاء أمر شراء';
+
+  @override
+  String get poCreateOrderHint =>
+      'ينشئ الأمر في Odoo ويؤكده مباشرة دون مرحلة طلب عرض الأسعار (للمنتجات التي تُشترى دون سؤال المورد أولاً)';
+
+  @override
+  String poEditTitle(String name) {
+    return 'تعديل $name';
+  }
+
+  @override
+  String get poConfirm => 'تأكيد الطلب';
+
+  @override
+  String poConfirmAsk(String name) {
+    return 'تأكيد $name كأمر شراء؟';
+  }
+
+  @override
+  String poCancelAsk(String name) {
+    return 'إلغاء $name؟';
+  }
+
+  @override
+  String get poToDraft => 'إرجاع إلى طلب عرض أسعار';
+
+  @override
+  String get poNotAllowed =>
+      'لا يمكنك إنشاء أوامر شراء. اطلب من مدير المبيعات تفعيل \"أوامر الشراء\" لك في صلاحيات ERP.';
+
+  @override
+  String get poNeedVendor => 'اختر المورد';
+
+  @override
+  String get poTerms => 'الشروط والأحكام';
+
+  @override
+  String get poTermsHint =>
+      'اختياري – الشحن، التغليف، الدفع … (تُطبع على الطلب)';
+
+  @override
+  String get poPriceHint =>
+      'اترك السعر فارغاً ليستخدم أودو قائمة أسعار المورد. يعرض كل سطر ما هو مطلوب مسبقاً وعدد العملاء الذين لديهم الصنف في عرض سعر مفتوح.';
+
+  @override
+  String get poOdooPrice => 'سعر أودو';
+
+  @override
+  String poEstimate(String amount) {
+    return 'تقدير (الأسعار المكتوبة): $amount';
+  }
+
+  @override
+  String get poProductInfo => 'المخزون والطلبات والحد الأدنى والأقصى';
+
+  @override
+  String poAlreadyOrdered(String qty, String uom, String orders) {
+    return 'مطلوب مسبقاً: $qty $uom لم تصل بعد في $orders';
+  }
+
+  @override
+  String poQuotedBy(int customers, int orders, String qty, String uom) {
+    String _temp0 = intl.Intl.pluralLogic(
+      customers,
+      locale: localeName,
+      other: '$customers عملاء',
+      one: 'عميل واحد',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      orders,
+      locale: localeName,
+      other: '$orders عروض أسعار مفتوحة',
+      one: 'عرض سعر مفتوح واحد',
+    );
+    return 'معروض على $_temp0 في $_temp1 ($qty $uom)';
+  }
+
+  @override
+  String poQuotedShort(int customers, String qty) {
+    return '$customers عملاء · $qty';
+  }
+
+  @override
+  String poFreeStock(String qty, String uom) {
+    return 'متاح $qty $uom';
+  }
+
+  @override
+  String poSoldMonth(String qty) {
+    return 'يُباع $qty شهرياً';
+  }
+
+  @override
+  String poMinMax(String min, String max) {
+    return 'الحد الأدنى / الأقصى $min / $max';
+  }
+
+  @override
+  String poVendorPrice(String price) {
+    return 'سعر المورد $price';
+  }
+
+  @override
+  String poBelowMin(String qty, String uom) {
+    return 'أقل من الحد الأدنى – اطلب $qty $uom للوصول إلى الحد الأقصى';
+  }
+
+  @override
+  String get poCoversMax => 'هذا الطلب يرفع المخزون إلى الحد الأقصى';
+
+  @override
+  String get poOnRfqs => 'في طلبات العروض';
+
+  @override
+  String get poOpenOrders => 'طلبات العروض وأوامر الشراء المفتوحة';
+
+  @override
+  String get poNoOpenOrders => 'لا يوجد شيء مطلوب.';
+
+  @override
+  String get poOpenQty => 'لم يصل بعد';
+
+  @override
+  String get poTestTag => 'تجريبي';
+
+  @override
+  String get poVendorPrices => 'أسعار الموردين (أودو)';
+
+  @override
+  String poMinQty(String qty) {
+    return 'من $qty';
+  }
+
+  @override
+  String get poStockPerWarehouse => 'المخزون في كل مستودع';
+
+  @override
+  String get reorderTitle => 'الحد الأدنى والأقصى';
+
+  @override
+  String get reorderEmpty => 'لا توجد منتجات مطابقة.';
+
+  @override
+  String get reorderFirstSync =>
+      'تُقرأ بيانات التخطيط من أودو كل 15 دقيقة – اضغط \"اقرأ أودو الآن\" للقراءة الأولى.';
+
+  @override
+  String reorderToOrderShort(String qty, String uom) {
+    return 'اطلب $qty $uom';
+  }
+
+  @override
+  String reorderCardSold(String qty, String uom, String free) {
+    return 'يُباع $qty $uom شهرياً · متاح $free';
+  }
+
+  @override
+  String reorderCardMinMax(String calc, String odoo) {
+    return 'الحد الأدنى / الأقصى $calc · أودو $odoo';
+  }
+
+  @override
+  String get reorderColAverage => 'المباع شهرياً';
+
+  @override
+  String get reorderColOnOrder => 'مطلوب';
+
+  @override
+  String get reorderColQuoted => 'معروض على العملاء';
+
+  @override
+  String get reorderColLead => 'أيام التوريد';
+
+  @override
+  String get reorderColSuggested => 'الحد الأدنى / الأقصى (محسوب)';
+
+  @override
+  String get reorderColOdoo => 'الحد الأدنى / الأقصى في أودو';
+
+  @override
+  String get reorderColToOrder => 'للطلب';
+
+  @override
+  String reorderMonthsShort(String months) {
+    return 'مخزون $months أشهر';
+  }
+
+  @override
+  String reorderRfqShort(String qty) {
+    return '+ $qty في طلبات العروض';
+  }
+
+  @override
+  String reorderCustomers(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n عملاء',
+      one: 'عميل واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reorderNoSales => 'لا مبيعات';
+
+  @override
+  String reorderTestApplied(String minmax) {
+    return 'قاعدة الاختبار: $minmax';
+  }
+
+  @override
+  String reorderBelowCount(int n) {
+    return 'أقل من الحد الأدنى ($n)';
+  }
+
+  @override
+  String reorderDiffersCount(int n) {
+    return 'يختلف عن أودو ($n)';
+  }
+
+  @override
+  String reorderNoRuleCount(int n) {
+    return 'لا قاعدة في أودو ($n)';
+  }
+
+  @override
+  String reorderOnOrderCount(int n) {
+    return 'مطلوب ($n)';
+  }
+
+  @override
+  String reorderQuotedCount(int n) {
+    return 'معروض على العملاء ($n)';
+  }
+
+  @override
+  String reorderNoSalesCount(int n) {
+    return 'بدون مبيعات ($n)';
+  }
+
+  @override
+  String reorderApplyButton(int n) {
+    return 'كتابة الحد الأدنى والأقصى في أودو ($n)';
+  }
+
+  @override
+  String reorderRfqButton(int n) {
+    return 'طلب عرض أسعار جديد بالأصناف الـ $n الأقل من الحد الأدنى';
+  }
+
+  @override
+  String get reorderApplyTitle => 'كتابة الحد الأدنى والأقصى في أودو';
+
+  @override
+  String reorderApplyAsk(int n, String warehouse) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n منتجات',
+      one: 'منتج واحد',
+    );
+    return 'كتابة الحد الأدنى والأقصى المحسوبين لـ $_temp0 في قواعد إعادة الطلب لـ $warehouse على قاعدة اختبار أودو؟ تُنشأ القواعد غير الموجودة.';
+  }
+
+  @override
+  String get reorderApplyLimit =>
+      'بحد أقصى 300 في المرة – تُكتب أول 300 معروضة.';
+
+  @override
+  String get reorderApply => 'كتابة';
+
+  @override
+  String reorderApplied(
+    String updated,
+    String created,
+    String unchanged,
+    String failed,
+  ) {
+    return 'قاعدة اختبار أودو: $updated عُدّلت، $created أُضيفت، $unchanged صحيحة مسبقاً، $failed فشلت';
+  }
+
+  @override
+  String get reorderSummaryHint =>
+      'اضغط على منتج لعرض طلباته وأسعار الموردين وعروض أسعار العملاء. تعمل الأزرار على المنتجات المعروضة (استخدم الفلاتر).';
+
+  @override
+  String get reorderSettingsTitle => 'إعدادات الحد الأدنى والأقصى';
+
+  @override
+  String reorderSettingsLine(
+    int months,
+    String cover,
+    int lead,
+    String warehouse,
+  ) {
+    return 'متوسط $months أشهر · الاحتفاظ بمخزون $cover أشهر · مدة التوريد $lead يوماً · $warehouse';
+  }
+
+  @override
+  String get reorderFormula =>
+      'الحد الأدنى = متوسط المباع شهرياً × أشهر المخزون المطلوبة. الحد الأقصى = الحد الأدنى + ما يُباع خلال مدة التوريد. رقم واحد لكل منتج للشركة كلها، مقرّب للأعلى إلى مضاعف الطلب في قاعدة أودو، ويُكتب في قاعدة مستودع إعادة التزويد.';
+
+  @override
+  String get reorderSalesMonths => 'أشهر المبيعات (المتوسط)';
+
+  @override
+  String get reorderCoverMonths => 'أشهر المخزون المطلوبة (الحد الأدنى)';
+
+  @override
+  String get reorderLeadDaysLabel => 'مدة التوريد (أيام)';
+
+  @override
+  String get reorderWarehouse => 'مستودع إعادة التزويد (قاعدة أودو)';
+
+  @override
+  String get reorderVendorLead => 'مدة التوريد لكل مورد';
+
+  @override
+  String get reorderVendorLeadAdd => 'مدة توريد مورد';
+
+  @override
+  String get reorderVendorLeadNone => 'نفس مدة التوريد لكل الموردين.';
+
+  @override
+  String reorderLeadDays(int n) {
+    return '$n يوماً';
+  }
+
+  @override
+  String get reorderSettingsSaved => 'تم حفظ إعدادات الحد الأدنى والأقصى';
+
+  @override
+  String get reorderMinMaxTitle => 'الحد الأدنى والأقصى';
+
+  @override
+  String reorderExplain(
+    String avg,
+    String uom,
+    int months,
+    String cover,
+    String min,
+    int lead,
+    String max,
+  ) {
+    return 'يُباع $avg $uom شهرياً (متوسط $months أشهر). الحد الأدنى = $avg × $cover أشهر = $min. الحد الأقصى = الحد الأدنى + مبيعات $lead يوماً = $max.';
+  }
+
+  @override
+  String get reorderOdooNone =>
+      'لا توجد قاعدة إعادة طلب له في أودو في مستودع إعادة التزويد.';
+
+  @override
+  String reorderOdooIs(String min, String max) {
+    return 'في أودو حالياً: الحد الأدنى $min، الحد الأقصى $max.';
+  }
+
+  @override
+  String poLastPaid(
+    String price,
+    String uom,
+    String vendor,
+    String order,
+    String date,
+  ) {
+    return 'آخر سعر شراء $price / $uom من $vendor · $order · $date';
+  }
+
+  @override
+  String get poLastPrices => 'آخر أسعار الشراء';
+
+  @override
+  String get receiveTitle => 'استلام البضاعة';
+
+  @override
+  String get receiveCheck => 'قراءة الاستلامات المفتوحة من Odoo مرة أخرى';
+
+  @override
+  String get receiveChecking => 'جارٍ قراءة الاستلامات المفتوحة من Odoo…';
+
+  @override
+  String receiveChecked(String time) {
+    return 'تمت القراءة من Odoo الساعة $time';
+  }
+
+  @override
+  String get receiveSearch => 'ابحث عن استلام أو مورد أو أمر أو منتج';
+
+  @override
+  String get receiveEmpty => 'لا توجد استلامات بانتظار الاستلام';
+
+  @override
+  String receiveLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منتجات',
+      one: 'منتج واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String receiveOrdered(String qty, String uom) {
+    return 'المطلوب $qty $uom';
+  }
+
+  @override
+  String get receiveReceived => 'المستلم';
+
+  @override
+  String receiveGot(String qty, String uom) {
+    return 'تم استلام $qty $uom';
+  }
+
+  @override
+  String get receiveAllOfIt => 'وصلت الكمية كاملة';
+
+  @override
+  String get receiveFillAll => 'وصل كل شيء';
+
+  @override
+  String get receiveClearAll => 'مسح الكل';
+
+  @override
+  String get receiveValidate => 'تأكيد الاستلام';
+
+  @override
+  String receiveExpected(String day) {
+    return 'المتوقع $day';
+  }
+
+  @override
+  String get receiveViewOnly =>
+      'يمكنك رؤية هذا الاستلام لكن لا يمكنك تأكيده. اطلب ذلك من مدير المبيعات (الإعدادات ← صلاحيات ERP ← استلام البضاعة).';
+
+  @override
+  String receiveNotOpen(String state) {
+    return 'حالة هذا الاستلام $state – لا يوجد ما يُستلم.';
+  }
+
+  @override
+  String get receiveEnterQty => 'أدخل كمية مستلمة واحدة على الأقل';
+
+  @override
+  String get receiveShortTitle => 'لم يصل كل شيء';
+
+  @override
+  String get receiveShortBody =>
+      'وصلت بعض المنتجات ناقصة. هل سيرسل المورد الباقي لاحقاً؟';
+
+  @override
+  String get receiveBackorder => 'نعم – احتفظ بالباقي كطلب متأخر';
+
+  @override
+  String get receiveNoBackorder => 'لا – أغلقه ناقصاً';
+
+  @override
+  String get receiveOverTitle => 'أكثر من المطلوب';
+
+  @override
+  String get receiveOverBody =>
+      'بعض الكميات أكثر من المطلوب. هل تريد استلامها على أي حال؟';
+
+  @override
+  String get receiveAnyway => 'استلم على أي حال';
+
+  @override
+  String receiveDone(String name) {
+    return 'تم استلام $name';
+  }
+
+  @override
+  String receiveDoneBackorder(String name, String backorder) {
+    return 'تم استلام $name – الباقي بانتظار الاستلام في $backorder';
+  }
+
+  @override
+  String get erpAccessReceives => 'استلام البضاعة';
+
+  @override
+  String get erpAccessReceivesHint =>
+      'يمكنه إدخال الكميات المستلمة وتأكيد الاستلامات (قاعدة اختبار أودو حالياً). يتطلب صلاحية التسليمات والاستلامات \"الكل\"';
+
+  @override
+  String receiveToReceive(int count) {
+    return 'للاستلام ($count)';
+  }
+
+  @override
+  String receiveReceivedTab(int count) {
+    return 'تم استلامها ($count)';
+  }
+
+  @override
+  String get receiveNoneReceived => 'لم يُستلم شيء خلال آخر 30 يوماً';
+
+  @override
+  String get returnToVendor => 'إرجاع إلى المورد';
+
+  @override
+  String returnTitle(String name) {
+    return 'إرجاع – $name';
+  }
+
+  @override
+  String returnSent(String qty, String uom) {
+    return 'أُعيد $qty $uom';
+  }
+
+  @override
+  String returnReturnedQty(String qty, String uom) {
+    return 'أُرجع $qty $uom';
+  }
+
+  @override
+  String returnOfReceipt(String name) {
+    return 'إرجاع من $name';
+  }
+
+  @override
+  String returnsTitle(int count) {
+    return 'المرتجعات إلى المورد ($count)';
+  }
+
+  @override
+  String get returnHowMany => 'كم سيُرجع؟';
+
+  @override
+  String get returnQtyLabel => 'إرجاع';
+
+  @override
+  String get returnAllOfIt => 'إرجاع الكمية كاملة';
+
+  @override
+  String returnAtMost(String qty) {
+    return 'بحد أقصى $qty';
+  }
+
+  @override
+  String get returnReasonTitle => 'السبب *';
+
+  @override
+  String get returnReasonDamaged => 'تالف';
+
+  @override
+  String get returnReasonWrongItem => 'صنف خاطئ';
+
+  @override
+  String get returnReasonExtra => 'أكثر من المطلوب';
+
+  @override
+  String get returnReasonQuality => 'مشكلة في الجودة';
+
+  @override
+  String get returnReasonOther => 'أخرى';
+
+  @override
+  String get returnNote => 'التفاصيل (اختياري)';
+
+  @override
+  String get returnNoteRequired => 'التفاصيل *';
+
+  @override
+  String get returnProblemQty => 'أدخل الكمية التي ستُرجع';
+
+  @override
+  String get returnProblemTooMuch => 'أكثر مما يمكن إرجاعه في أحد البنود';
+
+  @override
+  String get returnProblemReason => 'اختر سبباً';
+
+  @override
+  String get returnProblemNote => 'اكتب سبب إرجاع البضاعة';
+
+  @override
+  String get returnLowersReceived =>
+      'تنخفض الكمية المستلمة في أمر الشراء بمقدار ما يُرجع، فيتوقع قسم المحاسبة إشعاراً دائناً أو بديلاً من المورد.';
+
+  @override
+  String returnConfirmTitle(String vendor) {
+    return 'إرجاع إلى $vendor؟';
+  }
+
+  @override
+  String get returnConfirmBody =>
+      'تخرج البضاعة من المخزون الآن ويسجل Odoo عملية الإرجاع.';
+
+  @override
+  String returnDone(String name) {
+    return 'تم الإرجاع – $name';
+  }
+
+  @override
+  String get returnNothingLeft => 'أُرجع كل ما في هذا الاستلام بالفعل.';
+
+  @override
+  String get returnPill => 'مرتجع';
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/latin_digits.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -680,7 +681,7 @@ class _VehicleEditScreenState extends ConsumerState<VehicleEditScreen> {
             controller: c,
             keyboardType: keyboard,
             maxLines: maxLines,
-            inputFormatters: keyboard == TextInputType.number ? [FilteringTextInputFormatter.digitsOnly] : null,
+            inputFormatters: keyboard == TextInputType.number ? [const LatinDigitsFormatter(), FilteringTextInputFormatter.digitsOnly] : null,
             decoration: InputDecoration(labelText: label),
           ),
         );

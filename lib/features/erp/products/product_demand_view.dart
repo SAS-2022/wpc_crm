@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/erp_access.dart';
 import '../../../l10n/app_localizations.dart';
 import '../erp_access_providers.dart';
+import '../kit/erp_format.dart';
 import '../kit/erp_spec.dart';
 import '../kit/erp_table.dart';
 import 'product_demand.dart';
@@ -88,7 +89,11 @@ class ProductDemandSection extends ConsumerWidget {
               total: true,
               bold: true,
               sortable: false,
-              secondary: (r) => r.partial ? l10n.demandPartial : '',
+              secondary: (r) => !r.partial
+                  ? ''
+                  : r.demand > r.qty
+                      ? l10n.demandPartialOf(erpQty(context, r.demand))
+                      : l10n.demandPartial,
             ),
           ],
           rows: reserved,

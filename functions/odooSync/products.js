@@ -112,7 +112,18 @@ async function readProducts(odoo) {
 
 const ZERO = { onHand: 0, free: 0, incoming: 0, outgoing: 0, forecast: 0 };
 
-function toProductDocs(r, { stock = {} } = {}) {
+/** Every warehouse read gets a key: its stock, or null when it has none.
+ *  Sync writes MERGE, so a warehouse left out would keep its old numbers
+ *  (2026-12-17: SW 062 still showed 1,056 in Saudi Warehouse after the stock
+ *  moved to Jeddah). */
+function stockDoc(byWh, warehouses) {
+  const out = {};
+  for (const w of warehouses || []) out[w.id] = null;
+  for (const [wh, s] of Object.entries(byWh)) out[wh] = s;
+  return out;
+}
+
+function toProductDocs(r, { stock = {}, warehouses = [] } = {}) {
   if (!r || !r.id) return null;
   const byWh = stock[r.id] || {};
   const total = { ...ZERO };
@@ -139,7 +150,7 @@ function toProductDocs(r, { stock = {} } = {}) {
       purchaseOk: r.purchase_ok === true,
       active: r.active !== false,
       company: m2oId(r.company_id),
-      stock: byWh,
+      stock: stockDoc(byWh, warehouses),
       ...total,
       writeDate: str(r.write_date) || null,
     },
@@ -167,4 +178,4 @@ const productsSpec = {
   }]),
 };
 
-module.exports = { productsSpec, toProductDocs, stockOf, pricelistsOf, PRODUCT_FIELDS, STOCK_FIELDS };
+module.exports = { productsSpec, toProductDocs, stockOf, stockDoc, pricelistsOf, PRODUCT_FIELDS, STOCK_FIELDS };

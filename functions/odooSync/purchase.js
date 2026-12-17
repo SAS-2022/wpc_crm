@@ -27,7 +27,7 @@ const PO_FIELDS = [
 ];
 const PO_LINE_FIELDS = [
   'order_id', 'product_id', 'name', 'product_qty', 'qty_received', 'qty_invoiced', 'qty_to_invoice', 'price_unit',
-  'discount', 'price_subtotal', 'price_total', 'product_uom', 'date_planned', 'sequence', 'write_date',
+  'discount', 'price_subtotal', 'price_total', 'product_uom', 'date_planned', 'sequence', 'display_type', 'write_date',
 ];
 const BILL_FIELDS = [...INVOICE_FIELDS, 'amount_untaxed_signed', 'amount_total_signed', 'amount_residual_signed'];
 const LC_FIELDS = [
@@ -79,12 +79,15 @@ function vendorOf(partnerId, partners) {
 
 // --- Purchase orders -------------------------------------------------------------
 
-async function readPurchaseOrders(odoo, { since } = {}) {
-  const { rows, children, newest } = await readChanged(odoo, {
+/** [ids] = only those orders (RFQs written from WPC on the test database),
+ *  [sections] = also their section / note lines. */
+async function readPurchaseOrders(odoo, { since, ids, sections = false } = {}) {
+  const query = {
     model: 'purchase.order', fields: PO_FIELDS, domain: [COMPANY], since,
     childModel: 'purchase.order.line', childFields: PO_LINE_FIELDS, parentField: 'order_id',
-    childDomain: [['display_type', '=', false]],
-  });
+    childDomain: sections ? [] : [['display_type', '=', false]],
+  };
+  const { rows, children, newest } = ids ? await readWithChildren(odoo, { ...query, since: null, ids }) : await readChanged(odoo, query);
   const partners = rows.length ? await readPartners(odoo, rows.map((r) => m2oId(r.partner_id))) : new Map();
   const products = children.length ? await readProducts(odoo, children.map((l) => m2oId(l.product_id))) : new Map();
   const attachments = rows.length ? await readAttachments(odoo, 'purchase.order', rows.map((r) => r.id)) : new Map();
@@ -98,8 +101,10 @@ function toPurchaseOrderDocs(o, { lines = new Map(), partners = new Map(), produ
   const sar = (v) => round2(v / rate);
   const shaped = [...(lines.get(o.id) || [])].sort((a, b) => num(a.sequence) - num(b.sequence) || a.id - b.id).map((l) => {
     const info = products.get(m2oId(l.product_id)) || {};
+    const kind = l.display_type === 'line_section' ? 'section' : l.display_type === 'line_note' ? 'note' : null;
     return {
       id: l.id,
+      ...(kind ? { kind } : {}),
       productId: m2oId(l.product_id),
       product: productName(l.product_id),
       ref: str(info.default_code),
@@ -157,7 +162,7 @@ function toPurchaseOrderDocs(o, { lines = new Map(), partners = new Map(), produ
       incoterm: m2oName(o.incoterm_id),
       billIds: [...(o.invoice_ids || [])],
       receiptIds: [...(o.picking_ids || [])],
-      lineCount: shaped.length,
+      lineCount: shaped.filter((l) => !l.kind).length,
       // Value (excl. VAT, SAR) still to receive / to bill — confirmed orders only.
       toReceiveSar: confirmed ? sar(shaped.reduce((s, l) => s + part(l, l.qty - l.received), 0)) : 0,
       toBillSar: confirmed ? sar(shaped.reduce((s, l) => s + (l.toBill > 0 ? part(l, l.toBill) : 0), 0)) : 0,
@@ -184,12 +189,17 @@ const purchaseOrdersSpec = {
 
 // --- Receipts ------------------------------------------------------------------------
 
-async function readReceipts(odoo, { since } = {}) {
+/** [ids] = only those receipts (a test RFQ's, read when its page opens);
+ *  [withReturns] = also returns to the vendor (outgoing, `return_id` set). */
+async function readReceipts(odoo, { since, ids, withReturns = false } = {}) {
+  const fields = [...PICKING_FIELDS.filter((f) => f !== 'sale_id' && f !== 'x_studio_google_pin'), 'purchase_id'];
   const { rows, children, newest } = await readWithChildren(odoo, {
-    model: 'stock.picking', fields: [...PICKING_FIELDS.filter((f) => f !== 'sale_id' && f !== 'x_studio_google_pin'), 'purchase_id'],
-    domain: [INCOMING, COMPANY], since,
+    model: 'stock.picking',
+    fields: withReturns ? [...fields, 'return_id', 'picking_type_code'] : fields,
+    domain: withReturns ? ['|', INCOMING, ['return_id', '!=', false], COMPANY] : [INCOMING, COMPANY],
+    since: ids ? null : since, ids,
     childModel: 'stock.move', childFields: MOVE_FIELDS, parentField: 'picking_id',
-    childDomain: [['picking_id.picking_type_code', '=', 'incoming']],
+    childDomain: withReturns ? [] : [['picking_id.picking_type_code', '=', 'incoming']],
   });
   const partners = rows.length ? await readPartners(odoo, rows.map((r) => m2oId(r.partner_id))) : new Map();
   const products = children.length ? await readProducts(odoo, children.map((m) => m2oId(m.product_id))) : new Map();
@@ -218,12 +228,14 @@ const receiptsSpec = {
 
 // --- Vendor bills ----------------------------------------------------------------------
 
-async function readVendorBills(odoo, { since } = {}) {
-  const { rows, children, newest } = await readChanged(odoo, {
+/** [ids] = only those bills (a test RFQ's, read when its page opens). */
+async function readVendorBills(odoo, { since, ids } = {}) {
+  const query = {
     model: 'account.move', fields: BILL_FIELDS, domain: [COMPANY, ['move_type', 'in', BILL_TYPES]], since,
     childModel: 'account.move.line', childFields: INVOICE_LINE_FIELDS, parentField: 'move_id',
     childDomain: [['display_type', '=', 'product'], ['move_id.move_type', 'in', BILL_TYPES]],
-  });
+  };
+  const { rows, children, newest } = ids ? await readWithChildren(odoo, { ...query, since: null, ids }) : await readChanged(odoo, query);
   const products = children.length ? await readProducts(odoo, children.map((l) => m2oId(l.product_id))) : new Map();
   const attachments = rows.length ? await readAttachments(odoo, 'account.move', rows.map((r) => r.id)) : new Map();
   return { rows, extra: { lines: groupBy(children, 'move_id'), products, attachments, newest } };
@@ -352,5 +364,5 @@ async function readAttachmentFile(odoo, id) {
 
 module.exports = {
   purchaseOrdersSpec, receiptsSpec, vendorBillsSpec, landedCostsSpec,
-  toPurchaseOrderDocs, toReceiptDocs, toVendorBillDocs, toLandedCostDocs, shapeAttachments, readAttachmentFile,
+  readPurchaseOrders, readReceipts, readVendorBills, toPurchaseOrderDocs, toReceiptDocs, toVendorBillDocs, toLandedCostDocs, shapeAttachments, readAttachmentFile,
 };
