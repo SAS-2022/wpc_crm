@@ -22,6 +22,7 @@ import '../products/product_demand_view.dart';
 import '../sales/erp_quote_screens.dart' show TestDatabaseBanner, showCommandProgress, showQuoteStockDialog;
 import '../sales/erp_quotes.dart' show QuoteLine, sendOdooCommand;
 import '../sales/erp_sales.dart' show ErpDelivery;
+import 'erp_bills.dart' show orderNeedsCreditNote;
 import 'erp_po.dart';
 import 'erp_purchase.dart';
 import 'erp_purchase_repository.dart';
@@ -197,6 +198,20 @@ class ErpTestPurchaseOrderScreen extends ConsumerWidget {
                 onPressed: () => _run(context, ref, o, 'po.draft'),
                 icon: const Icon(Icons.undo),
                 label: Text(l10n.poToDraft),
+              ),
+            // Vendor bills from WPC (2026-12-18).
+            if (ref.watch(erpAccessProvider).canBill && (o.state == 'purchase' || o.state == 'done'))
+              FilledButton.tonalIcon(
+                onPressed: () => context.push('/erp/purchase/test/bills/new?order=${o.id}'),
+                icon: const Icon(Icons.receipt_long_outlined),
+                label: Text(l10n.billCreateFromPo),
+              ),
+            // Billed more than received (e.g. after a return): the vendor's credit note.
+            if (ref.watch(erpAccessProvider).canBill && (o.state == 'purchase' || o.state == 'done') && orderNeedsCreditNote(o))
+              OutlinedButton.icon(
+                onPressed: () => context.push('/erp/purchase/test/bills/new?order=${o.id}&refund=1'),
+                icon: const Icon(Icons.request_quote_outlined),
+                label: Text(l10n.billCreditFromPo),
               ),
           ],
           tabs: [
@@ -715,6 +730,21 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
                 prefixIcon: const Icon(Icons.storefront_outlined),
                 border: const OutlineInputBorder(),
                 errorText: _tried && _vendorId == null ? l10n.poNeedVendor : null,
+                // A vendor Odoo doesn't have yet (2026-12-18).
+                suffixIcon: IconButton(
+                  tooltip: l10n.vendorAddNew,
+                  icon: const Icon(Icons.add_business_outlined),
+                  onPressed: () async {
+                    final v = await context.push<PoVendor>('/erp/purchase/test/vendors/new?pick=1');
+                    if (v != null && mounted) {
+                      setState(() {
+                        _vendorId = v.id;
+                        _vendorName = v.name;
+                        _fillPrices();
+                      });
+                    }
+                  },
+                ),
               ),
             ),
           );

@@ -7,6 +7,7 @@ import '../../core/search_text.dart';
 import '../../core/time_ago.dart';
 import '../../l10n/app_localizations.dart';
 import 'odoo_match.dart';
+import 'odoo_test_client.dart';
 
 /// Odoo page (2026-12-13, developer only, read only): how many Odoo contacts
 /// match CRM clients by Name → Tax ID → CR → phone, and the lists.
@@ -146,6 +147,7 @@ class _OdooScreenState extends State<OdooScreen> {
             _LinksCard(report: r, onSaved: () => _load(refresh: false)),
             const SizedBox(height: 8),
             const _WebhookCard(),
+            const OdooTestSyncSwitchCard(),
             const SizedBox(height: 16),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final (l, label) in [

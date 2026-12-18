@@ -51,6 +51,7 @@ class ErpPurchaseLine {
         qty = _num(m['qty']),
         received = _num(m['received']),
         billed = _num(m['billed']),
+        toBill = _num(m['toBill']),
         priceUnit = _num(m['priceUnit']),
         discount = _num(m['discount']),
         subtotal = _num(m['subtotal']),
@@ -63,6 +64,9 @@ class ErpPurchaseLine {
   final String? kind;
   final String product, ref, decorCode, description, uom;
   final double qty, received, billed, priceUnit, discount, subtotal;
+
+  /// Odoo's quantity to bill (received − billed for goods billed on receipt).
+  final double toBill;
   final DateTime? planned;
 
   String get name => product.isNotEmpty ? product : description;
@@ -205,9 +209,28 @@ class ErpVendorBill {
         files = _files(m['files']),
         products = _str(m['products']),
         gone = m['gone'] == true,
+        writeDate = _str(m['writeDate']).isEmpty ? null : _str(m['writeDate']),
+        testOrderId = _int(m['testOrderId']),
+        createdBy = _str(m['createdBy']),
+        reversedId = _int(m['reversedId']),
+        reversedName = _str(m['reversedName']),
         lines = [for (final l in (m['lines'] as List? ?? const [])) if (l is Map) OdooLine(_map(l))];
 
+  /// Test bills: files added from WPC (Storage + Odoo attachment), raw maps.
+  List<Object?> get photoData => _raw['photos'] is List ? _raw['photos'] as List : const [];
+
+  /// A credit note: the bill it reverses (Odoo reversed_entry_id).
+  final int? reversedId;
+  final String reversedName;
+
   final Map<String, Object?> _raw;
+
+  /// Odoo's write_date (conflict check for commands on test bills).
+  final String? writeDate;
+
+  /// Test bills: the test PO it was made from, and who made it in WPC.
+  final int? testOrderId;
+  final String createdBy;
   final int id;
   final String name, state, paymentState, contact, vendor, buyer, origin, ref, currency, company, paymentTerm, journal, products;
   final bool refund, gone;
@@ -221,6 +244,9 @@ class ErpVendorBill {
   bool get isDraft => state == 'draft';
   bool get isCancelled => state == 'cancel';
   bool get isOpen => isPosted && residualSar >= 0.005 && paymentState != 'reversed';
+
+  /// Odoo numbers a bill when it's confirmed; drafts show [draft] instead.
+  String shownName(String draft) => name.isEmpty || name == '/' ? draft : name;
   bool overdueOn(DateTime today) => isOpen && !refund && due != null && due!.isBefore(_start(today));
 
   /// + bills, − refunds (what we owe).
@@ -513,7 +539,7 @@ ErpListSpec<ErpVendorBill> vendorBillSpec(AppLocalizations l10n, {required DateT
       dateOf: (b) => b.day,
       defaultSort: const ErpSort('day'),
       emptyText: l10n.erpNoBills,
-      title: (b) => b.name,
+      title: (b) => b.shownName(l10n.erpDraft),
       amount: (b) => money(b.refund ? -b.total : b.total, b.currency),
       cardLines: (b) => [
         b.vendor.isEmpty ? b.contact : b.vendor,
@@ -526,7 +552,7 @@ ErpListSpec<ErpVendorBill> vendorBillSpec(AppLocalizations l10n, {required DateT
         ErpFacet<ErpVendorBill>(id: 'company', label: l10n.odooCompany, values: (b) => [if (b.company.isNotEmpty) b.company]),
       ],
       columns: [
-        ErpColumn(id: 'number', label: l10n.erpColNumber, value: (b) => b.name, width: 170, bold: true, secondary: (b) => b.ref),
+        ErpColumn(id: 'number', label: l10n.erpColNumber, value: (b) => b.shownName(l10n.erpDraft), width: 170, bold: true, secondary: (b) => b.ref),
         ErpColumn(id: 'day', label: l10n.erpColBillDate, value: (b) => b.day, kind: ErpKind.date, width: 105),
         ErpColumn(id: 'due', label: l10n.erpColDue, value: (b) => b.isOpen ? b.due : null, kind: ErpKind.date, width: 105,
             tone: (b) => b.overdueOn(today) ? ErpTone.danger : null),

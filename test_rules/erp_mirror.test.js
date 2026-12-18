@@ -31,6 +31,7 @@ const paths = [
   'erp_test_deliveries/909', 'erp_test_delivery_moves/909', 'erp_test_invoices/909', 'erp_test_invoice_lines/909',
   'erp_test_purchase_orders/909', 'erp_test_purchase_lines/909', 'erp_reorder/909',
   'erp_test_receipts/909', 'erp_test_receipt_moves/909', 'erp_test_vendor_bills/909', 'erp_test_vendor_bill_lines/909',
+  'erp_test_vendors/909',
 ];
 // 909 belongs to exec (team: kam); 910 to nobody.
 const owners = { ownerIds: ['exec'], teamIds: ['exec', 'kam'] };
@@ -176,9 +177,40 @@ test('purchase commands: Purchasing "all" only, test target, known keys', async 
   await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), quote('exec', { plannedDate: '2027-01-01' })));
 });
 
+// --- Vendors and vendor bills from WPC (2026-12-18) ---------------------------
+test('vendor / bill commands: Purchasing "all" only, test target, known keys', async () => {
+  const vendor = (uid, extra = {}) => ({
+    kind: 'vendor.create', target: 'test', byId: uid, at: serverTimestamp(), status: 'queued',
+    vendor: { name: 'Al Noor', vat: '300123456789003', country: 'SA' }, ...extra,
+  });
+  const bill = (uid, extra = {}) => ({
+    kind: 'bill.create', target: 'test', byId: uid, at: serverTimestamp(), status: 'queued',
+    orderId: 633, billDate: '2026-12-18', vendorRef: 'INV-1', lines: [{ poLineId: 5, qty: 2, price: 10 }], post: true, ...extra,
+  });
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), vendor('procurement')));
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), vendor('procurement', { kind: 'vendor.update', partnerId: 9, baseWriteDate: 'x' })));
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), bill('procurement')));
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), bill('procurement', {
+    kind: 'bill.post', orderId: null, billDate: null, vendorRef: null, lines: null, post: null, billId: 82700, baseWriteDate: 'x',
+  })));
+  await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), vendor('exec')));
+  await assertFails(addDoc(collection(fs('ws'), 'odoo_commands'), bill('ws')));
+  await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), bill('procurement', { target: 'live' })));
+  await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), bill('procurement', { journalId: 10 })));
+  await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), bill('procurement', { kind: 'invoice.create' })));
+  // Credit notes and files (2026-12-18).
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), bill('procurement', {
+    orderId: null, refund: true, reversedId: 82740, photos: [{ path: 'erp_bill_files/procurement/1_cn.pdf', name: 'cn.pdf' }],
+  })));
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), bill('procurement', {
+    kind: 'bill.files', orderId: null, billDate: null, vendorRef: null, lines: null, post: null, billId: 82700, photos: [],
+  })));
+  await assertFails(addDoc(collection(fs('ws'), 'odoo_commands'), bill('ws', { kind: 'bill.files', billId: 1 })));
+});
+
 test('test POs + reorder data: Purchasing "all"; settings/reorder writable by it and admins', async () => {
   for (const p of ['erp_test_purchase_orders/910', 'erp_test_purchase_lines/910', 'erp_reorder/910',
-    'erp_test_vendor_bills/910', 'erp_test_vendor_bill_lines/910']) {
+    'erp_test_vendor_bills/910', 'erp_test_vendor_bill_lines/910', 'erp_test_vendors/910']) {
     await assertSucceeds(read('procurement', p));
     await assertFails(read('exec', p));
     await assertFails(read('logistics', p));
@@ -210,6 +242,15 @@ test('receiving: Stock "all" reads test receipts and queues receipt.validate onl
   await assertSucceeds(addDoc(collection(fs('ws'), 'odoo_commands'), rc('ws', ret)));
   await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), rc('exec', ret)));
   await assertFails(addDoc(collection(fs('ws'), 'odoo_commands'), rc('ws', { ...ret, kind: 'receipt.delete' })));
+  // Photos with a receipt / return, or alone (2026-12-17).
+  const photos = [{ path: 'erp_receive_photos/ws/1_note.jpg', name: 'note.jpg' }];
+  await assertSucceeds(addDoc(collection(fs('ws'), 'odoo_commands'), rc('ws', { photos })));
+  await assertSucceeds(addDoc(collection(fs('ws'), 'odoo_commands'), {
+    kind: 'receipt.photos', target: 'test', byId: 'ws', at: serverTimestamp(), status: 'queued', pickingId: 14280, photos,
+  }));
+  await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), {
+    kind: 'receipt.photos', target: 'test', byId: 'exec', at: serverTimestamp(), status: 'queued', pickingId: 14280, photos,
+  }));
 });
 
 test('odoo_links: readable with a Sales level, not without', async () => {
@@ -217,6 +258,14 @@ test('odoo_links: readable with a Sales level, not without', async () => {
   await assertSucceeds(read('exec', 'odoo_links/c1'));
   await assertFails(read('procurement', 'odoo_links/c1'));
   await assertFails(setDoc(doc(fs('wissam'), 'odoo_links/c1'), { odooIds: [1] }));
+});
+
+test('odoo_test_links: Sales level or whoever added the client; nobody writes', async () => {
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'odoo_test_links/c1'), { partnerId: 10973, clientCreatedBy: 'driver' }));
+  await assertSucceeds(read('exec', 'odoo_test_links/c1'));
+  await assertSucceeds(read('driver', 'odoo_test_links/c1'));
+  await assertFails(read('procurement', 'odoo_test_links/c1'));
+  await assertFails(setDoc(doc(fs('wissam'), 'odoo_test_links/c1'), { partnerId: 1 }));
 });
 
 function assert(ok) { if (!ok) throw new Error('assertion failed'); }

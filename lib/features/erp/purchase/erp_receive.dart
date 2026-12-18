@@ -1,8 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/erp_access.dart';
+import '../../attachments/attachments.dart' show PendingFile;
+import '../../attachments/image_shrink.dart';
+import '../products/erp_product.dart' show ErpWarehouse;
 import '../erp_access_providers.dart';
 import '../sales/erp_sales.dart';
 import 'erp_purchase.dart';
@@ -66,6 +70,96 @@ bool canReturnSome(ErpDelivery d) => d.isDone && !d.isReturn && d.moves.any((m) 
 /// Who sees the receive pages: the switch, or Stock / Purchasing "all" (view).
 bool seesReceiving(ErpAccess a) =>
     a.canReceive || a.of(ErpArea.stock) == ErpLevel.all || a.of(ErpArea.purchasing) == ErpLevel.all;
+
+// --- Own warehouse (2026-12-17, user) ------------------------------------------------
+
+/// The Odoo warehouse of a receipt: receipts carry the warehouse NAME (from
+/// the operation type "WH Riyadh: Receipts"), matched to erp_meta/products.
+int? warehouseIdOf(ErpDelivery d, List<ErpWarehouse> warehouses) {
+  for (final w in warehouses) {
+    if (w.name == d.warehouse) return w.id;
+  }
+  return null;
+}
+
+/// Whether [a] receives / returns goods of receipt [d] (switch + warehouse).
+bool receivesHere(ErpAccess a, ErpDelivery d, List<ErpWarehouse> warehouses) =>
+    a.canReceive && a.coversWarehouse(warehouseIdOf(d, warehouses));
+
+/// Receipts of the person's warehouses only (everyone else: all of them).
+List<ErpDelivery> ofMyWarehouses(ErpAccess a, List<ErpDelivery> rows, List<ErpWarehouse> warehouses) =>
+    a.warehouses.isEmpty ? rows : [for (final r in rows) if (a.coversWarehouse(warehouseIdOf(r, warehouses))) r];
+
+// --- Photos (2026-12-17, user) --------------------------------------------------------
+// Delivery note / damage photos (or a PDF) taken while receiving or returning,
+// or added later: uploaded to Storage `erp_receive_photos/{uid}/…` (storage
+// rules: own folder, read by Stock / Purchasing "all"), sent with the command;
+// the function attaches them to the Odoo transfer (chatter attachment) and
+// lists them on the receipt doc as `photos`.
+
+/// At most this many files with one command (= functions odooReceipts.js).
+const maxReceivePhotos = 10;
+
+/// Largest file (Odoo takes it as base64 through the API).
+const maxReceivePhotoBytes = 10 * 1024 * 1024;
+
+class ReceiptPhoto {
+  ReceiptPhoto(Map<String, Object?> m)
+      : path = '${m['path'] ?? ''}',
+        name = '${m['name'] ?? ''}',
+        contentType = '${m['contentType'] ?? ''}',
+        byId = '${m['byId'] ?? ''}',
+        stage = '${m['stage'] ?? ''}',
+        inOdoo = m['odooId'] is num,
+        at = m['at'] is num ? DateTime.fromMillisecondsSinceEpoch((m['at'] as num).toInt()) : null;
+  final String path, name, contentType, byId;
+
+  /// 'received' | 'returned' | 'added' (later).
+  final String stage;
+  final bool inOdoo;
+  final DateTime? at;
+  bool get isImage => contentType.startsWith('image/');
+}
+
+List<ReceiptPhoto> receiptPhotos(ErpDelivery d) => photosOf(d.photoData);
+
+/// The `photos` list of a receipt / vendor bill doc.
+List<ReceiptPhoto> photosOf(List<Object?> data) => [
+      for (final p in data)
+        if (p is Map) ReceiptPhoto(Map<String, Object?>.from(p)),
+    ];
+
+/// Uploads [files] (photos scaled down) and returns what the command carries.
+/// [folder] = the Storage folder (receipts; `erp_bill_files` for vendor bills).
+Future<List<Map<String, Object?>>> uploadReceivePhotos(String uid, List<PendingFile> files, {String folder = 'erp_receive_photos'}) async {
+  final out = <Map<String, Object?>>[];
+  final now = DateTime.now().millisecondsSinceEpoch;
+  for (var i = 0; i < files.length; i++) {
+    final f = files[i];
+    var name = f.name, bytes = f.bytes, type = f.contentType;
+    if (const {'image/jpeg', 'image/png', 'image/webp'}.contains(type)) {
+      try {
+        final s = await shrinkPhotoAsync(bytes);
+        if (s != null && s.reencoded) {
+          bytes = s.photo;
+          type = 'image/jpeg';
+          if (!RegExp(r'\.jpe?g$', caseSensitive: false).hasMatch(name)) name = '${name.replaceAll(RegExp(r'\.\w+$'), '')}.jpg';
+        }
+      } catch (_) {
+        // Unreadable: sent as it is.
+      }
+    }
+    final path = '$folder/$uid/${now}_${i}_${name.replaceAll(RegExp(r'[^\w.\-]+'), '_')}';
+    await FirebaseStorage.instance.ref(path).putData(bytes, SettableMetadata(contentType: type));
+    out.add({'path': path, 'name': name});
+  }
+  return out;
+}
+
+/// Download link of a receipt photo (Storage rules decide who may).
+final receiptPhotoUrlProvider = FutureProvider.family<String, String>(
+  (ref, path) => FirebaseStorage.instance.ref(path).getDownloadURL(),
+);
 
 final _seesProvider = Provider<bool>((ref) => seesReceiving(ref.watch(erpAccessProvider)));
 FirebaseFirestore get _db => FirebaseFirestore.instance;

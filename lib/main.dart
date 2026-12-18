@@ -7,6 +7,8 @@ import 'features/announcements/announcement_gate.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/app_messenger.dart';
+
 import 'core/providers.dart';
 import 'core/router.dart';
 import 'features/devices/device_status.dart';
@@ -57,6 +59,7 @@ class WpcCrmApp extends ConsumerWidget {
     // Editable limits (App settings) used by visits, catalogs and attendance.
     ref.listen(appSettingsProvider, (_, next) => next.value?.apply());
     return MaterialApp.router(
+      scaffoldMessengerKey: appMessengerKey,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

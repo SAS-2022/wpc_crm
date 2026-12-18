@@ -12,6 +12,7 @@ import '../products/erp_product.dart';
 import '../products/erp_products_repository.dart';
 import '../sales/erp_quotes.dart' show QuoteLine;
 import '../sales/erp_sales.dart' show ErpDelivery;
+import 'erp_bills.dart';
 import 'erp_purchase.dart';
 import 'erp_purchase_repository.dart';
 import 'erp_reorder.dart';
@@ -56,12 +57,13 @@ class PoVendor {
   final String name;
 }
 
-/// Vendors: those of past purchase orders + those with vendor prices, by name.
-List<PoVendor> poVendors(List<ErpPurchaseOrder> orders, Iterable<ErpReorder> reorder) {
-  final names = <int, String>{};
+/// Vendors: those of past purchase orders + those with vendor prices + those
+/// added from WPC on the test copy ([added], 2026-12-18), by name.
+List<PoVendor> poVendors(List<ErpPurchaseOrder> orders, Iterable<ErpReorder> reorder, {Iterable<PoVendor> added = const []}) {
+  final names = <int, String>{for (final v in added) v.id: v.name};
   for (final o in orders) {
     final id = o.vendorId;
-    if (id != null && o.vendor.isNotEmpty) names[id] = o.vendor;
+    if (id != null && o.vendor.isNotEmpty) names.putIfAbsent(id, () => o.vendor);
   }
   for (final r in reorder) {
     for (final v in r.vendors) {
@@ -225,6 +227,7 @@ final reorderRowsProvider = Provider<Map<int, ReorderRow>>((ref) {
 final poVendorsProvider = Provider<List<PoVendor>>((ref) => poVendors(
       ref.watch(erpPurchaseOrdersProvider).value ?? const [],
       (ref.watch(erpReorderProvider).value ?? const {}).values,
+      added: [for (final v in ref.watch(testVendorsProvider).value ?? const <TestVendor>[]) PoVendor(v.id, v.name)],
     ));
 
 /// The currency of the vendor's newest purchase order; null = none yet.

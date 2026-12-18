@@ -68,3 +68,35 @@ test('writer whitelist: return wizard lines only quantity / to_refund, command 1
   assert.throws(() => checkValues('stock.picking', 'write', { state: 'done' }), /state/);
   checkValues('stock.picking', 'write', { note: 'x' });
 });
+
+test('own warehouse: empty = all, else only the listed ids; developer always', () => {
+  const r = require('./odooReceipts');
+  assert.equal(r.warehouseAllowed({ access: {} }, 8), true);
+  assert.equal(r.warehouseAllowed({ access: { warehouses: [] } }, 8), true);
+  assert.equal(r.warehouseAllowed({ access: { warehouses: [8] } }, 8), true);
+  assert.equal(r.warehouseAllowed({ access: { warehouses: [8] } }, 1), false);
+  assert.equal(r.warehouseAllowed({ access: { warehouses: [8] } }, null), false);
+  assert.equal(r.warehouseAllowed({ developer: true, access: { warehouses: [8] } }, 1), true);
+});
+
+test('photos: only the sender\'s own folder, at most 10', () => {
+  const r = require('./odooReceipts');
+  assert.deepEqual(r.checkPhotos(undefined, 'u1'), []);
+  assert.throws(() => r.checkPhotos([], 'u1', { required: true }));
+  assert.deepEqual(r.checkPhotos([{ path: 'erp_receive_photos/u1/1_a.jpg', name: 'a.jpg' }], 'u1'),
+    [{ path: 'erp_receive_photos/u1/1_a.jpg', name: 'a.jpg' }]);
+  assert.equal(r.checkPhotos([{ path: 'erp_receive_photos/u1/1_b.jpg' }], 'u1')[0].name, '1_b.jpg');
+  assert.throws(() => r.checkPhotos([{ path: 'erp_receive_photos/u2/1_a.jpg' }], 'u1'));
+  assert.throws(() => r.checkPhotos([{ path: 'erp_receive_photos/u1/../u2/a.jpg' }], 'u1'));
+  assert.throws(() => r.checkPhotos([{ path: 'erp_receive_photos/u1/x/a.jpg' }], 'u1'));
+  assert.throws(() => r.checkPhotos([{ path: 'clients/c/a.jpg' }], 'u1'));
+  assert.throws(() => r.checkPhotos(Array.from({ length: 11 }, (_, i) => ({ path: `erp_receive_photos/u1/${i}.jpg` })), 'u1'));
+});
+
+test('writer: attachments only on transfers', () => {
+  const { checkValues } = require('./odoo');
+  checkValues('ir.attachment', 'create', { name: 'a.jpg', datas: 'x', res_model: 'stock.picking', res_id: 5, mimetype: 'image/jpeg' });
+  assert.throws(() => checkValues('ir.attachment', 'create', { name: 'a', datas: 'x', res_model: 'res.partner', res_id: 5 }), /transfers/);
+  assert.throws(() => checkValues('ir.attachment', 'create', { name: 'a', datas: 'x', res_model: 'stock.picking', res_id: 5, public: true }), /field/);
+  assert.throws(() => checkValues('ir.attachment', 'write', { name: 'b' }));
+});

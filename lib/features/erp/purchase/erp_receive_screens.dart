@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/latin_digits.dart';
 import '../../../core/providers.dart';
 import '../../../core/search_text.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../attachments/attachments.dart' show PendingFile;
+import '../../attachments/attachments_section.dart' show pickAttachments;
 import '../erp_access_providers.dart';
 import '../kit/erp_format.dart';
+import '../products/erp_product.dart' show ErpWarehouse;
+import '../products/erp_products_repository.dart' show erpProductsMetaProvider;
 import '../sales/erp_quote_screens.dart' show TestDatabaseBanner, showCommandProgress;
 import '../sales/erp_quotes.dart' show OdooCommand, sendOdooCommand;
 import '../sales/erp_sales.dart';
@@ -76,7 +81,11 @@ class _ReceiveListState extends ConsumerState<ReceiveListScreen> {
     final theme = Theme.of(context);
     final open = ref.watch(openTestReceiptsProvider).value ?? const <ErpDelivery>[];
     final received = ref.watch(receivedTestReceiptsProvider).value ?? const <ErpDelivery>[];
-    final all = _received ? received : [for (final r in open) if (!r.isReturn) r];
+    final access = ref.watch(erpAccessProvider);
+    final whs = ref.watch(erpProductsMetaProvider).value?.warehouses ?? const <ErpWarehouse>[];
+    final toReceive = ofMyWarehouses(access, [for (final r in open) if (!r.isReturn) r], whs);
+    final receivedMine = ofMyWarehouses(access, received, whs);
+    final all = _received ? receivedMine : toReceive;
     final warehouses = {for (final r in all) if (r.warehouse.isNotEmpty) r.warehouse}.toList()..sort();
     final q = _search.text.trim();
     final rows = [
@@ -103,8 +112,8 @@ class _ReceiveListState extends ConsumerState<ReceiveListScreen> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
           child: SegmentedButton<bool>(
             segments: [
-              ButtonSegment(value: false, label: Text(l10n.receiveToReceive(open.where((r) => !r.isReturn).length))),
-              ButtonSegment(value: true, label: Text(l10n.receiveReceivedTab(received.length))),
+              ButtonSegment(value: false, label: Text(l10n.receiveToReceive(toReceive.length))),
+              ButtonSegment(value: true, label: Text(l10n.receiveReceivedTab(receivedMine.length))),
             ],
             selected: {_received},
             showSelectedIcon: false,
@@ -200,6 +209,7 @@ class ReceiveScreen extends ConsumerStatefulWidget {
 
 class _ReceiveState extends ConsumerState<ReceiveScreen> {
   final _boxes = <int, TextEditingController>{};
+  final _photos = <PendingFile>[];
   bool _busy = false;
 
   @override
@@ -261,11 +271,13 @@ class _ReceiveState extends ConsumerState<ReceiveScreen> {
     if (uid == null) return;
     setState(() => _busy = true);
     try {
+      final photos = await uploadReceivePhotos(uid, _photos);
       final id = await sendOdooCommand(uid, 'receipt.validate', {
         'pickingId': d.id,
         'baseWriteDate': d.writeDate,
         'lines': receiveLines(moves, typed),
         'backorder': backorder,
+        if (photos.isNotEmpty) 'photos': photos,
       });
       if (!mounted) return;
       OdooCommand? done;
@@ -276,6 +288,7 @@ class _ReceiveState extends ConsumerState<ReceiveScreen> {
       messenger.showSnackBar(SnackBar(
         content: Text(back.isEmpty ? l10n.receiveDone(d.name) : l10n.receiveDoneBackorder(d.name, back)),
       ));
+      _photos.clear();
       context.go('/erp/purchase/receive');
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.odooFailed('$e'))));
@@ -296,7 +309,11 @@ class _ReceiveState extends ConsumerState<ReceiveScreen> {
         body: Center(child: v.isLoading ? const CircularProgressIndicator() : Text(v.hasError ? l10n.odooFailed('${v.error}') : l10n.erpNotFound)),
       );
     }
-    final canReceive = ref.watch(erpAccessProvider).canReceive;
+    final access = ref.watch(erpAccessProvider);
+    final whs = ref.watch(erpProductsMetaProvider).value?.warehouses ?? const <ErpWarehouse>[];
+    // The switch AND this receipt's warehouse (2026-12-17, user: own warehouse).
+    final canReceive = receivesHere(access, d, whs);
+    final otherWarehouse = access.canReceive && !canReceive;
     final open = openReceiptStates.contains(d.state);
     final editable = open && canReceive && !_busy;
     final today = _today();
@@ -394,12 +411,17 @@ class _ReceiveState extends ConsumerState<ReceiveScreen> {
                 else if (!open)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(l10n.receiveNotOpen(deliveryStateLabel(l10n, d.state))),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(l10n.receiveNotOpen(deliveryStateLabel(l10n, d.state))),
+                      if (otherWarehouse)
+                        Text(l10n.receiveOtherWarehouse(d.warehouse), style: TextStyle(color: theme.colorScheme.error)),
+                    ]),
                   )
                 else if (!canReceive)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(l10n.receiveViewOnly, style: TextStyle(color: theme.colorScheme.error)),
+                    child: Text(otherWarehouse ? l10n.receiveOtherWarehouse(d.warehouse) : l10n.receiveViewOnly,
+                        style: TextStyle(color: theme.colorScheme.error)),
                   )
                 else
                   Wrap(spacing: 8, children: [
@@ -415,7 +437,25 @@ class _ReceiveState extends ConsumerState<ReceiveScreen> {
                     ),
                   ]),
                 for (final m in moves) moveCard(m),
+                ReceivePhotos(
+                  receipt: d,
+                  pending: _photos,
+                  // Open: sent with "Validate receipt"; done: added at once.
+                  canAdd: canReceive && !_busy && (open || d.isDone),
+                  sendNow: !open,
+                  onChanged: () => setState(() {}),
+                ),
                 if (d.isDone && !d.isReturn) _ReturnsOf(receipt: d, canReturn: canReceive),
+                // A return sent back: the vendor's credit note for it (2026-12-18).
+                if (d.isReturn && d.isDone && d.purchaseId != null && ref.watch(erpAccessProvider).canBill)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FilledButton.tonalIcon(
+                      onPressed: () => context.push('/erp/purchase/test/bills/new?order=${d.purchaseId}&refund=1'),
+                      icon: const Icon(Icons.request_quote_outlined),
+                      label: Text(l10n.billCreditForReturn),
+                    ),
+                  ),
                 if (d.purchaseId != null && d.testOrderId != null && ref.watch(erpAccessProvider).canPurchase)
                   Align(
                     alignment: AlignmentDirectional.centerStart,
@@ -511,6 +551,7 @@ class ReturnScreen extends ConsumerStatefulWidget {
 
 class _ReturnState extends ConsumerState<ReturnScreen> {
   final _boxes = <int, TextEditingController>{};
+  final _photos = <PendingFile>[];
   final _note = TextEditingController();
   String? _reason;
   bool _tried = false;
@@ -557,7 +598,9 @@ class _ReturnState extends ConsumerState<ReturnScreen> {
     if (uid == null) return;
     setState(() => _busy = true);
     try {
+      final photos = await uploadReceivePhotos(uid, _photos);
       final id = await sendOdooCommand(uid, 'receipt.return', {
+        if (photos.isNotEmpty) 'photos': photos,
         'pickingId': d.id,
         'lines': [
           for (final m in moves)
@@ -592,7 +635,10 @@ class _ReturnState extends ConsumerState<ReturnScreen> {
         body: Center(child: v.isLoading ? const CircularProgressIndicator() : Text(v.hasError ? l10n.odooFailed('${v.error}') : l10n.erpNotFound)),
       );
     }
-    final canReceive = ref.watch(erpAccessProvider).canReceive;
+    final access = ref.watch(erpAccessProvider);
+    final whs = ref.watch(erpProductsMetaProvider).value?.warehouses ?? const <ErpWarehouse>[];
+    final canReceive = receivesHere(access, d, whs);
+    final otherWarehouse = access.canReceive && !canReceive;
     final moves = [for (final m in d.moves) if (m.id != null && returnLeft(m) > 0) m];
     final typed = _typed();
     final problems = _tried ? returnProblems(moves, typed, _reason, _note.text) : const <String>[];
@@ -615,7 +661,13 @@ class _ReturnState extends ConsumerState<ReturnScreen> {
                 if (!editable && !_busy)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(canReceive ? l10n.returnNothingLeft : l10n.receiveViewOnly, style: TextStyle(color: theme.colorScheme.error)),
+                    child: Text(
+                        canReceive
+                            ? l10n.returnNothingLeft
+                            : otherWarehouse
+                                ? l10n.receiveOtherWarehouse(d.warehouse)
+                                : l10n.receiveViewOnly,
+                        style: TextStyle(color: theme.colorScheme.error)),
                   ),
                 Text(l10n.returnHowMany, style: theme.textTheme.titleSmall),
                 for (final m in moves)
@@ -696,6 +748,13 @@ class _ReturnState extends ConsumerState<ReturnScreen> {
                       style: TextStyle(color: theme.colorScheme.error),
                     ),
                 ],
+                const SizedBox(height: 12),
+                ReceivePhotos(
+                  pending: _photos,
+                  canAdd: editable,
+                  title: l10n.returnPhotosTitle,
+                  onChanged: () => setState(() {}),
+                ),
                 const SizedBox(height: 8),
                 Text(l10n.returnLowersReceived, style: theme.textTheme.bodySmall),
               ]),
@@ -717,4 +776,194 @@ class _ReturnState extends ConsumerState<ReturnScreen> {
           : null,
     );
   }
+}
+
+/// Photos / files of a receipt (delivery note, damage): the saved ones of
+/// [receipt] and the [pending] picks. [sendNow]: a picked file is uploaded and
+/// attached at once (`receipt.photos`), else it waits for the page's command.
+class ReceivePhotos extends ConsumerStatefulWidget {
+  const ReceivePhotos({
+    super.key,
+    this.receipt,
+    required this.pending,
+    required this.canAdd,
+    this.sendNow = false,
+    this.title,
+    required this.onChanged,
+    this.saved,
+    this.folder = 'erp_receive_photos',
+    this.sendKind = 'receipt.photos',
+    this.sendPayload,
+    this.hint,
+    this.hintLater,
+  });
+
+  /// Reused for vendor bills (2026-12-18): [saved] files shown instead of the
+  /// receipt's, uploaded to [folder] and sent as [sendKind] with
+  /// [sendPayload] (+ photos); [hint] / [hintLater] replace the receipt texts.
+  final List<ReceiptPhoto>? saved;
+  final String folder, sendKind;
+  final Map<String, Object?>? sendPayload;
+  final String? hint, hintLater;
+
+  final ErpDelivery? receipt;
+  final List<PendingFile> pending;
+  final bool canAdd, sendNow;
+  final String? title;
+  final VoidCallback onChanged;
+
+  @override
+  ConsumerState<ReceivePhotos> createState() => _ReceivePhotosState();
+}
+
+class _ReceivePhotosState extends ConsumerState<ReceivePhotos> {
+  bool _sending = false;
+
+  Future<void> _add() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final picked = await pickAttachments(context, maxBytes: maxReceivePhotoBytes);
+    if (picked.isEmpty || !mounted) return;
+    // At most maxReceivePhotos with one command.
+    final room = maxReceivePhotos - widget.pending.length;
+    if (picked.length > room) messenger.showSnackBar(SnackBar(content: Text(l10n.receivePhotosMax(maxReceivePhotos))));
+    final take = picked.take(room < 0 ? 0 : room).toList();
+    if (take.isEmpty) return;
+    if (!widget.sendNow) {
+      widget.pending.addAll(take);
+      widget.onChanged();
+      return;
+    }
+    final uid = ref.read(currentUserProvider).value?.id;
+    if (uid == null) return;
+    setState(() => _sending = true);
+    try {
+      final photos = await uploadReceivePhotos(uid, take, folder: widget.folder);
+      final id = await sendOdooCommand(uid, widget.sendKind, {...widget.sendPayload ?? {'pickingId': widget.receipt!.id}, 'photos': photos});
+      if (!mounted) return;
+      OdooCommand? done;
+      await showCommandProgress(context, id, onDone: (c) => done = c);
+      if (done != null && mounted) messenger.showSnackBar(SnackBar(content: Text(l10n.receivePhotosAdded(photos.length))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.odooFailed('$e'))));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _open(ReceiptPhoto p) async {
+    final url = await ref.read(receiptPhotoUrlProvider(p.path).future);
+    if (!mounted) return;
+    if (!p.isImage) {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        child: Stack(children: [
+          InteractiveViewer(child: Image.network(url, fit: BoxFit.contain)),
+          PositionedDirectional(
+            top: 4,
+            end: 4,
+            child: IconButton.filledTonal(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final saved = widget.saved ?? (widget.receipt == null ? const <ReceiptPhoto>[] : receiptPhotos(widget.receipt!));
+    if (saved.isEmpty && widget.pending.isEmpty && !widget.canAdd) return const SizedBox.shrink();
+    Widget tile({required Widget child, VoidCallback? onTap, VoidCallback? onRemove, String? caption}) => SizedBox(
+          width: 96,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Stack(children: [
+              InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(8),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(width: 96, height: 96, color: theme.colorScheme.surfaceContainerHighest, child: child),
+                ),
+              ),
+              if (onRemove != null)
+                PositionedDirectional(
+                  top: 2,
+                  end: 2,
+                  child: InkWell(
+                    onTap: onRemove,
+                    child: CircleAvatar(radius: 12, backgroundColor: Colors.black54, child: const Icon(Icons.close, size: 16, color: Colors.white)),
+                  ),
+                ),
+            ]),
+            if (caption != null) Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelSmall),
+          ]),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(widget.title ?? l10n.receivePhotosTitle(saved.length), style: theme.textTheme.titleSmall)),
+          if (widget.canAdd)
+            TextButton.icon(
+              onPressed: _sending ? null : _add,
+              icon: _sending
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.add_a_photo_outlined),
+              label: Text(l10n.receiveAddPhoto),
+            ),
+        ]),
+        if (widget.canAdd && saved.isEmpty && widget.pending.isEmpty)
+          Text(widget.sendNow ? widget.hintLater ?? l10n.receivePhotosHintLater : widget.hint ?? l10n.receivePhotosHint,
+              style: theme.textTheme.bodySmall),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final p in saved)
+            tile(
+              onTap: () => _open(p),
+              caption: [
+                if (p.at != null) erpDay(context, p.at),
+                if (p.inOdoo) l10n.receivePhotoInOdoo,
+              ].join(' · '),
+              child: p.isImage
+                  ? Consumer(builder: (context, ref, _) {
+                      final url = ref.watch(receiptPhotoUrlProvider(p.path)).value;
+                      return url == null
+                          ? const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
+                          : Image.network(url, fit: BoxFit.cover, cacheWidth: 240);
+                    })
+                  : _FileIcon(name: p.name),
+            ),
+          for (final f in widget.pending)
+            tile(
+              onRemove: _sending ? null : () {
+                widget.pending.remove(f);
+                widget.onChanged();
+              },
+              caption: l10n.receivePhotoWaiting,
+              child: f.contentType.startsWith('image/') ? Image.memory(f.bytes, fit: BoxFit.cover, cacheWidth: 240) : _FileIcon(name: f.name),
+            ),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _FileIcon extends StatelessWidget {
+  const _FileIcon({required this.name});
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.all(6),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const Icon(Icons.description_outlined, size: 32),
+          Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelSmall),
+        ]),
+      );
 }

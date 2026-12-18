@@ -12501,4 +12501,614 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get returnPill => 'Return';
+
+  @override
+  String get erpAccessWarehouses => 'Warehouses';
+
+  @override
+  String get erpAccessWarehousesHint =>
+      'Receiving and returns: only the receipts of these warehouses. None ticked = every warehouse.';
+
+  @override
+  String erpAccessWarehousesOf(String name) {
+    return 'Warehouses of $name';
+  }
+
+  @override
+  String get erpAccessAllWarehouses => 'All warehouses';
+
+  @override
+  String receiveOtherWarehouse(String warehouse) {
+    return 'This receipt is for $warehouse, not one of your warehouses – you can only look at it.';
+  }
+
+  @override
+  String get returnPhotosTitle =>
+      'Photos of the goods going back (damage, labels)';
+
+  @override
+  String receivePhotosMax(int count) {
+    return 'At most $count files at a time';
+  }
+
+  @override
+  String receivePhotosAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files added and attached in Odoo',
+      one: '1 file added and attached in Odoo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String receivePhotosTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Photos and delivery note ($count)',
+      zero: 'Photos and delivery note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get receiveAddPhoto => 'Add photo';
+
+  @override
+  String get receivePhotosHint =>
+      'Take a photo of the supplier\'s delivery note and of any damage. They are sent with the receipt and attached to it in Odoo.';
+
+  @override
+  String get receivePhotosHintLater =>
+      'Add the delivery note or photos now – they are attached to the receipt in Odoo at once.';
+
+  @override
+  String get receivePhotoInOdoo => 'in Odoo';
+
+  @override
+  String get receivePhotoWaiting => 'Sent with the receipt';
+
+  @override
+  String get erpAccessBills => 'Vendor bills';
+
+  @override
+  String get erpAccessBillsHint =>
+      'May enter, confirm, reset and cancel vendor bills (Odoo test database for now). Needs Purchasing \"all\"';
+
+  @override
+  String get billTestTitle => 'Test vendor bills';
+
+  @override
+  String get billTestEmpty =>
+      'No vendor bills on the test database yet. Create one from a confirmed test purchase order (\"Create bill\"), or start a bill without an order.';
+
+  @override
+  String get billCreateFromPo => 'Create bill';
+
+  @override
+  String get billNoPo => 'Bill without an order';
+
+  @override
+  String billForOrder(String order) {
+    return 'Bill for $order';
+  }
+
+  @override
+  String billEditTitle(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get billDate => 'Bill date';
+
+  @override
+  String get billDue => 'Due date';
+
+  @override
+  String get billDueHint => 'Empty = from the payment terms';
+
+  @override
+  String get billRef => 'Bill reference';
+
+  @override
+  String get billRefHint => 'The vendor\'s invoice number';
+
+  @override
+  String get billLinesFromPo => 'Order lines – quantity to bill';
+
+  @override
+  String get billZeroLeftOut =>
+      'Starts with what\'s received and not billed yet. Lines left at 0 aren\'t put on the bill.';
+
+  @override
+  String billLineFacts(
+    String ordered,
+    String received,
+    String billed,
+    String uom,
+  ) {
+    return 'Ordered $ordered · received $received · billed $billed $uom';
+  }
+
+  @override
+  String get billTooMuch =>
+      'More than Odoo expects to bill (received / ordered − billed)';
+
+  @override
+  String get billTooMuchTitle => 'Bill more than expected?';
+
+  @override
+  String billTooMuchBody(String lines) {
+    return 'These lines bill more than received or ordered and not billed yet: $lines. Odoo allows it.';
+  }
+
+  @override
+  String get billLineProductOrText => 'Product or description';
+
+  @override
+  String get billLineText => 'Description';
+
+  @override
+  String get billAddLine => 'Add a line';
+
+  @override
+  String billUntaxedTotal(String amount) {
+    return 'Untaxed total: $amount';
+  }
+
+  @override
+  String get billTaxNote =>
+      'Odoo adds VAT from the order\'s / product\'s taxes';
+
+  @override
+  String get billSaveDraft => 'Save as draft';
+
+  @override
+  String get billSaveConfirm => 'Save and confirm';
+
+  @override
+  String get billConfirm => 'Confirm bill';
+
+  @override
+  String billConfirmAsk(String name) {
+    return 'Confirm $name? Odoo posts it to the accounts.';
+  }
+
+  @override
+  String get billToDraft => 'Reset to draft';
+
+  @override
+  String get billCancel => 'Cancel bill';
+
+  @override
+  String billCancelAsk(String name) {
+    return 'Cancel $name?';
+  }
+
+  @override
+  String get billNeedDate => 'Pick the bill date';
+
+  @override
+  String get billDueBefore => 'The due date is before the bill date';
+
+  @override
+  String get billNeedLines => 'Add at least one line with a quantity';
+
+  @override
+  String get billBadPrice => 'Every line needs a price (0 or more)';
+
+  @override
+  String get billNeedProduct =>
+      'Pick a product or type a description on every line';
+
+  @override
+  String get billNotAllowed =>
+      'You can see vendor bills but not enter them. Ask the sales manager (Settings → ERP access → Vendor bills).';
+
+  @override
+  String billPostFailed(String error) {
+    return 'Saved as a draft, but Odoo didn\'t confirm it: $error';
+  }
+
+  @override
+  String get vendorTestTitle => 'Test vendors';
+
+  @override
+  String get vendorTestEmpty => 'No vendors added from WPC yet.';
+
+  @override
+  String get vendorNew => 'Add vendor';
+
+  @override
+  String get vendorAddNew => 'New vendor';
+
+  @override
+  String vendorEditTitle(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get vendorIsCompany => 'Company';
+
+  @override
+  String get vendorIsPerson => 'Individual';
+
+  @override
+  String get vendorName => 'Name';
+
+  @override
+  String get vendorVat => 'VAT number';
+
+  @override
+  String get vendorCr => 'CR number';
+
+  @override
+  String get vendorPhone => 'Phone';
+
+  @override
+  String get vendorMobile => 'Mobile';
+
+  @override
+  String get vendorEmail => 'Email';
+
+  @override
+  String get vendorStreet => 'Street';
+
+  @override
+  String get vendorCity => 'City';
+
+  @override
+  String get vendorCountry => 'Country';
+
+  @override
+  String get vendorNoCountry => 'Not set';
+
+  @override
+  String get vendorCurrency => 'Purchase currency';
+
+  @override
+  String get vendorCurrencyHint => 'Odoo uses it for this vendor\'s RFQs';
+
+  @override
+  String get vendorCurrencyDefault => 'Company currency (SAR)';
+
+  @override
+  String get vendorNotes => 'Notes';
+
+  @override
+  String get vendorNeedName => 'Type the vendor name';
+
+  @override
+  String get vendorBadVat =>
+      'A Saudi VAT number has 15 digits and starts and ends with 3';
+
+  @override
+  String get vendorBadEmail => 'The email address doesn\'t look right';
+
+  @override
+  String get vendorDuplicateNote =>
+      'Odoo refuses a vendor with the same VAT, CR or name as an existing contact – use that one instead.';
+
+  @override
+  String vendorSaved(String name) {
+    return '$name saved in Odoo';
+  }
+
+  @override
+  String get vendorBadVatForeign =>
+      'A VAT number has 5 to 20 letters and digits';
+
+  @override
+  String get vendorBadCr => 'A Saudi CR number has 10 digits';
+
+  @override
+  String get vendorBadCrForeign =>
+      'A registration number has 3 to 20 letters and digits';
+
+  @override
+  String get vendorPhoneHint => '05X XXX XXXX, 011 XXX XXXX, or +country code';
+
+  @override
+  String get vendorMobileHint => '05X XXX XXXX, or +country code';
+
+  @override
+  String get vendorPhoneHintForeign =>
+      'With the country code, e.g. +971 4 123 4567';
+
+  @override
+  String get vendorBadPhone => 'The phone number doesn\'t look right';
+
+  @override
+  String get vendorBadMobile => 'A Saudi mobile number is 05X XXX XXXX';
+
+  @override
+  String get vendorPhoneNeedsCode =>
+      'Start a foreign number with its country code, e.g. +971…';
+
+  @override
+  String get vendorEmailHint => 'name@company.com';
+
+  @override
+  String get vendorBank => 'Bank account';
+
+  @override
+  String get vendorBankNote =>
+      'Optional. Odoo uses it to pay this vendor. An account that already belongs to another contact in Odoo is refused.';
+
+  @override
+  String get vendorIban => 'IBAN';
+
+  @override
+  String get vendorIbanOrAccount => 'IBAN or account number';
+
+  @override
+  String get vendorBankName => 'Bank';
+
+  @override
+  String get vendorBic => 'SWIFT / BIC';
+
+  @override
+  String get vendorHolder => 'Account holder';
+
+  @override
+  String vendorHolderHint(String name) {
+    return 'Leave empty = $name';
+  }
+
+  @override
+  String vendorBankFound(String bank, String bic) {
+    return '$bank · $bic';
+  }
+
+  @override
+  String get vendorNoAccount => 'Type the IBAN or account number';
+
+  @override
+  String get vendorBadIban =>
+      'A Saudi IBAN is SA and 22 more characters (24 in all) – check the number';
+
+  @override
+  String get vendorBadIbanForeign =>
+      'The IBAN doesn\'t look right – check the number';
+
+  @override
+  String get vendorBadAccount => 'The account number doesn\'t look right';
+
+  @override
+  String get vendorBadBic =>
+      'A SWIFT / BIC code has 8 or 11 letters and digits';
+
+  @override
+  String billCreditFor(String bill) {
+    return 'Credit note for $bill';
+  }
+
+  @override
+  String billCreditForOrder(String order) {
+    return 'Credit note for $order';
+  }
+
+  @override
+  String get billCreditForReturn => 'Record the vendor\'s credit note';
+
+  @override
+  String get billCreditFromPo => 'Credit note';
+
+  @override
+  String billCreditLineFacts(String billed, String left, String uom) {
+    return 'On the bill: $billed · left to credit: $left $uom';
+  }
+
+  @override
+  String get billCreditLinesFromBill => 'Bill lines – quantity to credit';
+
+  @override
+  String get billCreditLinesFromPo => 'Order lines – quantity to credit';
+
+  @override
+  String get billCreditNoPo => 'Credit note without a bill';
+
+  @override
+  String get billCreditNote => 'Credit note';
+
+  @override
+  String get billCreditNotes => 'Credit notes';
+
+  @override
+  String get billCreditOver => 'More than is left to credit on this line';
+
+  @override
+  String get billCreditPoHint =>
+      'Starts with what was billed but not received (e.g. goods returned to the vendor). Lines left at 0 aren\'t put on the credit note.';
+
+  @override
+  String get billCreditRef => 'Vendor\'s credit note number';
+
+  @override
+  String get billCreditRefHint => 'The number on the vendor\'s credit note';
+
+  @override
+  String billCreditTooMuch(String lines) {
+    return 'More than is left to credit: $lines';
+  }
+
+  @override
+  String get billCreditZeroLeftOut =>
+      'Type the quantity to credit on each line. Lines left at 0 aren\'t put on the credit note.';
+
+  @override
+  String get billDueVendorHint =>
+      'Empty = from the vendor\'s payment terms. When the vendor has terms for this company, Odoo uses them.';
+
+  @override
+  String get billFilesHint =>
+      'Add the vendor\'s invoice or credit note (PDF or photo). It is attached to it in Odoo when you save.';
+
+  @override
+  String get billFilesHintLater =>
+      'Add the vendor\'s invoice, credit note or other papers – they are attached in Odoo at once.';
+
+  @override
+  String billFilesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Vendor\'s invoice and papers ($count)',
+      zero: 'Vendor\'s invoice and papers',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String billOpenReversed(String name) {
+    return 'Open bill $name';
+  }
+
+  @override
+  String get vendorNoPaymentTerms => 'None (due date typed on each bill)';
+
+  @override
+  String get vendorPaymentTerms => 'Payment terms';
+
+  @override
+  String get vendorPaymentTermsNote =>
+      'Odoo keeps them per company. New purchase orders and bills for this vendor get them, and the due date follows.';
+
+  @override
+  String vendorTermsFor(String company) {
+    return 'Payment terms – $company';
+  }
+
+  @override
+  String get odooTestClientTitle => 'Odoo customer (TEST database)';
+
+  @override
+  String get odooTestClientNone => 'Not on the Odoo test database yet.';
+
+  @override
+  String get odooTestClientFind => 'Find or create in Odoo';
+
+  @override
+  String odooTestClientLinked(int id, String name) {
+    return 'Linked to #$id $name';
+  }
+
+  @override
+  String get odooTestClientViaLive => 'same contact as on the live database';
+
+  @override
+  String get odooTestClientViaMatch => 'found by matching';
+
+  @override
+  String get odooTestClientViaCreated => 'created from WPC';
+
+  @override
+  String get odooTestClientViaManual => 'picked by hand';
+
+  @override
+  String get odooTestClientPush => 'Send CRM values';
+
+  @override
+  String get odooTestClientUnlink => 'Unlink';
+
+  @override
+  String get odooTestClientSeveral =>
+      'Several Odoo contacts could be this client – pick one:';
+
+  @override
+  String get odooTestClientLink => 'Link';
+
+  @override
+  String odooTestClientTaken(int id, String name) {
+    return '#$id $name is already linked to another client';
+  }
+
+  @override
+  String odooTestClientDiffers(String fields) {
+    return 'Odoo has other values in: $fields';
+  }
+
+  @override
+  String odooTestClientSent(String fields) {
+    return 'Sent: $fields';
+  }
+
+  @override
+  String get odooTestClientNothing =>
+      'Nothing to send – Odoo has the same values.';
+
+  @override
+  String odooTestClientSkipped(String reason) {
+    return 'Not sent – $reason';
+  }
+
+  @override
+  String odooTestClientError(String error) {
+    return 'Last try failed: $error';
+  }
+
+  @override
+  String odooTestClientAt(String time) {
+    return 'Last change $time';
+  }
+
+  @override
+  String get odooTestSyncTitle => 'Clients to Odoo (TEST database)';
+
+  @override
+  String get odooTestSyncHelp =>
+      'When on, clients added in the app are created as customers on the Odoo test copy, or linked when they already exist there (never a duplicate), and edits of linked clients are sent. Imported clients are left out and nothing is deleted. Each client page shows its state.';
+
+  @override
+  String odooClientAddedToOdoo(String name) {
+    return '$name was added to Odoo (test database)';
+  }
+
+  @override
+  String odooClientLinkedInOdoo(String name) {
+    return '$name is linked to its contact in Odoo (test database)';
+  }
+
+  @override
+  String odooClientNeedsCheck(String name) {
+    return '$name wasn\'t sent to Odoo – check it on the client page';
+  }
+
+  @override
+  String get odooTestNightTitle => 'Nightly check';
+
+  @override
+  String odooTestNightSummary(int onOdoo, int clients) {
+    return '$onOdoo of $clients clients are on Odoo';
+  }
+
+  @override
+  String odooTestNightDetails(
+    int created,
+    int linked,
+    int several,
+    int noName,
+    int failed,
+  ) {
+    return 'Created $created · linked $linked · $several need a pick · $noName without a name · $failed failed';
+  }
+
+  @override
+  String odooTestNightWaiting(int count) {
+    return '$count still to add – the next run goes on';
+  }
+
+  @override
+  String odooTestNightLast(String time) {
+    return 'Last check $time';
+  }
+
+  @override
+  String get odooTestNightRun => 'Check now';
+
+  @override
+  String get odooTestNightNone =>
+      'Not checked yet – runs every night from 00:00 while the switch is on.';
 }

@@ -3734,6 +3734,9 @@ async function runQuoteCommand(cmd) {
   if (purchases.PO_KINDS.includes(cmd.kind) || cmd.kind === purchases.MINMAX_KIND) return runPurchaseCommand(cmd);
   if (cmd.kind === receiving.RECEIPT_KIND) return runReceiptCommand(cmd);
   if (cmd.kind === receiving.RETURN_KIND) return runReturnCommand(cmd);
+  if (cmd.kind === receiving.PHOTOS_KIND) return runPhotosCommand(cmd);
+  if (vendors.VENDOR_KINDS.includes(cmd.kind)) return runVendorCommand(cmd);
+  if (bills.BILL_KINDS.includes(cmd.kind)) return runBillCommand(cmd);
   if (!quotes.KINDS.includes(cmd.kind)) throw new Error('Unknown command');
   if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
   const me = await db.doc(`users/${cmd.byId}`).get();
@@ -3753,7 +3756,11 @@ async function runQuoteCommand(cmd) {
       if (!c.exists) throw new Error('Client not found');
       client = { assignedTo: c.get('assignedTo') || null };
       const link = await db.doc(`odoo_links/${cmd.clientId}`).get();
-      if (!(link.get('odooIds') || []).includes(cmd.partnerId)) throw new Error('This Odoo contact isn\'t linked to the client');
+      // Live link (same ids on the copy) or a customer made / linked on the test copy.
+      const testLink = await db.doc(`odoo_test_links/${cmd.clientId}`).get();
+      if (!(link.get('odooIds') || []).includes(cmd.partnerId) && testLink.get('partnerId') !== cmd.partnerId) {
+        throw new Error('This Odoo contact isn\'t linked to the client');
+      }
       if (client.assignedTo) {
         const owner = await db.doc(`users/${client.assignedTo}`).get();
         ownerKam = owner.get('kamId') || null;
@@ -3864,7 +3871,8 @@ async function readTestPurchaseDocs(odoo, orderId) {
       const out = toVendorBillDocs(r, x);
       if (!out) continue;
       billIds.push(out.id);
-      batch.set(db.doc(`erp_test_vendor_bills/${out.id}`), { ...out.doc, ...extra, files: [], fileCount: 0 });
+      // Merge: createdBy of bills written from WPC stays.
+      batch.set(db.doc(`erp_test_vendor_bills/${out.id}`), { ...out.doc, ...extra, files: [], fileCount: 0 }, { merge: true });
       batch.set(db.doc(`erp_test_vendor_bill_lines/${out.id}`), { ...out.detail });
     }
   }
@@ -3929,6 +3937,93 @@ async function saveTestReceipts(odoo, ids, extraOf = new Map()) {
   return docs;
 }
 
+/** The Odoo warehouse of a transfer: its operation type's warehouse. */
+async function pickingWarehouse(odoo, pickingTypeId) {
+  const typeId = Array.isArray(pickingTypeId) ? pickingTypeId[0] : pickingTypeId;
+  if (!Number.isInteger(typeId)) return null;
+  const [t] = await odoo.call('stock.picking.type', 'read', [[typeId], ['warehouse_id']], { context: WRITE_CTX });
+  return t && Array.isArray(t.warehouse_id) ? t.warehouse_id[0] : null;
+}
+
+/** Throws unless the transfer is in one of the person's warehouses (own warehouse, 2026-12-17). */
+async function requireOwnWarehouse(odoo, me, developer, pickingTypeId) {
+  const access = me.get('erpAccess') || {};
+  if (developer || !Array.isArray(access.warehouses) || !access.warehouses.length) return;
+  const wh = await pickingWarehouse(odoo, pickingTypeId);
+  if (!receiving.warehouseAllowed({ developer, access }, wh)) throw new Error('This receipt is not for one of your warehouses');
+}
+
+/**
+ * Attaches uploaded photos / files to the Odoo transfer [pickingId] (chatter)
+ * and lists them on its test mirror doc (`photos`). A file missing in Storage
+ * is skipped; one Odoo refuses is still listed (odooId null).
+ */
+async function attachReceivePhotos(odoo, pickingId, photos, byId, stage) {
+  return attachFiles(odoo, { model: 'stock.picking', resId: pickingId, docPath: `erp_test_receipts/${pickingId}` }, photos, byId, stage);
+}
+
+/** Files from Storage → Odoo attachments on [model] [resId], listed on the
+ *  WPC doc [docPath] as `photos` (receipts, vendor bills). A failed file never
+ *  fails the command. */
+async function attachFiles(odoo, { model, resId, docPath, ctx = WRITE_CTX }, photos, byId, stage) {
+  if (!photos.length) return { attached: 0, failed: 0 };
+  const bucket = admin.storage().bucket();
+  const listed = [];
+  let failed = 0;
+  for (const p of photos) {
+    let meta;
+    try {
+      [meta] = await bucket.file(p.path).getMetadata();
+    } catch (e) {
+      failed++;
+      console.warn('receipt photo missing', p.path, e && e.message);
+      continue;
+    }
+    const contentType = String(meta.contentType || 'application/octet-stream');
+    let odooId = null;
+    try {
+      if (Number(meta.size) > receiving.MAX_PHOTO_BYTES) throw new Error('too big');
+      const [bytes] = await bucket.file(p.path).download();
+      odooId = await odoo.create('ir.attachment', {
+        name: p.name, datas: bytes.toString('base64'), res_model: model, res_id: resId, mimetype: contentType,
+      }, ctx);
+    } catch (e) {
+      failed++;
+      console.warn('file to Odoo', model, resId, p.path, e && e.message);
+    }
+    listed.push({ path: p.path, name: p.name, contentType, byId, stage, at: Date.now(), odooId: Number.isInteger(odooId) ? odooId : null });
+  }
+  if (listed.length) {
+    await admin.firestore().doc(docPath)
+      .set({ photos: admin.firestore.FieldValue.arrayUnion(...listed) }, { merge: true });
+  }
+  return { attached: listed.filter((x) => x.odooId).length, failed };
+}
+
+/** Photos / a delivery note added later to a test receipt or return (2026-12-17). */
+async function runPhotosCommand(cmd) {
+  const db = admin.firestore();
+  if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
+  const me = await db.doc(`users/${cmd.byId}`).get();
+  if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
+  const developer = ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase());
+  if (!receiving.mayReceive({ developer, access: me.get('erpAccess') || {} })) throw new Error('You may not add photos to receipts (ERP access)');
+  const photos = receiving.checkPhotos(cmd.photos, cmd.byId, { required: true });
+  const pickingId = Number(cmd.pickingId);
+  if (!Number.isInteger(pickingId)) throw new Error('Receipt not found');
+  const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+  // A receipt, or a return made of one.
+  const [p] = await odoo.call('stock.picking', 'search_read', [[
+    ['id', '=', pickingId], ['company_id', 'in', ALLOWED_COMPANY_IDS],
+    '|', ['picking_type_code', '=', 'incoming'], ['return_id.picking_type_code', '=', 'incoming'],
+  ]], { fields: ['name', 'picking_type_id'], limit: 1, context: WRITE_CTX });
+  if (!p) throw new Error('Receipt not found in Odoo');
+  await requireOwnWarehouse(odoo, me, developer, p.picking_type_id);
+  const r = await attachReceivePhotos(odoo, pickingId, photos, cmd.byId, 'added');
+  if (!r.attached) throw new Error('The files could not be attached in Odoo');
+  return { status: 'done', result: { pickingId, name: p.name, attached: r.attached, failed: r.failed, receipt: true } };
+}
+
 /**
  * Validates a receipt on the TEST database (warehouse supervisors, 2026-12-17):
  * received quantity per move, then button_validate without Odoo's wizard —
@@ -3942,13 +4037,15 @@ async function runReceiptCommand(cmd) {
   if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
   const developer = ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase());
   if (!receiving.mayReceive({ developer, access: me.get('erpAccess') || {} })) throw new Error('You may not receive goods (ERP access)');
+  const photos = receiving.checkPhotos(cmd.photos, cmd.byId);
   const pickingId = Number(cmd.pickingId);
   if (!Number.isInteger(pickingId)) throw new Error('Receipt not found');
   const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
   const [p] = await odoo.call('stock.picking', 'search_read', [[
     ['id', '=', pickingId], ['picking_type_code', '=', 'incoming'], ['company_id', 'in', ALLOWED_COMPANY_IDS],
-  ]], { fields: ['name', 'state', 'write_date', 'move_ids', 'purchase_id'], limit: 1, context: WRITE_CTX });
+  ]], { fields: ['name', 'state', 'write_date', 'move_ids', 'purchase_id', 'picking_type_id'], limit: 1, context: WRITE_CTX });
   if (!p) throw new Error('Receipt not found in Odoo');
+  await requireOwnWarehouse(odoo, me, developer, p.picking_type_id);
   if (cmd.baseWriteDate && p.write_date !== cmd.baseWriteDate) {
     await saveTestReceipts(odoo, [pickingId]);
     return { status: 'conflict', result: { pickingId, name: p.name, state: p.state, receipt: true } };
@@ -3966,6 +4063,9 @@ async function runReceiptCommand(cmd) {
   }
   const backorders = await odoo.call('stock.picking', 'search_read', [[['backorder_id', '=', pickingId]]], { fields: ['id', 'name'], context: WRITE_CTX });
   await saveTestReceipts(odoo, [pickingId, ...backorders.map((b) => b.id)]);
+  // Never fails the receipt: the goods are in already.
+  const pics = await attachReceivePhotos(odoo, pickingId, photos, cmd.byId, 'received')
+    .catch((e) => (console.warn('receipt photos', pickingId, e && e.message), { attached: 0, failed: photos.length }));
   // A test PO from WPC: its stock / billing status and receipts list move on.
   const poId = Array.isArray(p.purchase_id) ? p.purchase_id[0] : null;
   if (poId) {
@@ -3976,7 +4076,7 @@ async function runReceiptCommand(cmd) {
     }
   }
   const b = backorders[0] || null;
-  return { status: 'done', result: { pickingId, name: after.name, state: after.state, backorderId: b ? b.id : null, backorderName: b ? b.name : null, receipt: true } };
+  return { status: 'done', result: { pickingId, name: after.name, state: after.state, backorderId: b ? b.id : null, backorderName: b ? b.name : null, photosFailed: pics.failed, receipt: true } };
 }
 
 /**
@@ -3992,13 +4092,15 @@ async function runReturnCommand(cmd) {
   if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
   const developer = ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase());
   if (!receiving.mayReceive({ developer, access: me.get('erpAccess') || {} })) throw new Error('You may not return goods (ERP access)');
+  const photos = receiving.checkPhotos(cmd.photos, cmd.byId);
   const pickingId = Number(cmd.pickingId);
   if (!Number.isInteger(pickingId)) throw new Error('Receipt not found');
   const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
   const [p] = await odoo.call('stock.picking', 'search_read', [[
     ['id', '=', pickingId], ['picking_type_code', '=', 'incoming'], ['company_id', 'in', ALLOWED_COMPANY_IDS],
-  ]], { fields: ['name', 'state', 'move_ids', 'purchase_id'], limit: 1, context: WRITE_CTX });
+  ]], { fields: ['name', 'state', 'move_ids', 'purchase_id', 'picking_type_id'], limit: 1, context: WRITE_CTX });
   if (!p) throw new Error('Receipt not found in Odoo');
+  await requireOwnWarehouse(odoo, me, developer, p.picking_type_id);
   if (p.state !== 'done') throw new Error('Only received goods can be returned');
   const moves = (await odoo.call('stock.move', 'read', [p.move_ids, ['quantity', 'state']], { context: WRITE_CTX }))
     .filter((m) => m.state === 'done');
@@ -4032,6 +4134,8 @@ async function runReturnCommand(cmd) {
   const [after] = await odoo.call('stock.picking', 'read', [[returnId], ['name', 'state']], { context: WRITE_CTX });
   const reason = { returnReason: want.reason, returnNote: want.note, returnedBy: cmd.byId };
   await saveTestReceipts(odoo, [pickingId, returnId], new Map([[returnId, reason]]));
+  await attachReceivePhotos(odoo, returnId, photos, cmd.byId, 'returned')
+    .catch((e) => console.warn('return photos', returnId, e && e.message));
   const poId = Array.isArray(p.purchase_id) ? p.purchase_id[0] : null;
   if (poId) {
     const po = await db.doc(`erp_test_purchase_orders/${poId}`).get();
@@ -4149,7 +4253,8 @@ async function runPurchaseCommand(cmd) {
 
   if (cmd.kind === 'po.create') {
     const buyerId = me.get('odooUserId') ?? null;
-    const id = await odoo.create('purchase.order', purchases.poCreateVals(cmd, { buyerId }), WRITE_CTX);
+    const termId = await vendorTermFor(odoo, cmd.partnerId, cmd.companyId).catch(() => null);
+    const id = await odoo.create('purchase.order', purchases.poCreateVals(cmd, { buyerId, termId }), WRITE_CTX);
     await ensurePortalLink(odoo, id, 'purchase.order').catch((e) => console.warn('po portal link', id, e && e.message));
     const doc = await readTestPurchaseOrder(odoo, id, cmd.byId);
     return { status: 'done', result: { orderId: id, name: doc.name, state: doc.state, total: doc.total, purchase: true } };
@@ -4180,6 +4285,658 @@ async function runPurchaseCommand(cmd) {
   if (cmd.kind !== 'po.update') await readTestPurchaseDocs(odoo, orderId).catch((e) => console.warn('test po docs', orderId, e && e.message));
   return { status: 'done', result: { orderId, name: doc.name, state: doc.state, total: doc.total, purchase: true } };
 }
+
+// Vendors and vendor bills from WPC (2026-12-18), TEST database only, same
+// queue. Pure parts: odooVendors.js / odooBills.js (node tested).
+const vendors = require('./odooVendors');
+/** Storage folder of files added to vendor bills (= storage.rules). */
+const BILL_FILES_FOLDER = 'erp_bill_files';
+const bills = require('./odooBills');
+
+/** The command's author, checked like the other purchasing commands. */
+async function purchaseCaller(cmd) {
+  if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
+  const me = await admin.firestore().doc(`users/${cmd.byId}`).get();
+  if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
+  return { me, developer: ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase()), access: me.get('erpAccess') || {} };
+}
+
+const VENDOR_READ = ['name', 'is_company', 'vat', 'company_registry', 'phone', 'mobile', 'email', 'street', 'city', 'country_id',
+  'property_purchase_currency_id', 'comment', 'supplier_rank', 'active', 'write_date', 'bank_ids'];
+
+/** Context with [companyId] first (company-dependent values: payment terms). */
+const companyCtx = (companyId) => ({ ...WRITE_CTX, allowed_company_ids: [companyId, ...ALLOWED_COMPANY_IDS.filter((c) => c !== companyId)] });
+
+/** A vendor's payment terms (id) for [companyId] on the test DB, or null. */
+async function vendorTermFor(odoo, partnerId, companyId) {
+  if (!Number.isInteger(Number(partnerId)) || !ALLOWED_COMPANY_IDS.includes(Number(companyId))) return null;
+  const [p] = await odoo.call('res.partner', 'read', [[Number(partnerId)], ['property_supplier_payment_term_id']], { context: companyCtx(Number(companyId)) });
+  return p && Array.isArray(p.property_supplier_payment_term_id) ? p.property_supplier_payment_term_id[0] : null;
+}
+
+/** Reads a vendor made in WPC from the test DB into `erp_test_vendors/{id}`. */
+async function readTestVendor(odoo, id, createdBy) {
+  const [p] = await odoo.call('res.partner', 'read', [[id], VENDOR_READ], { context: WRITE_CTX });
+  if (!p) throw new Error('Vendor not found in Odoo');
+  const countryId = Array.isArray(p.country_id) ? p.country_id[0] : null;
+  let countryCode = '';
+  if (countryId) {
+    const [c] = await odoo.call('res.country', 'read', [[countryId], ['code']]);
+    countryCode = c ? String(c.code || '') : '';
+  }
+  const ref = admin.firestore().doc(`erp_test_vendors/${id}`);
+  const old = (await ref.get()).data() || {};
+  const s = (v) => (typeof v === 'string' ? v : '');
+  // Payment terms per company.
+  const paymentTerms = {};
+  for (const c of ALLOWED_COMPANY_IDS) {
+    const [t] = await odoo.call('res.partner', 'read', [[id], ['property_supplier_payment_term_id']], { context: companyCtx(c) });
+    const term = t && t.property_supplier_payment_term_id;
+    paymentTerms[String(c)] = Array.isArray(term) ? { id: term[0], name: term[1] } : null;
+  }
+  // The bank account WPC added (else the first one).
+  let bank = null;
+  const bankIds = Array.isArray(p.bank_ids) ? p.bank_ids : [];
+  const bankId = bankIds.includes(old.bank && old.bank.id) ? old.bank.id : bankIds[0];
+  if (bankId) {
+    const [b] = await odoo.call('res.partner.bank', 'read', [[bankId], ['acc_number', 'acc_holder_name', 'bank_id']], { context: WRITE_CTX });
+    if (b) {
+      let bic = '';
+      if (Array.isArray(b.bank_id)) {
+        const [rb] = await odoo.call('res.bank', 'read', [[b.bank_id[0]], ['name', 'bic']]);
+        bic = rb ? s(rb.bic) : '';
+      }
+      bank = { id: b.id, account: s(b.acc_number), holder: s(b.acc_holder_name), bankName: Array.isArray(b.bank_id) ? String(b.bank_id[1]).replace(/ - [A-Z0-9]{8,11}$/, '') : '', bic };
+    }
+  }
+  const doc = {
+    id, name: s(p.name), isCompany: p.is_company === true, vat: s(p.vat), cr: s(p.company_registry), phone: s(p.phone),
+    mobile: s(p.mobile), email: s(p.email), street: s(p.street), city: s(p.city),
+    country: Array.isArray(p.country_id) ? p.country_id[1] : '', countryCode,
+    currency: Array.isArray(p.property_purchase_currency_id) ? p.property_purchase_currency_id[1] : '',
+    notes: quotes.htmlToText(p.comment), active: p.active !== false, writeDate: s(p.write_date) || null, bank, paymentTerms,
+    bankCount: bankIds.length, test: true, createdBy: old.createdBy || createdBy, createdAt: old.createdAt || Date.now(), gone: false, syncedAt: Date.now(),
+  };
+  await ref.set(doc);
+  return doc;
+}
+
+async function runVendorCommand(cmd) {
+  const { me, developer, access } = await purchaseCaller(cmd);
+  if (!purchases.mayBuy({ developer, access })) throw new Error('You may not add vendors (ERP access: Purchase orders)');
+  const db = admin.firestore();
+  const v = vendors.checkVendor(cmd.vendor);
+  const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+  let selfId = null;
+  if (cmd.kind === 'vendor.update') {
+    selfId = Number(cmd.partnerId);
+    const snap = await db.doc(`erp_test_vendors/${selfId}`).get();
+    if (!Number.isInteger(selfId) || !snap.exists) throw new Error('Only vendors added in WPC can be changed here');
+    const [cur] = await odoo.call('res.partner', 'read', [[selfId], ['write_date']], { context: WRITE_CTX });
+    if (!cur) throw new Error('Vendor not found in Odoo');
+    if (cmd.baseWriteDate && cur.write_date !== cmd.baseWriteDate) {
+      const doc = await readTestVendor(odoo, selfId, cmd.byId);
+      return { status: 'conflict', result: { vendorId: selfId, name: doc.name, writeDate: cur.write_date, vendor: true } };
+    }
+  }
+  // Never a duplicate: same VAT / CR / name as any active contact.
+  const or = [['name', 'ilike', vendors.searchWord(v.name)]];
+  if (v.vat) or.push(['vat', 'ilike', v.vat]);
+  if (v.cr) or.push(['company_registry', '=', v.cr]);
+  const domain = [...Array(or.length - 1).fill('|'), ...or];
+  const found = await odoo.call('res.partner', 'search_read', [domain], { fields: ['name', 'vat', 'company_registry'], limit: 300, context: WRITE_CTX });
+  const dup = vendors.findDuplicate(v, found.map((r) => ({ id: r.id, name: r.name, vat: r.vat || '', cr: r.company_registry || '' })), { selfId });
+  if (dup) {
+    const why = { vat: 'the same VAT number', cr: 'the same CR number', name: 'the same name' }[dup.why];
+    throw new Error(`"${dup.name}" (Odoo #${dup.id}) already has ${why} – use it instead`);
+  }
+  let countryId = null;
+  if (v.country) {
+    const [c] = await odoo.call('res.country', 'search_read', [[['code', '=', v.country]]], { fields: ['id'], limit: 1 });
+    if (!c) throw new Error('Country not found in Odoo');
+    countryId = c.id;
+  }
+  let currencyId = null;
+  if (v.currency) {
+    const [c] = await odoo.call('res.currency', 'search_read', [[['name', '=', v.currency]]], { fields: ['id'], limit: 1 });
+    if (!c) throw new Error('Currency not found in Odoo');
+    currencyId = c.id;
+  }
+  // Payment terms must be terms of that company.
+  const termIds = Object.values(v.paymentTerms).filter((t) => t);
+  if (termIds.length) {
+    const terms = await odoo.call('account.payment.term', 'search_read', [[['id', 'in', termIds]]], { fields: ['company_id'], context: WRITE_CTX });
+    for (const [c, t] of Object.entries(v.paymentTerms)) {
+      if (!t) continue;
+      const term = terms.find((x) => x.id === t);
+      if (!term || (Array.isArray(term.company_id) && term.company_id[0] !== Number(c))) throw new Error('Those payment terms aren\'t terms of that company in Odoo');
+    }
+  }
+  // Bank account: never one that belongs to another contact; the bank found by
+  // SWIFT, else by name, else added to Odoo's banks.
+  let bankVals = null;
+  let bankId = null;
+  if (v.bank) {
+    const same = await odoo.call('res.partner.bank', 'search_read', [[['sanitized_acc_number', '=', v.bank.account]]],
+      { fields: ['partner_id'], context: { ...WRITE_CTX, active_test: false } });
+    const other = same.find((b) => !Array.isArray(b.partner_id) || b.partner_id[0] !== selfId);
+    if (other) throw new Error(`This bank account already belongs to "${Array.isArray(other.partner_id) ? other.partner_id[1] : '?'}" in Odoo – check the number`);
+    let resBank = null;
+    if (v.bank.bic) [resBank] = await odoo.call('res.bank', 'search_read', [[['bic', '=ilike', v.bank.bic]]], { fields: ['id'], limit: 1 });
+    if (!resBank && v.bank.bankName) [resBank] = await odoo.call('res.bank', 'search_read', [[['name', '=ilike', v.bank.bankName]]], { fields: ['id'], limit: 1 });
+    let resBankId = resBank ? resBank.id : null;
+    if (!resBankId && v.bank.bankName) {
+      resBankId = await odoo.create('res.bank', { name: v.bank.bankName, bic: v.bank.bic || false, country: countryId || false }, WRITE_CTX);
+    }
+    bankVals = { acc_number: v.bank.account, acc_holder_name: v.bank.holder, bank_id: resBankId || false };
+    if (selfId) {
+      const old = (await db.doc(`erp_test_vendors/${selfId}`).get()).get('bank');
+      const [cur] = await odoo.call('res.partner', 'read', [[selfId], ['bank_ids']], { context: WRITE_CTX });
+      if (old && old.id && cur && (cur.bank_ids || []).includes(old.id)) bankId = old.id;
+      else if (cur && (cur.bank_ids || []).length) bankId = cur.bank_ids[0];
+    }
+  }
+  let id = selfId;
+  if (cmd.kind === 'vendor.create') {
+    id = await odoo.create('res.partner', vendors.vendorVals(v, { countryId, currencyId, bankVals }), WRITE_CTX);
+  } else {
+    await odoo.write('res.partner', [id], vendors.vendorVals(v, { countryId, currencyId, create: false, bankVals, bankId }), WRITE_CTX);
+  }
+  // Payment terms: one write per company (company-dependent in Odoo).
+  for (const [c, termId] of Object.entries(v.paymentTerms)) {
+    await odoo.write('res.partner', [id], { property_supplier_payment_term_id: termId || false }, companyCtx(Number(c)));
+  }
+  const doc = await readTestVendor(odoo, id, me.id);
+  return { status: 'done', result: { vendorId: id, name: doc.name, vendor: true } };
+}
+
+/** Reads one test vendor bill into `erp_test_vendor_bills` (+ lines). */
+async function readTestBill(odoo, billId, { createdBy = null, testOrderId = null } = {}) {
+  const { rows, extra: x } = await readVendorBills(odoo, { ids: [billId] });
+  const db = admin.firestore();
+  const ref = db.doc(`erp_test_vendor_bills/${billId}`);
+  if (!rows.length) {
+    await ref.set({ gone: true }, { merge: true });
+    throw new Error('Bill not found in Odoo');
+  }
+  const out = toVendorBillDocs(rows[0], x);
+  const old = (await ref.get()).data() || {};
+  const [mv] = await odoo.call('account.move', 'read', [[billId], ['reversed_entry_id', 'invoice_payment_term_id']], { context: WRITE_CTX });
+  const m2 = (v) => (Array.isArray(v) ? v : null);
+  const doc = {
+    ...out.doc, test: true, gone: false, syncedAt: Date.now(), files: [], fileCount: 0,
+    testOrderId: old.testOrderId || testOrderId || null, createdBy: old.createdBy || createdBy || null,
+    // Files added from WPC (kept: the read above doesn't carry them).
+    photos: Array.isArray(old.photos) ? old.photos : [],
+    reversedId: mv && m2(mv.reversed_entry_id) ? mv.reversed_entry_id[0] : null,
+    reversedName: mv && m2(mv.reversed_entry_id) ? String(mv.reversed_entry_id[1]).replace(/ \(.*\)$/, '') : null,
+    paymentTerm: mv && m2(mv.invoice_payment_term_id) ? mv.invoice_payment_term_id[1] : null,
+  };
+  await ref.set(doc);
+  await db.doc(`erp_test_vendor_bill_lines/${billId}`).set({ ...out.detail });
+  return doc;
+}
+
+async function runBillCommand(cmd) {
+  const { me, developer, access } = await purchaseCaller(cmd);
+  if (!bills.mayBill({ developer, access })) throw new Error('You may not enter vendor bills (ERP access: Vendor bills)');
+  const db = admin.firestore();
+  const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+  const billerId = me.get('odooUserId') ?? null;
+  const files = receiving.checkPhotos(cmd.photos, cmd.byId, { folder: BILL_FILES_FOLDER, required: cmd.kind === 'bill.files' });
+
+  if (cmd.kind === 'bill.create') {
+    let order = null;
+    const poLines = new Map();
+    let source = null;
+    const sourceLines = new Map();
+    let vendorTermId = null;
+    let testOrderId = null;
+    let ctx = WRITE_CTX;
+    if (cmd.orderId != null) {
+      const orderId = Number(cmd.orderId);
+      if (!Number.isInteger(orderId) || !(await db.doc(`erp_test_purchase_orders/${orderId}`).get()).exists) throw new Error('Purchase order not found');
+      [order] = await odoo.call('purchase.order', 'read', [[orderId], ['name', 'state', 'partner_id', 'company_id', 'currency_id',
+        'fiscal_position_id', 'payment_term_id']], { context: WRITE_CTX });
+      if (!order) throw new Error('Purchase order not found in Odoo');
+      const lines = await odoo.call('purchase.order.line', 'search_read', [[['order_id', '=', orderId]]],
+        { fields: ['name', 'product_id', 'product_uom', 'taxes_id', 'discount', 'display_type'], context: WRITE_CTX });
+      for (const l of lines) poLines.set(l.id, l);
+      testOrderId = order.id;
+    } else if (cmd.reversedId != null) {
+      // Credit note of a bill (only bills WPC knows on the test DB).
+      const sourceId = Number(cmd.reversedId);
+      const snap = Number.isInteger(sourceId) ? await db.doc(`erp_test_vendor_bills/${sourceId}`).get() : null;
+      if (!snap || !snap.exists) throw new Error('Bill not found');
+      [source] = await odoo.call('account.move', 'read', [[sourceId], ['name', 'move_type', 'state', 'partner_id', 'company_id', 'currency_id',
+        'fiscal_position_id', 'invoice_payment_term_id', 'invoice_origin']], { context: WRITE_CTX });
+      if (!source) throw new Error('Bill not found in Odoo');
+      const lines = await odoo.call('account.move.line', 'search_read', [[['move_id', '=', sourceId], ['display_type', '=', 'product']]],
+        { fields: ['name', 'product_id', 'quantity', 'product_uom_id', 'tax_ids', 'discount', 'purchase_line_id'], context: WRITE_CTX });
+      for (const l of lines) sourceLines.set(l.id, l);
+      testOrderId = snap.get('testOrderId') || null;
+    } else if (Number.isInteger(cmd.partnerId) && ALLOWED_COMPANY_IDS.includes(cmd.companyId)) {
+      vendorTermId = await vendorTermFor(odoo, cmd.partnerId, cmd.companyId);
+    }
+    const vals = bills.billCreateVals(cmd, { order, poLines, source, sourceLines, billerId, vendorTermId });
+    // The bill's company first, so Odoo picks its Vendor Bills journal.
+    ctx = { ...companyCtx(vals.company_id), default_move_type: vals.move_type };
+    const id = await odoo.create('account.move', vals, ctx);
+    let postError = null;
+    if (cmd.post === true) {
+      // Saved as a draft whatever happens; a refused confirm is reported.
+      try {
+        await odoo.action('account.move', 'action_post', [id], ctx);
+      } catch (e) {
+        postError = String(e && e.message ? e.message : e).replace(/^Odoo: /, '').slice(0, 300);
+      }
+    }
+    // Files go on before reading it back (they're listed on the doc).
+    const attached = await attachFiles(odoo, { model: 'account.move', resId: id, docPath: `erp_test_vendor_bills/${id}`, ctx }, files, cmd.byId, 'added');
+    if (testOrderId) {
+      await readTestPurchaseOrder(odoo, testOrderId, cmd.byId).catch((e) => console.warn('test po', testOrderId, e && e.message));
+      await readTestPurchaseDocs(odoo, testOrderId).catch((e) => console.warn('test po docs', testOrderId, e && e.message));
+    }
+    const doc = await readTestBill(odoo, id, { createdBy: cmd.byId, testOrderId });
+    return {
+      status: 'done',
+      result: {
+        billId: id, name: doc.name, state: doc.state, total: doc.total, refund: doc.refund === true, bill: true,
+        ...(postError ? { postError } : {}), ...(attached.failed ? { filesFailed: attached.failed } : {}),
+      },
+    };
+  }
+
+  const billId = Number(cmd.billId);
+  const snap = await db.doc(`erp_test_vendor_bills/${billId}`).get();
+  if (!Number.isInteger(billId) || !snap.exists) throw new Error('Bill not found');
+  const [cur] = await odoo.call('account.move', 'read', [[billId], ['move_type', 'state', 'payment_state', 'write_date',
+    'invoice_payment_term_id', 'company_id']], { context: WRITE_CTX });
+  if (!cur) throw new Error('Bill not found in Odoo');
+  if (!bills.MOVE_TYPES.includes(cur.move_type)) throw new Error('Only vendor bills and credit notes can be changed here');
+  const testOrderId = snap.get('testOrderId') || null;
+  if (cmd.baseWriteDate && cur.write_date !== cmd.baseWriteDate) {
+    const doc = await readTestBill(odoo, billId, { createdBy: cmd.byId });
+    return { status: 'conflict', result: { billId, name: doc.name, state: doc.state, writeDate: cur.write_date, bill: true } };
+  }
+  if (!bills.billStateAllows(cmd.kind, cur.state, cur.payment_state)) throw new Error(`Not possible while the bill is "${cur.state}" (${cur.payment_state})`);
+  const companyId = Array.isArray(cur.company_id) ? cur.company_id[0] : 1;
+  const ctx = companyCtx(companyId);
+  if (cmd.kind === 'bill.files') {
+    const r = await attachFiles(odoo, { model: 'account.move', resId: billId, docPath: `erp_test_vendor_bills/${billId}`, ctx }, files, cmd.byId, 'added');
+    if (!r.attached) throw new Error('The files could not be attached in Odoo');
+    const doc = await readTestBill(odoo, billId, { createdBy: cmd.byId });
+    return { status: 'done', result: { billId, name: doc.name, state: doc.state, attached: r.attached, failed: r.failed, bill: true } };
+  }
+  if (cmd.kind === 'bill.update') {
+    const lines = await odoo.call('account.move.line', 'search_read', [[['move_id', '=', billId], ['display_type', '=', 'product']]],
+      { fields: ['id'], context: ctx });
+    await odoo.write('account.move', [billId], bills.billUpdateVals(cmd, lines.map((l) => l.id), { hasTerms: !!cur.invoice_payment_term_id }), ctx);
+    await attachFiles(odoo, { model: 'account.move', resId: billId, docPath: `erp_test_vendor_bills/${billId}`, ctx }, files, cmd.byId, 'added');
+  } else {
+    await odoo.action('account.move', bills.BILL_ACTION_OF[cmd.kind], [billId], ctx);
+  }
+  // Billed quantities on the order change too.
+  if (testOrderId) {
+    await readTestPurchaseOrder(odoo, testOrderId, cmd.byId).catch((e) => console.warn('test po', testOrderId, e && e.message));
+    await readTestPurchaseDocs(odoo, testOrderId).catch((e) => console.warn('test po docs', testOrderId, e && e.message));
+  }
+  const doc = await readTestBill(odoo, billId, { createdBy: cmd.byId });
+  return { status: 'done', result: { billId, name: doc.name, state: doc.state, total: doc.total, bill: true } };
+}
+
+/** Payment terms of the TEST database (vendor form, 2026-12-18): Odoo keeps
+ *  them per company. Read only; Purchasing "all". */
+exports.odooTestPaymentTerms = onCall(
+  { timeoutSeconds: 30, memory: '256MiB', maxInstances: 2, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  async (req) => {
+    await requireErp(req, 'purchasing', 'all');
+    const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+    const rows = await odoo.call('account.payment.term', 'search_read', [[['active', '=', true]]],
+      { fields: ['name', 'company_id', 'sequence'], order: 'sequence, name', context: WRITE_CTX });
+    return {
+      terms: rows
+        .filter((t) => !Array.isArray(t.company_id) || ALLOWED_COMPANY_IDS.includes(t.company_id[0]))
+        .map((t) => ({ id: t.id, name: String(t.name || ''), companyId: Array.isArray(t.company_id) ? t.company_id[0] : null })),
+    };
+  },
+);
+
+// CRM clients → Odoo customers on the TEST database (2026-12-18, user:
+// "proceed with that on the testing before we proceed to live"; plan
+// docs/odoo_client_sync_plan.md). Link per client in `odoo_test_links/{clientId}`
+// {partnerId, partnerName, via live|match|created|manual, state synced|several|error,
+// candidates, taken, skipped, differs, sent, error, at, byId} — NOT odoo_links
+// (those are live ids; a contact made on the test copy exists only there).
+// Never a duplicate: the client's live link (same id on the copy), else
+// Name → VAT → CR → Phone among the test contacts (odooClients.findPartner):
+// one = link, several = a person picks, none = create. Edits send only the
+// changed fields; deletes are never mirrored. Auto (switch
+// `odoo_sync/config.testClientSync`, off by default): new clients added in
+// the app (source manual) and edits of linked clients. Developer only.
+const clientSync = require('./odooClients');
+const TEST_PARTNER_FIELDS = [...new Set([...PARTNER_FIELDS, 'display_name', 'write_date', 'email', 'street', 'city', 'state_id',
+  'country_id', 'partner_latitude', 'partner_longitude', 'x_studio_google_pin', 'x_studio_contact_person',
+  'l10n_sa_additional_identification_scheme', 'l10n_sa_additional_identification_number'])];
+let testCustomerCache = null; // {at, countryId, stateIds, partners}
+
+async function testCustomerCtx(odoo, { fresh = false } = {}) {
+  if (!fresh && testCustomerCache && Date.now() - testCustomerCache.at < 10 * 60 * 1000) return testCustomerCache;
+  const [sa] = await odoo.call('res.country', 'search_read', [[['code', '=', 'SA']]], { fields: ['id'] });
+  const states = await odoo.call('res.country.state', 'search_read', [[['country_id.code', '=', 'SA']]], { fields: ['code'] });
+  const partners = await odoo.searchReadAll('res.partner', [['parent_id', '=', false]], TEST_PARTNER_FIELDS, { context: WRITE_CTX });
+  testCustomerCache = {
+    at: Date.now(),
+    countryId: sa ? sa.id : null,
+    stateIds: Object.fromEntries(states.map((s) => [s.code, s.id])),
+    partners,
+  };
+  return testCustomerCache;
+}
+
+/** Odoo contact id → CRM client id, from both link stores. */
+async function linkedPartners() {
+  const db = admin.firestore();
+  const map = new Map();
+  for (const d of (await db.collection('odoo_links').select('odooIds').get()).docs) {
+    for (const id of d.get('odooIds') || []) if (!map.has(id)) map.set(id, d.id);
+  }
+  for (const d of (await db.collection('odoo_test_links').select('partnerId').get()).docs) {
+    const id = d.get('partnerId');
+    if (Number.isInteger(id)) map.set(id, d.id);
+  }
+  return map;
+}
+
+async function readTestPartner(odoo, id) {
+  const [p] = await odoo.call('res.partner', 'read', [[id], TEST_PARTNER_FIELDS], { context: WRITE_CTX });
+  return p || null;
+}
+
+/**
+ * Creates / links / updates the client's Odoo customer on the test copy.
+ * mode: create (new client, auto) | update (edit, auto: [changed] CRM fields)
+ * | push (button: link or create, then send the CRM values that differ)
+ * | link (button: [partnerId] picked by a person).
+ */
+async function syncTestClient(odoo, clientId, { mode, changed = [], partnerId = null, byId = null }) {
+  const db = admin.firestore();
+  const linkRef = db.doc(`odoo_test_links/${clientId}`);
+  const snap = await db.doc(`clients/${clientId}`).get();
+  if (!snap.exists) throw new Error('Client not found');
+  const client = { id: clientId, ...snap.data() };
+  const link = (await linkRef.get()).data() || {};
+  const ctx = await testCustomerCtx(odoo);
+  let salespersonId = null;
+  if (client.assignedTo) {
+    const owner = await db.doc(`users/${client.assignedTo}`).get();
+    salespersonId = Number.isInteger(owner.get('odooUserId')) ? owner.get('odooUserId') : null;
+  }
+  const opts = { stateIds: ctx.stateIds, countryId: ctx.countryId, salespersonId };
+  const { vals, skipped } = clientSync.partnerVals(client, opts);
+  const base = {
+    clientName: client.name || '', clientCreatedBy: client.createdBy || null, skipped, at: Date.now(), byId, error: null,
+    candidates: [], taken: [],
+  };
+  const done = async (partner, via, sent) => {
+    const differs = Object.keys(clientSync.differingVals(vals, partner));
+    const doc = {
+      ...base, state: 'synced', partnerId: partner.id, partnerName: partner.display_name || partner.name || '',
+      via, sent, differs, odooWriteDate: partner.write_date || null,
+    };
+    if (!link.partnerId || link.partnerId !== partner.id) doc.linkedAt = Date.now();
+    await linkRef.set(doc, { merge: true });
+    return doc;
+  };
+
+  // A contact picked by a person.
+  if (mode === 'link') {
+    const taken = (await linkedPartners()).get(partnerId);
+    if (taken && taken !== clientId) throw new Error('That Odoo contact is already linked to another client');
+    const p = await readTestPartner(odoo, partnerId);
+    if (!p) throw new Error('That contact isn\'t on the test database');
+    return done(p, 'manual', []);
+  }
+
+  // Linked already: send the edit (auto) or what differs (push).
+  if (Number.isInteger(link.partnerId)) {
+    const p = await readTestPartner(odoo, link.partnerId);
+    if (!p) throw new Error(`Odoo contact #${link.partnerId} is gone from the test database`);
+    const send = mode === 'update'
+      ? clientSync.pick(vals, clientSync.odooFieldsOf(changed))
+      : clientSync.differingVals(vals, p);
+    if (Object.keys(send).length) await odoo.write('res.partner', [p.id], send, WRITE_CTX);
+    const after = Object.keys(send).length ? await readTestPartner(odoo, p.id) : p;
+    return done(after, link.via || 'manual', Object.keys(send));
+  }
+  if (mode === 'update') return null; // only new clients are added by themselves
+
+  // Not linked: the client's live link (the same id on the copy) …
+  const liveIds = ((await db.doc(`odoo_links/${clientId}`).get()).get('odooIds') || []).filter(Number.isInteger);
+  if (liveIds.length) {
+    const found = (await odoo.call('res.partner', 'read', [liveIds, TEST_PARTNER_FIELDS], { context: WRITE_CTX })) || [];
+    if (found.length === 1) {
+      return push(found[0], 'live');
+    }
+    if (found.length > 1) {
+      const doc = { ...base, state: 'several', candidates: found.map((p) => ({ id: p.id, name: p.display_name || p.name })), via: 'live' };
+      await linkRef.set(doc, { merge: true });
+      return doc;
+    }
+  }
+  // … else a match among the test contacts, else a new customer.
+  const m = clientSync.findPartner(client, ctx.partners, await linkedPartners());
+  if (m.status === 'matched') {
+    const p = await readTestPartner(odoo, m.partnerId);
+    if (p) return push(p, 'match');
+  }
+  if (m.status === 'several') {
+    const doc = { ...base, state: 'several', candidates: m.candidates, taken: m.taken, matchedBy: m.via };
+    await linkRef.set(doc, { merge: true });
+    return doc;
+  }
+  const createVals = clientSync.partnerVals(client, { ...opts, create: true }).vals;
+  const id = await odoo.create('res.partner', createVals, WRITE_CTX);
+  const p = await readTestPartner(odoo, id);
+  ctx.partners.push(p);
+  return done(p, 'created', Object.keys(createVals));
+
+  // Linked by itself (live id / match): a new client only links (the
+  // other side keeps its data, differences listed); the button also sends.
+  async function push(p, via) {
+    if (mode !== 'push') return done(p, via, []);
+    const send = clientSync.differingVals(vals, p);
+    if (Object.keys(send).length) await odoo.write('res.partner', [p.id], send, WRITE_CTX);
+    return done(Object.keys(send).length ? await readTestPartner(odoo, p.id) : p, via, Object.keys(send));
+  }
+}
+
+async function testClientSyncFailed(clientId, e, byId) {
+  const error = String(e && e.message ? e.message : e).replace(/^Odoo: /, '').slice(0, 500);
+  await admin.firestore().doc(`odoo_test_links/${clientId}`).set({ state: 'error', error, at: Date.now(), byId }, { merge: true });
+  return error;
+}
+
+exports.odooTestClientSync = onDocumentWritten(
+  { document: 'clients/{id}', maxInstances: 1, concurrency: 1, timeoutSeconds: 120, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  async (event) => {
+    const before = event.data.before.exists ? event.data.before.data() : null;
+    const after = event.data.after.exists ? event.data.after.data() : null;
+    if (!after) return; // deletes are never mirrored
+    const changed = clientSync.changedClientFields(before, after);
+    if (!changed.length) return;
+    const db = admin.firestore();
+    if ((await db.doc('odoo_sync/config').get()).get('testClientSync') !== true) return;
+    const id = event.params.id;
+    const created = !before;
+    if (created && after.source !== 'manual') return; // imports stay out
+    if (!created && !Number.isInteger((await db.doc(`odoo_test_links/${id}`).get()).get('partnerId'))) return;
+    const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+    try {
+      const r = await syncTestClient(odoo, id, { mode: created ? 'create' : 'update', changed, byId: created ? after.createdBy || null : null });
+      console.log('test client sync', id, created ? 'create' : 'update', r && r.state, r && r.partnerId, (r && r.sent || []).join(','));
+    } catch (e) {
+      console.warn('test client sync failed', id, await testClientSyncFailed(id, e, null));
+    }
+  },
+);
+
+// Nightly check (2026-12-18, user: "once every 24 hours mainly at midnight,
+// check which clients are on odoo and which are not; a client not on odoo
+// will be added automatically"). TEST copy only, behind the same switch.
+// From 00:00 Riyadh every 15 min until the day's pass is done (≈300
+// creations a run, 1 call each): plan (odooClients.planClients) → links
+// written in Firestore without Odoo calls (live id / one match), several =
+// a person picks on the client page, the rest created. Report in
+// `odoo_sync/testClients` {day, done, runs, counts, at} (shown on /odoo).
+const NIGHT_BUDGET_MS = 450 * 1000;
+const NIGHT_CLIENT_FIELDS = ['name', 'aliases', 'contacts', 'clientType', 'vat', 'companyId', 'phone', 'mobile', 'email', 'street',
+  'address', 'city', 'lat', 'lng', 'googlePin', 'contactPerson', 'assignedTo', 'createdBy'];
+
+async function testClientsPass({ budgetMs = NIGHT_BUDGET_MS, force = false } = {}) {
+  const t0 = Date.now();
+  const db = admin.firestore();
+  const reportRef = db.doc('odoo_sync/testClients');
+  const day = saudiDay(t0);
+  const prev = (await reportRef.get()).data() || {};
+  if (!force && prev.day === day && prev.done) return prev;
+  const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+  const ctx = await testCustomerCtx(odoo, { fresh: true });
+  const allIds = await odoo.searchReadAll('res.partner', [], ['id'], { context: { ...WRITE_CTX, active_test: false } });
+  const testIds = new Set(allIds.map((p) => p.id));
+  const byId = new Map(ctx.partners.map((p) => [p.id, p]));
+  const clients = (await db.collection('clients').select(...NIGHT_CLIENT_FIELDS).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
+  const testLinks = new Map((await db.collection('odoo_test_links').get()).docs.map((d) => [d.id, d.data()]));
+  const liveLinks = new Map((await db.collection('odoo_links').select('odooIds').get()).docs
+    .map((d) => [d.id, (d.get('odooIds') || []).filter(Number.isInteger)]));
+  const odooUserOf = new Map((await db.collection('users').select('odooUserId').get()).docs
+    .filter((d) => Number.isInteger(d.get('odooUserId'))).map((d) => [d.id, d.get('odooUserId')]));
+  const plan = clientSync.planClients({ clients, testLinks, liveLinks, testIds, index: clientSync.partnerIndex(ctx.partners) });
+  const clientOf = new Map(clients.map((c) => [c.id, c]));
+  const optsOf = (c) => ({ stateIds: ctx.stateIds, countryId: ctx.countryId, salespersonId: odooUserOf.get(c.assignedTo) ?? null });
+  const now = Date.now();
+  const base = (c) => ({ clientName: c.name || '', clientCreatedBy: c.createdBy || null, at: now, byId: null, error: null, night: day });
+
+  // Links and waiting ones: Firestore only.
+  const writes = [];
+  for (const g of plan.gone) writes.push([g.clientId, { partnerId: admin.firestore.FieldValue.delete(), state: 'gone' }]);
+  for (const [via, list] of [['live', plan.linkLive], ['match', plan.linkMatch]]) {
+    for (const x of list) {
+      const c = clientOf.get(x.clientId);
+      const p = byId.get(x.partnerId);
+      const { vals, skipped } = clientSync.partnerVals(c, optsOf(c));
+      writes.push([x.clientId, {
+        ...base(c), state: 'synced', partnerId: x.partnerId, partnerName: p ? p.display_name || p.name : '', via,
+        matchedBy: x.via || [via], sent: [], skipped, differs: p ? Object.keys(clientSync.differingVals(vals, p)) : [],
+        candidates: [], taken: [], linkedAt: now,
+      }]);
+    }
+  }
+  for (const x of plan.several) {
+    const c = clientOf.get(x.clientId);
+    const candidates = x.candidates.map((k) => ({ id: k.id, name: k.name || (byId.get(k.id) || {}).name || '' }));
+    const old = testLinks.get(x.clientId) || {};
+    if (old.state === 'several' && JSON.stringify(old.candidates) === JSON.stringify(candidates)) continue;
+    writes.push([x.clientId, { ...base(c), state: 'several', candidates, taken: x.taken, matchedBy: x.via }]);
+  }
+  for (let i = 0; i < writes.length; i += 400) {
+    const batch = db.batch();
+    for (const [id, d] of writes.slice(i, i + 400)) batch.set(db.doc(`odoo_test_links/${id}`), d, { merge: true });
+    await batch.commit();
+  }
+
+  // New customers, as many as the time allows (the next run goes on).
+  let created = 0;
+  let failed = 0;
+  let left = 0;
+  for (const x of plan.create) {
+    if (Date.now() - t0 > budgetMs) { left++; continue; }
+    const c = clientOf.get(x.clientId);
+    const ref = db.doc(`odoo_test_links/${x.clientId}`);
+    if (Number.isInteger((await ref.get()).get('partnerId'))) continue; // linked meanwhile (new client trigger)
+    try {
+      const { vals, skipped } = clientSync.partnerVals(c, { ...optsOf(c), create: true });
+      const id = await odoo.create('res.partner', vals, WRITE_CTX);
+      await ref.set({
+        ...base(c), state: 'synced', partnerId: id, partnerName: vals.name, via: 'created', sent: Object.keys(vals), skipped,
+        differs: [], candidates: [], taken: [], linkedAt: Date.now(),
+      }, { merge: true });
+      created++;
+    } catch (e) {
+      failed++;
+      await testClientSyncFailed(x.clientId, e, null);
+    }
+  }
+  const sameDay = prev.day === day;
+  const report = {
+    day, done: left === 0, runs: (sameDay ? prev.runs || 0 : 0) + 1, at: Date.now(), tookMs: Date.now() - t0,
+    counts: {
+      clients: clients.length,
+      onOdoo: plan.onOdoo.length + plan.linkLive.length + plan.linkMatch.length + created,
+      alreadyLinked: plan.onOdoo.length,
+      linkedLive: plan.linkLive.length,
+      linkedMatch: plan.linkMatch.length,
+      created: (sameDay ? (prev.counts || {}).created || 0 : 0) + created,
+      several: plan.several.length,
+      failed,
+      noName: plan.noName.length,
+      waiting: left,
+      gone: plan.gone.length,
+    },
+  };
+  await reportRef.set(report);
+  console.log('test clients pass', JSON.stringify(report));
+  return report;
+}
+
+exports.odooTestClientsNightly = onSchedule(
+  { schedule: '*/15 0-3 * * *', timeZone: 'Asia/Riyadh', maxInstances: 1, timeoutSeconds: 540, memory: '1GiB', secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  async () => {
+    if ((await admin.firestore().doc('odoo_sync/config').get()).get('testClientSync') !== true) return;
+    await testClientsPass();
+  },
+);
+
+/** Developer: status / switch / push (link or create + send) / link / unlink. */
+exports.odooTestClient = onCall(
+  { timeoutSeconds: 540, memory: '1GiB', maxInstances: 1, secrets: [ODOO_TEST_LOGIN, ODOO_TEST_API_KEY] },
+  async (req) => {
+    await requireOdooViewer(req);
+    const db = admin.firestore();
+    const cfg = db.doc('odoo_sync/config');
+    const action = String(req.data?.action || '');
+    const reportOf = async () => {
+      const r = (await db.doc('odoo_sync/testClients').get()).data();
+      return r ? { day: r.day, done: r.done, runs: r.runs, at: r.at, counts: r.counts } : null;
+    };
+    if (action === 'status') return { on: (await cfg.get()).get('testClientSync') === true, report: await reportOf() };
+    if (action === 'runNow') {
+      await testClientsPass({ force: true, budgetMs: 420 * 1000 });
+      return { on: (await cfg.get()).get('testClientSync') === true, report: await reportOf() };
+    }
+    if (action === 'switch') {
+      const on = req.data?.on === true;
+      await cfg.set({ testClientSync: on, testClientSyncBy: req.auth.uid, testClientSyncAt: Date.now() }, { merge: true });
+      return { on };
+    }
+    const clientId = String(req.data?.clientId || '');
+    if (!clientId || clientId.includes('/')) throw new HttpsError('invalid-argument', 'clientId');
+    if (action === 'unlink') {
+      await db.doc(`odoo_test_links/${clientId}`).delete();
+      return { ok: true };
+    }
+    if (!['push', 'link'].includes(action)) throw new HttpsError('invalid-argument', 'action');
+    const partnerId = Number(req.data?.partnerId);
+    if (action === 'link' && !Number.isInteger(partnerId)) throw new HttpsError('invalid-argument', 'partnerId');
+    const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
+    try {
+      const r = await syncTestClient(odoo, clientId, { mode: action, partnerId, byId: req.auth.uid });
+      return { state: r.state, partnerId: r.partnerId || null, sent: r.sent || [] };
+    } catch (e) {
+      throw new HttpsError('failed-precondition', await testClientSyncFailed(clientId, e, req.auth.uid));
+    }
+  },
+);
 
 /** Odoo's PDF of an RFQ / PO written from WPC (TEST database), fetched when
  *  asked (portal link, made when missing). Purchasing "all". */

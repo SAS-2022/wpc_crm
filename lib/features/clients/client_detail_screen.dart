@@ -1,3 +1,4 @@
+import '../odoo/odoo_test_client.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../visits/visit_place.dart';
@@ -266,6 +267,7 @@ class ClientDetailScreen extends ConsumerWidget {
                 onTap: () => context.push('/clients/${client.id}/odoo'),
               ),
             ),
+          if (isDeveloper(me)) OdooTestClientCard(clientId: client.id),
           if (client.hidden)
             Card(
               margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),

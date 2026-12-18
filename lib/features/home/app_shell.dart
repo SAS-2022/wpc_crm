@@ -302,6 +302,9 @@ List<Workspace> webWorkspaces(WidgetRef ref, AppUser me, AppLocalizations l10n) 
         if (erp.of(ErpArea.purchasing) == ErpLevel.all) ...[
           MenuPage(path: '/erp/purchase/reorder', icon: Icons.stacked_bar_chart_outlined, selected: Icons.stacked_bar_chart, label: l10n.reorderTitle),
           MenuPage(path: '/erp/purchase/test', icon: Icons.science_outlined, selected: Icons.science, label: l10n.poTestTitle),
+          // Vendor bills / vendors on the test database (2026-12-18).
+          MenuPage(path: '/erp/purchase/test/bills', icon: Icons.receipt_long_outlined, selected: Icons.receipt_long, label: l10n.billTestTitle),
+          MenuPage(path: '/erp/purchase/test/vendors', icon: Icons.add_business_outlined, selected: Icons.add_business, label: l10n.vendorTestTitle),
         ],
       ],
     ),

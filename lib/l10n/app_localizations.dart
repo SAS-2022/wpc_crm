@@ -20191,6 +20191,965 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Return'**
   String get returnPill;
+
+  /// No description provided for @erpAccessWarehouses.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouses'**
+  String get erpAccessWarehouses;
+
+  /// No description provided for @erpAccessWarehousesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving and returns: only the receipts of these warehouses. None ticked = every warehouse.'**
+  String get erpAccessWarehousesHint;
+
+  /// No description provided for @erpAccessWarehousesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Warehouses of {name}'**
+  String erpAccessWarehousesOf(String name);
+
+  /// No description provided for @erpAccessAllWarehouses.
+  ///
+  /// In en, this message translates to:
+  /// **'All warehouses'**
+  String get erpAccessAllWarehouses;
+
+  /// No description provided for @receiveOtherWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'This receipt is for {warehouse}, not one of your warehouses – you can only look at it.'**
+  String receiveOtherWarehouse(String warehouse);
+
+  /// No description provided for @returnPhotosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos of the goods going back (damage, labels)'**
+  String get returnPhotosTitle;
+
+  /// No description provided for @receivePhotosMax.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {count} files at a time'**
+  String receivePhotosMax(int count);
+
+  /// No description provided for @receivePhotosAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file added and attached in Odoo} other{{count} files added and attached in Odoo}}'**
+  String receivePhotosAdded(int count);
+
+  /// No description provided for @receivePhotosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Photos and delivery note} other{Photos and delivery note ({count})}}'**
+  String receivePhotosTitle(int count);
+
+  /// No description provided for @receiveAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get receiveAddPhoto;
+
+  /// No description provided for @receivePhotosHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo of the supplier\'s delivery note and of any damage. They are sent with the receipt and attached to it in Odoo.'**
+  String get receivePhotosHint;
+
+  /// No description provided for @receivePhotosHintLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the delivery note or photos now – they are attached to the receipt in Odoo at once.'**
+  String get receivePhotosHintLater;
+
+  /// No description provided for @receivePhotoInOdoo.
+  ///
+  /// In en, this message translates to:
+  /// **'in Odoo'**
+  String get receivePhotoInOdoo;
+
+  /// No description provided for @receivePhotoWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent with the receipt'**
+  String get receivePhotoWaiting;
+
+  /// No description provided for @erpAccessBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor bills'**
+  String get erpAccessBills;
+
+  /// No description provided for @erpAccessBillsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'May enter, confirm, reset and cancel vendor bills (Odoo test database for now). Needs Purchasing \"all\"'**
+  String get erpAccessBillsHint;
+
+  /// No description provided for @billTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Test vendor bills'**
+  String get billTestTitle;
+
+  /// No description provided for @billTestEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No vendor bills on the test database yet. Create one from a confirmed test purchase order (\"Create bill\"), or start a bill without an order.'**
+  String get billTestEmpty;
+
+  /// No description provided for @billCreateFromPo.
+  ///
+  /// In en, this message translates to:
+  /// **'Create bill'**
+  String get billCreateFromPo;
+
+  /// No description provided for @billNoPo.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill without an order'**
+  String get billNoPo;
+
+  /// No description provided for @billForOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill for {order}'**
+  String billForOrder(String order);
+
+  /// No description provided for @billEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String billEditTitle(String name);
+
+  /// No description provided for @billDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill date'**
+  String get billDate;
+
+  /// No description provided for @billDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get billDue;
+
+  /// No description provided for @billDueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty = from the payment terms'**
+  String get billDueHint;
+
+  /// No description provided for @billRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill reference'**
+  String get billRef;
+
+  /// No description provided for @billRefHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The vendor\'s invoice number'**
+  String get billRefHint;
+
+  /// No description provided for @billLinesFromPo.
+  ///
+  /// In en, this message translates to:
+  /// **'Order lines – quantity to bill'**
+  String get billLinesFromPo;
+
+  /// No description provided for @billZeroLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts with what\'s received and not billed yet. Lines left at 0 aren\'t put on the bill.'**
+  String get billZeroLeftOut;
+
+  /// No description provided for @billLineFacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered {ordered} · received {received} · billed {billed} {uom}'**
+  String billLineFacts(
+    String ordered,
+    String received,
+    String billed,
+    String uom,
+  );
+
+  /// No description provided for @billTooMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'More than Odoo expects to bill (received / ordered − billed)'**
+  String get billTooMuch;
+
+  /// No description provided for @billTooMuchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill more than expected?'**
+  String get billTooMuchTitle;
+
+  /// No description provided for @billTooMuchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These lines bill more than received or ordered and not billed yet: {lines}. Odoo allows it.'**
+  String billTooMuchBody(String lines);
+
+  /// No description provided for @billLineProductOrText.
+  ///
+  /// In en, this message translates to:
+  /// **'Product or description'**
+  String get billLineProductOrText;
+
+  /// No description provided for @billLineText.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get billLineText;
+
+  /// No description provided for @billAddLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a line'**
+  String get billAddLine;
+
+  /// No description provided for @billUntaxedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Untaxed total: {amount}'**
+  String billUntaxedTotal(String amount);
+
+  /// No description provided for @billTaxNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo adds VAT from the order\'s / product\'s taxes'**
+  String get billTaxNote;
+
+  /// No description provided for @billSaveDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as draft'**
+  String get billSaveDraft;
+
+  /// No description provided for @billSaveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and confirm'**
+  String get billSaveConfirm;
+
+  /// No description provided for @billConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm bill'**
+  String get billConfirm;
+
+  /// No description provided for @billConfirmAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm {name}? Odoo posts it to the accounts.'**
+  String billConfirmAsk(String name);
+
+  /// No description provided for @billToDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to draft'**
+  String get billToDraft;
+
+  /// No description provided for @billCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel bill'**
+  String get billCancel;
+
+  /// No description provided for @billCancelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {name}?'**
+  String billCancelAsk(String name);
+
+  /// No description provided for @billNeedDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the bill date'**
+  String get billNeedDate;
+
+  /// No description provided for @billDueBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'The due date is before the bill date'**
+  String get billDueBefore;
+
+  /// No description provided for @billNeedLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one line with a quantity'**
+  String get billNeedLines;
+
+  /// No description provided for @billBadPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Every line needs a price (0 or more)'**
+  String get billBadPrice;
+
+  /// No description provided for @billNeedProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a product or type a description on every line'**
+  String get billNeedProduct;
+
+  /// No description provided for @billNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You can see vendor bills but not enter them. Ask the sales manager (Settings → ERP access → Vendor bills).'**
+  String get billNotAllowed;
+
+  /// No description provided for @billPostFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as a draft, but Odoo didn\'t confirm it: {error}'**
+  String billPostFailed(String error);
+
+  /// No description provided for @vendorTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Test vendors'**
+  String get vendorTestTitle;
+
+  /// No description provided for @vendorTestEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No vendors added from WPC yet.'**
+  String get vendorTestEmpty;
+
+  /// No description provided for @vendorNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Add vendor'**
+  String get vendorNew;
+
+  /// No description provided for @vendorAddNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New vendor'**
+  String get vendorAddNew;
+
+  /// No description provided for @vendorEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String vendorEditTitle(String name);
+
+  /// No description provided for @vendorIsCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get vendorIsCompany;
+
+  /// No description provided for @vendorIsPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Individual'**
+  String get vendorIsPerson;
+
+  /// No description provided for @vendorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get vendorName;
+
+  /// No description provided for @vendorVat.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT number'**
+  String get vendorVat;
+
+  /// No description provided for @vendorCr.
+  ///
+  /// In en, this message translates to:
+  /// **'CR number'**
+  String get vendorCr;
+
+  /// No description provided for @vendorPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get vendorPhone;
+
+  /// No description provided for @vendorMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile'**
+  String get vendorMobile;
+
+  /// No description provided for @vendorEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get vendorEmail;
+
+  /// No description provided for @vendorStreet.
+  ///
+  /// In en, this message translates to:
+  /// **'Street'**
+  String get vendorStreet;
+
+  /// No description provided for @vendorCity.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get vendorCity;
+
+  /// No description provided for @vendorCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get vendorCountry;
+
+  /// No description provided for @vendorNoCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get vendorNoCountry;
+
+  /// No description provided for @vendorCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase currency'**
+  String get vendorCurrency;
+
+  /// No description provided for @vendorCurrencyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo uses it for this vendor\'s RFQs'**
+  String get vendorCurrencyHint;
+
+  /// No description provided for @vendorCurrencyDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Company currency (SAR)'**
+  String get vendorCurrencyDefault;
+
+  /// No description provided for @vendorNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get vendorNotes;
+
+  /// No description provided for @vendorNeedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the vendor name'**
+  String get vendorNeedName;
+
+  /// No description provided for @vendorBadVat.
+  ///
+  /// In en, this message translates to:
+  /// **'A Saudi VAT number has 15 digits and starts and ends with 3'**
+  String get vendorBadVat;
+
+  /// No description provided for @vendorBadEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'The email address doesn\'t look right'**
+  String get vendorBadEmail;
+
+  /// No description provided for @vendorDuplicateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo refuses a vendor with the same VAT, CR or name as an existing contact – use that one instead.'**
+  String get vendorDuplicateNote;
+
+  /// No description provided for @vendorSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} saved in Odoo'**
+  String vendorSaved(String name);
+
+  /// No description provided for @vendorBadVatForeign.
+  ///
+  /// In en, this message translates to:
+  /// **'A VAT number has 5 to 20 letters and digits'**
+  String get vendorBadVatForeign;
+
+  /// No description provided for @vendorBadCr.
+  ///
+  /// In en, this message translates to:
+  /// **'A Saudi CR number has 10 digits'**
+  String get vendorBadCr;
+
+  /// No description provided for @vendorBadCrForeign.
+  ///
+  /// In en, this message translates to:
+  /// **'A registration number has 3 to 20 letters and digits'**
+  String get vendorBadCrForeign;
+
+  /// No description provided for @vendorPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'05X XXX XXXX, 011 XXX XXXX, or +country code'**
+  String get vendorPhoneHint;
+
+  /// No description provided for @vendorMobileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'05X XXX XXXX, or +country code'**
+  String get vendorMobileHint;
+
+  /// No description provided for @vendorPhoneHintForeign.
+  ///
+  /// In en, this message translates to:
+  /// **'With the country code, e.g. +971 4 123 4567'**
+  String get vendorPhoneHintForeign;
+
+  /// No description provided for @vendorBadPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone number doesn\'t look right'**
+  String get vendorBadPhone;
+
+  /// No description provided for @vendorBadMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'A Saudi mobile number is 05X XXX XXXX'**
+  String get vendorBadMobile;
+
+  /// No description provided for @vendorPhoneNeedsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a foreign number with its country code, e.g. +971…'**
+  String get vendorPhoneNeedsCode;
+
+  /// No description provided for @vendorEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'name@company.com'**
+  String get vendorEmailHint;
+
+  /// No description provided for @vendorBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank account'**
+  String get vendorBank;
+
+  /// No description provided for @vendorBankNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Odoo uses it to pay this vendor. An account that already belongs to another contact in Odoo is refused.'**
+  String get vendorBankNote;
+
+  /// No description provided for @vendorIban.
+  ///
+  /// In en, this message translates to:
+  /// **'IBAN'**
+  String get vendorIban;
+
+  /// No description provided for @vendorIbanOrAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'IBAN or account number'**
+  String get vendorIbanOrAccount;
+
+  /// No description provided for @vendorBankName.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get vendorBankName;
+
+  /// No description provided for @vendorBic.
+  ///
+  /// In en, this message translates to:
+  /// **'SWIFT / BIC'**
+  String get vendorBic;
+
+  /// No description provided for @vendorHolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder'**
+  String get vendorHolder;
+
+  /// No description provided for @vendorHolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty = {name}'**
+  String vendorHolderHint(String name);
+
+  /// No description provided for @vendorBankFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{bank} · {bic}'**
+  String vendorBankFound(String bank, String bic);
+
+  /// No description provided for @vendorNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the IBAN or account number'**
+  String get vendorNoAccount;
+
+  /// No description provided for @vendorBadIban.
+  ///
+  /// In en, this message translates to:
+  /// **'A Saudi IBAN is SA and 22 more characters (24 in all) – check the number'**
+  String get vendorBadIban;
+
+  /// No description provided for @vendorBadIbanForeign.
+  ///
+  /// In en, this message translates to:
+  /// **'The IBAN doesn\'t look right – check the number'**
+  String get vendorBadIbanForeign;
+
+  /// No description provided for @vendorBadAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'The account number doesn\'t look right'**
+  String get vendorBadAccount;
+
+  /// No description provided for @vendorBadBic.
+  ///
+  /// In en, this message translates to:
+  /// **'A SWIFT / BIC code has 8 or 11 letters and digits'**
+  String get vendorBadBic;
+
+  /// No description provided for @billCreditFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note for {bill}'**
+  String billCreditFor(String bill);
+
+  /// No description provided for @billCreditForOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note for {order}'**
+  String billCreditForOrder(String order);
+
+  /// No description provided for @billCreditForReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the vendor\'s credit note'**
+  String get billCreditForReturn;
+
+  /// No description provided for @billCreditFromPo.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note'**
+  String get billCreditFromPo;
+
+  /// No description provided for @billCreditLineFacts.
+  ///
+  /// In en, this message translates to:
+  /// **'On the bill: {billed} · left to credit: {left} {uom}'**
+  String billCreditLineFacts(String billed, String left, String uom);
+
+  /// No description provided for @billCreditLinesFromBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill lines – quantity to credit'**
+  String get billCreditLinesFromBill;
+
+  /// No description provided for @billCreditLinesFromPo.
+  ///
+  /// In en, this message translates to:
+  /// **'Order lines – quantity to credit'**
+  String get billCreditLinesFromPo;
+
+  /// No description provided for @billCreditNoPo.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note without a bill'**
+  String get billCreditNoPo;
+
+  /// No description provided for @billCreditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note'**
+  String get billCreditNote;
+
+  /// No description provided for @billCreditNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit notes'**
+  String get billCreditNotes;
+
+  /// No description provided for @billCreditOver.
+  ///
+  /// In en, this message translates to:
+  /// **'More than is left to credit on this line'**
+  String get billCreditOver;
+
+  /// No description provided for @billCreditPoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts with what was billed but not received (e.g. goods returned to the vendor). Lines left at 0 aren\'t put on the credit note.'**
+  String get billCreditPoHint;
+
+  /// No description provided for @billCreditRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor\'s credit note number'**
+  String get billCreditRef;
+
+  /// No description provided for @billCreditRefHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The number on the vendor\'s credit note'**
+  String get billCreditRefHint;
+
+  /// No description provided for @billCreditTooMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'More than is left to credit: {lines}'**
+  String billCreditTooMuch(String lines);
+
+  /// No description provided for @billCreditZeroLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the quantity to credit on each line. Lines left at 0 aren\'t put on the credit note.'**
+  String get billCreditZeroLeftOut;
+
+  /// No description provided for @billDueVendorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty = from the vendor\'s payment terms. When the vendor has terms for this company, Odoo uses them.'**
+  String get billDueVendorHint;
+
+  /// No description provided for @billFilesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the vendor\'s invoice or credit note (PDF or photo). It is attached to it in Odoo when you save.'**
+  String get billFilesHint;
+
+  /// No description provided for @billFilesHintLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the vendor\'s invoice, credit note or other papers – they are attached in Odoo at once.'**
+  String get billFilesHintLater;
+
+  /// No description provided for @billFilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Vendor\'s invoice and papers} other{Vendor\'s invoice and papers ({count})}}'**
+  String billFilesTitle(int count);
+
+  /// No description provided for @billOpenReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Open bill {name}'**
+  String billOpenReversed(String name);
+
+  /// No description provided for @vendorNoPaymentTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'None (due date typed on each bill)'**
+  String get vendorNoPaymentTerms;
+
+  /// No description provided for @vendorPaymentTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment terms'**
+  String get vendorPaymentTerms;
+
+  /// No description provided for @vendorPaymentTermsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo keeps them per company. New purchase orders and bills for this vendor get them, and the due date follows.'**
+  String get vendorPaymentTermsNote;
+
+  /// No description provided for @vendorTermsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment terms – {company}'**
+  String vendorTermsFor(String company);
+
+  /// No description provided for @odooTestClientTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo customer (TEST database)'**
+  String get odooTestClientTitle;
+
+  /// No description provided for @odooTestClientNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on the Odoo test database yet.'**
+  String get odooTestClientNone;
+
+  /// No description provided for @odooTestClientFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find or create in Odoo'**
+  String get odooTestClientFind;
+
+  /// No description provided for @odooTestClientLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to #{id} {name}'**
+  String odooTestClientLinked(int id, String name);
+
+  /// No description provided for @odooTestClientViaLive.
+  ///
+  /// In en, this message translates to:
+  /// **'same contact as on the live database'**
+  String get odooTestClientViaLive;
+
+  /// No description provided for @odooTestClientViaMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'found by matching'**
+  String get odooTestClientViaMatch;
+
+  /// No description provided for @odooTestClientViaCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'created from WPC'**
+  String get odooTestClientViaCreated;
+
+  /// No description provided for @odooTestClientViaManual.
+  ///
+  /// In en, this message translates to:
+  /// **'picked by hand'**
+  String get odooTestClientViaManual;
+
+  /// No description provided for @odooTestClientPush.
+  ///
+  /// In en, this message translates to:
+  /// **'Send CRM values'**
+  String get odooTestClientPush;
+
+  /// No description provided for @odooTestClientUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get odooTestClientUnlink;
+
+  /// No description provided for @odooTestClientSeveral.
+  ///
+  /// In en, this message translates to:
+  /// **'Several Odoo contacts could be this client – pick one:'**
+  String get odooTestClientSeveral;
+
+  /// No description provided for @odooTestClientLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get odooTestClientLink;
+
+  /// No description provided for @odooTestClientTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'#{id} {name} is already linked to another client'**
+  String odooTestClientTaken(int id, String name);
+
+  /// No description provided for @odooTestClientDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo has other values in: {fields}'**
+  String odooTestClientDiffers(String fields);
+
+  /// No description provided for @odooTestClientSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent: {fields}'**
+  String odooTestClientSent(String fields);
+
+  /// No description provided for @odooTestClientNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to send – Odoo has the same values.'**
+  String get odooTestClientNothing;
+
+  /// No description provided for @odooTestClientSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent – {reason}'**
+  String odooTestClientSkipped(String reason);
+
+  /// No description provided for @odooTestClientError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last try failed: {error}'**
+  String odooTestClientError(String error);
+
+  /// No description provided for @odooTestClientAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last change {time}'**
+  String odooTestClientAt(String time);
+
+  /// No description provided for @odooTestSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clients to Odoo (TEST database)'**
+  String get odooTestSyncTitle;
+
+  /// No description provided for @odooTestSyncHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When on, clients added in the app are created as customers on the Odoo test copy, or linked when they already exist there (never a duplicate), and edits of linked clients are sent. Imported clients are left out and nothing is deleted. Each client page shows its state.'**
+  String get odooTestSyncHelp;
+
+  /// No description provided for @odooClientAddedToOdoo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was added to Odoo (test database)'**
+  String odooClientAddedToOdoo(String name);
+
+  /// No description provided for @odooClientLinkedInOdoo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is linked to its contact in Odoo (test database)'**
+  String odooClientLinkedInOdoo(String name);
+
+  /// No description provided for @odooClientNeedsCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wasn\'t sent to Odoo – check it on the client page'**
+  String odooClientNeedsCheck(String name);
+
+  /// No description provided for @odooTestNightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightly check'**
+  String get odooTestNightTitle;
+
+  /// No description provided for @odooTestNightSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{onOdoo} of {clients} clients are on Odoo'**
+  String odooTestNightSummary(int onOdoo, int clients);
+
+  /// No description provided for @odooTestNightDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Created {created} · linked {linked} · {several} need a pick · {noName} without a name · {failed} failed'**
+  String odooTestNightDetails(
+    int created,
+    int linked,
+    int several,
+    int noName,
+    int failed,
+  );
+
+  /// No description provided for @odooTestNightWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} still to add – the next run goes on'**
+  String odooTestNightWaiting(int count);
+
+  /// No description provided for @odooTestNightLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last check {time}'**
+  String odooTestNightLast(String time);
+
+  /// No description provided for @odooTestNightRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get odooTestNightRun;
+
+  /// No description provided for @odooTestNightNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked yet – runs every night from 00:00 while the switch is on.'**
+  String get odooTestNightNone;
 }
 
 class _AppLocalizationsDelegate

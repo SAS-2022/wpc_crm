@@ -31,6 +31,7 @@ import '../features/erp/sales/sales_analysis_screen.dart';
 import '../features/erp/accounting/erp_accounting_screens.dart';
 import '../features/erp/accounting/erp_statements.dart' show StatementKind;
 import '../features/erp/accounting/erp_statements_screens.dart';
+import '../features/erp/purchase/erp_bill_screens.dart';
 import '../features/erp/purchase/erp_po_screens.dart';
 import '../features/erp/purchase/erp_purchase_screens.dart';
 import '../features/erp/purchase/erp_receive_screens.dart';
@@ -509,9 +510,32 @@ final routerProvider = Provider<GoRouter>((ref) {
               path: '/erp/purchase/test/receipts/:id',
               builder: (_, s) => ErpReceiptScreen(receiptId: int.tryParse(s.pathParameters['id']!) ?? 0, test: true),
             ),
+            // Vendors and vendor bills written from WPC (test copy, 2026-12-18).
+            GoRoute(path: '/erp/purchase/test/vendors', builder: (_, _) => const TestVendorsScreen()),
+            GoRoute(
+              path: '/erp/purchase/test/vendors/new',
+              builder: (_, s) => VendorFormScreen(pick: s.uri.queryParameters['pick'] == '1'),
+            ),
+            GoRoute(
+              path: '/erp/purchase/test/vendors/:id/edit',
+              builder: (_, s) => VendorFormScreen(vendorId: int.tryParse(s.pathParameters['id']!) ?? 0),
+            ),
+            GoRoute(path: '/erp/purchase/test/bills', builder: (_, _) => const TestBillsScreen()),
+            GoRoute(
+              path: '/erp/purchase/test/bills/new',
+              builder: (_, s) => BillFormScreen(
+                orderId: int.tryParse(s.uri.queryParameters['order'] ?? ''),
+                reverseId: int.tryParse(s.uri.queryParameters['reverse'] ?? ''),
+                refund: s.uri.queryParameters['refund'] == '1',
+              ),
+            ),
             GoRoute(
               path: '/erp/purchase/test/bills/:id',
               builder: (_, s) => ErpVendorBillScreen(billId: int.tryParse(s.pathParameters['id']!) ?? 0, test: true),
+            ),
+            GoRoute(
+              path: '/erp/purchase/test/bills/:id/edit',
+              builder: (_, s) => BillFormScreen(billId: int.tryParse(s.pathParameters['id']!) ?? 0),
             ),
             GoRoute(
               path: '/erp/purchase/test/:id',

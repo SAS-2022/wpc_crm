@@ -17,9 +17,14 @@ import '../kit/erp_table.dart';
 import '../products/erp_products_screen.dart' show ErpSyncButton;
 import '../sales/erp_quote_screens.dart' show TestDatabaseBanner;
 import '../sales/erp_sales.dart';
+import '../erp_access_providers.dart' show erpAccessProvider;
+import 'erp_bill_screens.dart' show testBillActions;
+import 'erp_bills.dart' show billFilesFolder, creditNotesOf, testBillsProvider;
 import 'erp_po.dart';
 import 'erp_purchase.dart';
 import 'erp_purchase_repository.dart';
+import 'erp_receive.dart' show photosOf;
+import 'erp_receive_screens.dart' show ReceivePhotos;
 
 // Purchasing workspace pages (ERP plan step 7, web, developer only for now):
 // /erp/purchase (overview), /erp/purchase/orders(/:id),
@@ -900,8 +905,11 @@ class ErpVendorBillScreen extends ConsumerWidget {
           if (!c.gone && c.billId == b.id) c,
     ];
     final foreign = b.currency != 'SAR';
+    // Test copy: credit notes of this bill (2026-12-18).
+    final notes = test && !b.refund ? creditNotesOf(b.id, ref.watch(testBillsProvider).value ?? const []) : const <ErpVendorBill>[];
+    final canBill = ref.watch(erpAccessProvider).canBill;
     final page = ErpRecordPage(
-      number: b.name,
+      number: b.shownName(l10n.erpDraft),
       party: [b.vendor, if (b.contact != b.vendor) b.contact, if (b.ref.isNotEmpty) b.ref].where((x) => x.isNotEmpty).join(' · '),
       amount: money(b.refund ? -b.total : b.total, b.currency),
       stages: [ErpStage('draft', l10n.erpDraft), ErpStage('posted', l10n.erpPosted)],
@@ -914,6 +922,14 @@ class ErpVendorBillScreen extends ConsumerWidget {
         ErpTile(l10n.erpColDue, day(b.due), tone: b.overdueOn(today) ? ErpTone.danger : null),
       ],
       actions: [
+        // Edit / confirm / reset / cancel bills on the test copy (2026-12-18).
+        if (test) ...testBillActions(context, ref, b),
+        if (test && b.reversedId != null)
+          OutlinedButton.icon(
+            onPressed: () => context.push('/erp/purchase/test/bills/${b.reversedId}'),
+            icon: const Icon(Icons.receipt_long_outlined),
+            label: Text(l10n.billOpenReversed(b.reversedName)),
+          ),
         for (final o in orders)
           OutlinedButton.icon(
             onPressed: () => context.push(test ? '/erp/purchase/test/${o.id}' : '/erp/purchase/orders/${o.id}'),
@@ -946,6 +962,42 @@ class ErpVendorBillScreen extends ConsumerWidget {
           ]),
         ),
         if (!test) ErpRecordTab('${l10n.erpTabFiles} (${b.files.length})', ErpFilesList(files: b.files)),
+        // Test copy: the vendor's invoice / papers added from WPC (attached in Odoo).
+        if (test)
+          ErpRecordTab(
+            '${l10n.erpTabFiles} (${b.photoData.length})',
+            ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
+              ReceivePhotos(
+                saved: photosOf(b.photoData),
+                pending: const [],
+                canAdd: canBill && !b.gone,
+                sendNow: true,
+                title: l10n.billFilesTitle(b.photoData.length),
+                hint: l10n.billFilesHint,
+                hintLater: l10n.billFilesHintLater,
+                folder: billFilesFolder,
+                sendKind: 'bill.files',
+                sendPayload: {'billId': b.id},
+                onChanged: () {},
+              ),
+            ]),
+          ),
+        if (notes.isNotEmpty)
+          ErpRecordTab(
+            '${l10n.billCreditNotes} (${notes.length})',
+            ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+              for (final n in notes)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.assignment_return_outlined),
+                    title: Text(n.shownName(l10n.erpDraft)),
+                    subtitle: Text([day(n.day), if (n.ref.isNotEmpty) n.ref, n.isDraft ? l10n.erpDraft : l10n.erpPosted].join(' · ')),
+                    trailing: Text(money(-n.total, n.currency), style: Theme.of(context).textTheme.titleSmall),
+                    onTap: () => context.push('/erp/purchase/test/bills/${n.id}'),
+                  ),
+                ),
+            ]),
+          ),
         if (landed.isNotEmpty) ErpRecordTab('${l10n.erpLandedCosts} (${landed.length})', _LandedList(costs: landed)),
         ErpRecordTab(
           l10n.erpTabDetails,

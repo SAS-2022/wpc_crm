@@ -1,3 +1,4 @@
+import '../odoo/odoo_test_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -343,6 +344,8 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
         final id = await repo.create(data, createdBy: me.id);
         await _uploadDocs(id, me.id, messenger, l10n);
         messenger.showSnackBar(SnackBar(content: Text(l10n.clientAdded)));
+        // Sent to Odoo in the background (test copy for now); told when done.
+        watchNewClientInOdoo(id, '${data['name'] ?? ''}', l10n, developer: isDeveloper(me));
         if (!mounted) return;
         if (widget.pickFor != null) {
           Navigator.pop(context, id);

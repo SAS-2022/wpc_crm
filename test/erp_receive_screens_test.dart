@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wpc_crm/core/erp_access.dart';
 import 'package:wpc_crm/features/erp/erp_access_providers.dart';
+import 'package:wpc_crm/features/erp/products/erp_product.dart';
+import 'package:wpc_crm/features/erp/products/erp_products_repository.dart';
 import 'package:wpc_crm/features/erp/purchase/erp_purchase.dart';
 import 'package:wpc_crm/features/erp/purchase/erp_receive.dart';
 import 'package:wpc_crm/features/erp/purchase/erp_receive_screens.dart';
@@ -111,6 +113,53 @@ void main() {
       final l10n = await AppLocalizations.delegate.load(Locale(lang));
       expect(find.text(l10n.returnOfReceipt('WH SC/IN/00279')), findsOneWidget);
       expect(find.text(l10n.returnToVendor), findsNothing);
+    });
+  }
+
+  // Own warehouse + photos (2026-12-17).
+  final meta = ErpProductsMeta({
+    'warehouses': [
+      {'id': 1, 'name': 'WH Riyadh', 'code': 'WHR'},
+      {'id': 8, 'name': 'Service Center - سرفس سنتر', 'code': 'WH SC'},
+    ],
+  });
+  final withPhotos = erpReceiptOf({
+    'id': 14280, 'name': 'WH SC/IN/00279', 'state': 'done', 'doneAt': '2026-12-17 09:00:00',
+    'vendor': 'Wood Panels Co', 'warehouse': 'Service Center - سرفس سنتر', 'qty': 2,
+    'moves': [{'id': 57246, 'product': 'PVC 002', 'demand': 2, 'done': 2, 'uom': 'm'}],
+    'photos': [
+      {'path': 'erp_receive_photos/u/1_note.pdf', 'name': 'Delivery note.pdf', 'contentType': 'application/pdf', 'stage': 'received', 'odooId': 9, 'at': 1765958400000},
+    ],
+  });
+
+  for (final (lang, warehouses) in [('en', [8]), ('ar', [8]), ('en', [1])]) {
+    testWidgets('received receipt, photos, warehouses $warehouses $lang', (tester) async {
+      tester.view.physicalSize = const Size(360, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          erpAccessProvider.overrideWithValue(ErpAccess.fromMap({'stock': 'all', 'receives': true, 'warehouses': warehouses})),
+          erpProductsMetaProvider.overrideWith((ref) => Stream.value(meta)),
+          testReceiptProvider.overrideWith((ref, id) => Stream.value(withPhotos)),
+          testReturnsOfProvider.overrideWith((ref, id) => Stream.value(const [])),
+        ],
+        child: MaterialApp(
+          locale: Locale(lang),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const ReceiveScreen(receiptId: 14280),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final l10n = await AppLocalizations.delegate.load(Locale(lang));
+      final mine = warehouses.contains(8);
+      expect(find.text(l10n.receivePhotosTitle(1)), findsOneWidget);
+      expect(find.text('Delivery note.pdf'), findsOneWidget);
+      expect(find.text(l10n.receiveAddPhoto), mine ? findsOneWidget : findsNothing);
+      expect(find.text(l10n.returnToVendor), mine ? findsOneWidget : findsNothing);
+      expect(find.text(l10n.receiveOtherWarehouse('Service Center - سرفس سنتر')), mine ? findsNothing : findsOneWidget);
     });
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wpc_crm/core/erp_access.dart';
 import 'package:wpc_crm/core/app_user.dart';
 import 'package:wpc_crm/features/erp/purchase/erp_purchase.dart';
+import 'package:wpc_crm/features/erp/products/erp_product.dart';
 import 'package:wpc_crm/features/erp/purchase/erp_receive.dart';
 import 'package:wpc_crm/features/erp/sales/erp_sales.dart';
 
@@ -63,5 +64,63 @@ void main() {
     expect(canReturnSome(done), isFalse);
     expect(canReturnSome(erpReceiptOf({'id': 5, 'state': 'done'}).withMoves([{'id': 1, 'demand': 2, 'done': 2}])), isTrue);
     expect(canReturnSome(erpReceiptOf({'id': 6, 'state': 'done', 'isReturn': true}).withMoves([{'id': 1, 'demand': 2, 'done': 2}])), isFalse);
+  });
+
+  group('own warehouse', () {
+    final whs = [
+      ErpWarehouse({'id': 1, 'name': 'WH Riyadh', 'code': 'WHR'}),
+      ErpWarehouse({'id': 8, 'name': 'Service Center - سرفس سنتر', 'code': 'WH SC'}),
+    ];
+    final riyadh = erpReceiptOf({'id': 1, 'name': 'WH/IN/1', 'warehouse': 'WH Riyadh'});
+    final sc = erpReceiptOf({'id': 2, 'name': 'WH SC/IN/1', 'warehouse': 'Service Center - سرفس سنتر'});
+    final unknown = erpReceiptOf({'id': 3, 'name': 'X/IN/1', 'warehouse': 'Mother Warehouse'});
+    const recv = ErpAccess({ErpArea.stock: ErpLevel.all}, receives: true);
+
+    test('warehouse id from the name', () {
+      expect(warehouseIdOf(sc, whs), 8);
+      expect(warehouseIdOf(unknown, whs), null);
+    });
+
+    test('no warehouses set = every warehouse', () {
+      expect(receivesHere(recv, unknown, whs), true);
+      expect(ofMyWarehouses(recv, [riyadh, sc, unknown], whs).length, 3);
+    });
+
+    test('only the listed warehouses', () {
+      final mine = recv.withWarehouses([8]);
+      expect(receivesHere(mine, sc, whs), true);
+      expect(receivesHere(mine, riyadh, whs), false);
+      expect(receivesHere(mine, unknown, whs), false);
+      expect(ofMyWarehouses(mine, [riyadh, sc, unknown], whs).map((r) => r.id), [2]);
+      // Without the switch nobody receives, whatever the warehouse.
+      expect(receivesHere(const ErpAccess({ErpArea.stock: ErpLevel.all}).withWarehouses([8]), sc, whs), false);
+    });
+
+    test('saved and read back; merge: all wins, else both lists', () {
+      final a = recv.withWarehouses([8, 1, 8]);
+      expect(a.warehouses, [1, 8]);
+      expect(ErpAccess.fromMap(a.toMap()), a);
+      expect(ErpAccess.fromMap(a.toMap()).warehouses, [1, 8]);
+      expect(a.merge(recv).warehouses, isEmpty);
+      expect(recv.withWarehouses([1]).merge(recv.withWarehouses([10])).warehouses, [1, 10]);
+      expect(a == recv, false);
+    });
+  });
+
+  test('receipt photos from the mirror doc', () {
+    final d = erpReceiptOf({
+      'id': 5,
+      'photos': [
+        {'path': 'erp_receive_photos/u/1_a.jpg', 'name': 'a.jpg', 'contentType': 'image/jpeg', 'stage': 'received', 'odooId': 77, 'at': 1766000000000},
+        {'path': 'erp_receive_photos/u/1_b.pdf', 'name': 'b.pdf', 'contentType': 'application/pdf', 'stage': 'added', 'odooId': null},
+        'junk',
+      ],
+    });
+    final p = receiptPhotos(d);
+    expect(p.length, 2);
+    expect(p[0].isImage && p[0].inOdoo, true);
+    expect(p[1].isImage || p[1].inOdoo, false);
+    expect(p[0].at, DateTime.fromMillisecondsSinceEpoch(1766000000000));
+    expect(receiptPhotos(erpReceiptOf({'id': 6})), isEmpty);
   });
 }

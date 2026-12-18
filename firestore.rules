@@ -867,12 +867,19 @@ service cloud.firestore {
             && request.resource.data.kind in ['po.create', 'po.update', 'po.confirm', 'po.cancel', 'po.draft', 'minmax.apply']
             && request.resource.data.keys().hasOnly(['kind', 'target', 'byId', 'at', 'status', 'partnerId', 'companyId',
                  'orderId', 'baseWriteDate', 'plannedDate', 'vendorRef', 'note', 'origin', 'lines', 'items']))
+          // Vendors and vendor bills (2026-12-18): Purchasing "all"; the
+          // function checks the "Purchase orders" / "Vendor bills" switches.
+          || (erpLevel('purchasing') == 'all'
+            && request.resource.data.kind in ['vendor.create', 'vendor.update', 'bill.create', 'bill.update', 'bill.post', 'bill.draft',
+                 'bill.cancel', 'bill.files']
+            && request.resource.data.keys().hasOnly(['kind', 'target', 'byId', 'at', 'status', 'partnerId', 'baseWriteDate', 'vendor',
+                 'orderId', 'companyId', 'billId', 'billDate', 'dueDate', 'vendorRef', 'lines', 'post', 'refund', 'reversedId', 'photos']))
           // Receiving (2026-12-17): Stock "all"; the function checks the
           // "Receive goods" switch again.
           || (erpLevel('stock') == 'all'
-            && request.resource.data.kind in ['receipt.validate', 'receipt.return']
+            && request.resource.data.kind in ['receipt.validate', 'receipt.return', 'receipt.photos']
             && request.resource.data.keys().hasOnly(['kind', 'target', 'byId', 'at', 'status', 'pickingId',
-                 'baseWriteDate', 'lines', 'backorder', 'reason', 'reasonNote'])));
+                 'baseWriteDate', 'lines', 'backorder', 'reason', 'reasonNote', 'photos'])));
       allow read: if active() && (resource.data.byId == request.auth.uid || isDeveloper());
       allow update, delete: if false;
     }
@@ -906,6 +913,14 @@ service cloud.firestore {
     // Which Odoo contacts a CRM client is (to quote): anyone with Sales access.
     match /odoo_links/{id} {
       allow read: if erpLevel('sales') != 'none';
+      allow write: if false;
+    }
+    // CRM client → Odoo customer on the TEST copy (2026-12-18): the link /
+    // sync state per client, written by functions only.
+    match /odoo_test_links/{id} {
+      // + whoever added the client (snackbar "added to Odoo").
+      allow read: if erpLevel('sales') != 'none'
+        || (signedIn() && resource.data.get('clientCreatedBy', '') == request.auth.uid);
       allow write: if false;
     }
     // Accounting mirror (step 6, 2026-12-14): customer invoices / credit
@@ -949,6 +964,11 @@ service cloud.firestore {
       allow write: if false;
     }
     match /erp_test_vendor_bills/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
+      allow write: if false;
+    }
+    // Vendors added from WPC on the test copy (2026-12-18), read back by the function.
+    match /erp_test_vendors/{id} {
       allow read: if erpLevel('purchasing') == 'all';
       allow write: if false;
     }

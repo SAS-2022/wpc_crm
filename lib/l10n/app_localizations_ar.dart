@@ -12520,4 +12520,607 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get returnPill => 'مرتجع';
+
+  @override
+  String get erpAccessWarehouses => 'المستودعات';
+
+  @override
+  String get erpAccessWarehousesHint =>
+      'الاستلام والمرتجعات: إيصالات هذه المستودعات فقط. بدون اختيار = كل المستودعات.';
+
+  @override
+  String erpAccessWarehousesOf(String name) {
+    return 'مستودعات $name';
+  }
+
+  @override
+  String get erpAccessAllWarehouses => 'كل المستودعات';
+
+  @override
+  String receiveOtherWarehouse(String warehouse) {
+    return 'هذا الإيصال لمستودع $warehouse وليس من مستودعاتك – يمكنك الاطلاع عليه فقط.';
+  }
+
+  @override
+  String get returnPhotosTitle => 'صور البضاعة المرتجعة (التلف، الملصقات)';
+
+  @override
+  String receivePhotosMax(int count) {
+    return '$count ملفات كحد أقصى في المرة الواحدة';
+  }
+
+  @override
+  String receivePhotosAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'أضيفت $count ملفات وأرفقت في أودو',
+      one: 'أضيف ملف واحد وأرفق في أودو',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String receivePhotosTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'الصور وسند التسليم ($count)',
+      zero: 'الصور وسند التسليم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get receiveAddPhoto => 'إضافة صورة';
+
+  @override
+  String get receivePhotosHint =>
+      'صوّر سند التسليم من المورد وأي تلف. تُرسل مع الاستلام وتُرفق به في أودو.';
+
+  @override
+  String get receivePhotosHintLater =>
+      'أضف سند التسليم أو الصور الآن – تُرفق بالإيصال في أودو فوراً.';
+
+  @override
+  String get receivePhotoInOdoo => 'في أودو';
+
+  @override
+  String get receivePhotoWaiting => 'تُرسل مع الاستلام';
+
+  @override
+  String get erpAccessBills => 'فواتير الموردين';
+
+  @override
+  String get erpAccessBillsHint =>
+      'يمكنه إدخال فواتير الموردين وتأكيدها وإعادتها إلى مسودة وإلغاؤها (قاعدة اختبار أودو حالياً). يتطلب صلاحية المشتريات \"الكل\"';
+
+  @override
+  String get billTestTitle => 'فواتير موردين تجريبية';
+
+  @override
+  String get billTestEmpty =>
+      'لا توجد فواتير موردين في قاعدة الاختبار بعد. أنشئ واحدة من أمر شراء تجريبي مؤكَّد (\"إنشاء فاتورة\") أو ابدأ فاتورة بدون أمر.';
+
+  @override
+  String get billCreateFromPo => 'إنشاء فاتورة';
+
+  @override
+  String get billNoPo => 'فاتورة بدون أمر';
+
+  @override
+  String billForOrder(String order) {
+    return 'فاتورة لـ $order';
+  }
+
+  @override
+  String billEditTitle(String name) {
+    return 'تعديل $name';
+  }
+
+  @override
+  String get billDate => 'تاريخ الفاتورة';
+
+  @override
+  String get billDue => 'تاريخ الاستحقاق';
+
+  @override
+  String get billDueHint => 'فارغ = حسب شروط الدفع';
+
+  @override
+  String get billRef => 'مرجع الفاتورة';
+
+  @override
+  String get billRefHint => 'رقم فاتورة المورد';
+
+  @override
+  String get billLinesFromPo => 'بنود الأمر – الكمية المراد فوترتها';
+
+  @override
+  String get billZeroLeftOut =>
+      'تبدأ بما استُلم ولم يُفوتر بعد. البنود المتروكة على 0 لا تُضاف إلى الفاتورة.';
+
+  @override
+  String billLineFacts(
+    String ordered,
+    String received,
+    String billed,
+    String uom,
+  ) {
+    return 'المطلوب $ordered · المستلم $received · المفوتر $billed $uom';
+  }
+
+  @override
+  String get billTooMuch =>
+      'أكثر مما يتوقع أودو فوترته (المستلم / المطلوب − المفوتر)';
+
+  @override
+  String get billTooMuchTitle => 'فوترة أكثر من المتوقع؟';
+
+  @override
+  String billTooMuchBody(String lines) {
+    return 'هذه البنود تُفوتر أكثر مما استُلم أو طُلب ولم يُفوتر بعد: $lines. أودو يسمح بذلك.';
+  }
+
+  @override
+  String get billLineProductOrText => 'منتج أو وصف';
+
+  @override
+  String get billLineText => 'الوصف';
+
+  @override
+  String get billAddLine => 'إضافة بند';
+
+  @override
+  String billUntaxedTotal(String amount) {
+    return 'الإجمالي بدون ضريبة: $amount';
+  }
+
+  @override
+  String get billTaxNote =>
+      'يضيف أودو ضريبة القيمة المضافة حسب ضرائب الأمر / المنتج';
+
+  @override
+  String get billSaveDraft => 'حفظ كمسودة';
+
+  @override
+  String get billSaveConfirm => 'حفظ وتأكيد';
+
+  @override
+  String get billConfirm => 'تأكيد الفاتورة';
+
+  @override
+  String billConfirmAsk(String name) {
+    return 'تأكيد $name؟ سيُرحّلها أودو إلى الحسابات.';
+  }
+
+  @override
+  String get billToDraft => 'إعادة إلى مسودة';
+
+  @override
+  String get billCancel => 'إلغاء الفاتورة';
+
+  @override
+  String billCancelAsk(String name) {
+    return 'إلغاء $name؟';
+  }
+
+  @override
+  String get billNeedDate => 'اختر تاريخ الفاتورة';
+
+  @override
+  String get billDueBefore => 'تاريخ الاستحقاق قبل تاريخ الفاتورة';
+
+  @override
+  String get billNeedLines => 'أضف بنداً واحداً على الأقل بكمية';
+
+  @override
+  String get billBadPrice => 'كل بند يحتاج سعراً (0 أو أكثر)';
+
+  @override
+  String get billNeedProduct => 'اختر منتجاً أو اكتب وصفاً في كل بند';
+
+  @override
+  String get billNotAllowed =>
+      'يمكنك رؤية فواتير الموردين لكن لا يمكنك إدخالها. اطلب من مدير المبيعات (الإعدادات ← صلاحيات ERP ← فواتير الموردين).';
+
+  @override
+  String billPostFailed(String error) {
+    return 'حُفظت كمسودة، لكن أودو لم يؤكدها: $error';
+  }
+
+  @override
+  String get vendorTestTitle => 'موردون تجريبيون';
+
+  @override
+  String get vendorTestEmpty => 'لم يُضف أي مورد من WPC بعد.';
+
+  @override
+  String get vendorNew => 'إضافة مورد';
+
+  @override
+  String get vendorAddNew => 'مورد جديد';
+
+  @override
+  String vendorEditTitle(String name) {
+    return 'تعديل $name';
+  }
+
+  @override
+  String get vendorIsCompany => 'شركة';
+
+  @override
+  String get vendorIsPerson => 'فرد';
+
+  @override
+  String get vendorName => 'الاسم';
+
+  @override
+  String get vendorVat => 'الرقم الضريبي';
+
+  @override
+  String get vendorCr => 'رقم السجل التجاري';
+
+  @override
+  String get vendorPhone => 'الهاتف';
+
+  @override
+  String get vendorMobile => 'الجوال';
+
+  @override
+  String get vendorEmail => 'البريد الإلكتروني';
+
+  @override
+  String get vendorStreet => 'الشارع';
+
+  @override
+  String get vendorCity => 'المدينة';
+
+  @override
+  String get vendorCountry => 'الدولة';
+
+  @override
+  String get vendorNoCountry => 'غير محددة';
+
+  @override
+  String get vendorCurrency => 'عملة الشراء';
+
+  @override
+  String get vendorCurrencyHint =>
+      'يستخدمها أودو في طلبات عروض الأسعار لهذا المورد';
+
+  @override
+  String get vendorCurrencyDefault => 'عملة الشركة (ريال)';
+
+  @override
+  String get vendorNotes => 'ملاحظات';
+
+  @override
+  String get vendorNeedName => 'اكتب اسم المورد';
+
+  @override
+  String get vendorBadVat => 'الرقم الضريبي السعودي 15 رقماً يبدأ وينتهي بـ 3';
+
+  @override
+  String get vendorBadEmail => 'البريد الإلكتروني لا يبدو صحيحاً';
+
+  @override
+  String get vendorDuplicateNote =>
+      'يرفض أودو مورداً له نفس الرقم الضريبي أو السجل التجاري أو الاسم لجهة موجودة – استخدمها بدلاً منه.';
+
+  @override
+  String vendorSaved(String name) {
+    return 'حُفظ $name في أودو';
+  }
+
+  @override
+  String get vendorBadVatForeign => 'الرقم الضريبي من 5 إلى 20 حرفًا ورقمًا';
+
+  @override
+  String get vendorBadCr => 'رقم السجل التجاري السعودي 10 أرقام';
+
+  @override
+  String get vendorBadCrForeign => 'رقم التسجيل من 3 إلى 20 حرفًا ورقمًا';
+
+  @override
+  String get vendorPhoneHint => '05X XXX XXXX أو 011 XXX XXXX أو + رمز الدولة';
+
+  @override
+  String get vendorMobileHint => '05X XXX XXXX أو + رمز الدولة';
+
+  @override
+  String get vendorPhoneHintForeign => 'مع رمز الدولة، مثل ‎+971 4 123 4567';
+
+  @override
+  String get vendorBadPhone => 'رقم الهاتف غير صحيح';
+
+  @override
+  String get vendorBadMobile => 'رقم الجوال السعودي 05X XXX XXXX';
+
+  @override
+  String get vendorPhoneNeedsCode =>
+      'ابدأ الرقم الأجنبي برمز الدولة، مثل ‎+971…';
+
+  @override
+  String get vendorEmailHint => 'name@company.com';
+
+  @override
+  String get vendorBank => 'الحساب البنكي';
+
+  @override
+  String get vendorBankNote =>
+      'اختياري. يستخدمه أودو للدفع لهذا المورد. يُرفض الحساب إذا كان لجهة أخرى في أودو.';
+
+  @override
+  String get vendorIban => 'الآيبان';
+
+  @override
+  String get vendorIbanOrAccount => 'الآيبان أو رقم الحساب';
+
+  @override
+  String get vendorBankName => 'البنك';
+
+  @override
+  String get vendorBic => 'سويفت / BIC';
+
+  @override
+  String get vendorHolder => 'صاحب الحساب';
+
+  @override
+  String vendorHolderHint(String name) {
+    return 'اتركه فارغًا = $name';
+  }
+
+  @override
+  String vendorBankFound(String bank, String bic) {
+    return '$bank · $bic';
+  }
+
+  @override
+  String get vendorNoAccount => 'اكتب الآيبان أو رقم الحساب';
+
+  @override
+  String get vendorBadIban =>
+      'الآيبان السعودي يبدأ بـ SA ثم 22 خانة (24 في المجموع) – تحقق من الرقم';
+
+  @override
+  String get vendorBadIbanForeign => 'الآيبان غير صحيح – تحقق من الرقم';
+
+  @override
+  String get vendorBadAccount => 'رقم الحساب غير صحيح';
+
+  @override
+  String get vendorBadBic => 'رمز السويفت 8 أو 11 حرفًا ورقمًا';
+
+  @override
+  String billCreditFor(String bill) {
+    return 'إشعار دائن للفاتورة $bill';
+  }
+
+  @override
+  String billCreditForOrder(String order) {
+    return 'إشعار دائن لـ $order';
+  }
+
+  @override
+  String get billCreditForReturn => 'تسجيل الإشعار الدائن من المورد';
+
+  @override
+  String get billCreditFromPo => 'إشعار دائن';
+
+  @override
+  String billCreditLineFacts(String billed, String left, String uom) {
+    return 'في الفاتورة: $billed · المتبقي للإشعار: $left $uom';
+  }
+
+  @override
+  String get billCreditLinesFromBill => 'بنود الفاتورة – الكمية في الإشعار';
+
+  @override
+  String get billCreditLinesFromPo => 'بنود الطلب – الكمية في الإشعار';
+
+  @override
+  String get billCreditNoPo => 'إشعار دائن بدون فاتورة';
+
+  @override
+  String get billCreditNote => 'إشعار دائن';
+
+  @override
+  String get billCreditNotes => 'الإشعارات الدائنة';
+
+  @override
+  String get billCreditOver => 'أكثر من المتبقي للإشعار في هذا البند';
+
+  @override
+  String get billCreditPoHint =>
+      'يبدأ بما فُوتر ولم يُستلم (مثل بضاعة أُرجعت للمورد). البنود المتروكة على 0 لا تُضاف إلى الإشعار.';
+
+  @override
+  String get billCreditRef => 'رقم إشعار المورد';
+
+  @override
+  String get billCreditRefHint => 'الرقم المكتوب على الإشعار الدائن من المورد';
+
+  @override
+  String billCreditTooMuch(String lines) {
+    return 'أكثر من المتبقي للإشعار: $lines';
+  }
+
+  @override
+  String get billCreditZeroLeftOut =>
+      'اكتب الكمية في الإشعار لكل بند. البنود المتروكة على 0 لا تُضاف إلى الإشعار.';
+
+  @override
+  String get billDueVendorHint =>
+      'فارغ = حسب شروط الدفع للمورد. إذا كانت للمورد شروط دفع لهذه الشركة يستخدمها أودو.';
+
+  @override
+  String get billFilesHint =>
+      'أضف فاتورة المورد أو إشعاره الدائن (PDF أو صورة). تُرفق به في أودو عند الحفظ.';
+
+  @override
+  String get billFilesHintLater =>
+      'أضف فاتورة المورد أو الإشعار الدائن أو أي مستندات – تُرفق في أودو فورًا.';
+
+  @override
+  String billFilesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'فاتورة المورد ومستنداته ($count)',
+      zero: 'فاتورة المورد ومستنداته',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String billOpenReversed(String name) {
+    return 'فتح الفاتورة $name';
+  }
+
+  @override
+  String get vendorNoPaymentTerms =>
+      'بدون (يُكتب تاريخ الاستحقاق في كل فاتورة)';
+
+  @override
+  String get vendorPaymentTerms => 'شروط الدفع';
+
+  @override
+  String get vendorPaymentTermsNote =>
+      'يحفظها أودو لكل شركة على حدة. تأخذها أوامر الشراء والفواتير الجديدة لهذا المورد، ويُحسب تاريخ الاستحقاق منها.';
+
+  @override
+  String vendorTermsFor(String company) {
+    return 'شروط الدفع – $company';
+  }
+
+  @override
+  String get odooTestClientTitle => 'عميل أودو (قاعدة الاختبار)';
+
+  @override
+  String get odooTestClientNone => 'غير موجود في قاعدة اختبار أودو بعد.';
+
+  @override
+  String get odooTestClientFind => 'ابحث أو أنشئ في أودو';
+
+  @override
+  String odooTestClientLinked(int id, String name) {
+    return 'مرتبط بـ #$id $name';
+  }
+
+  @override
+  String get odooTestClientViaLive => 'نفس جهة الاتصال في القاعدة الفعلية';
+
+  @override
+  String get odooTestClientViaMatch => 'وُجد بالمطابقة';
+
+  @override
+  String get odooTestClientViaCreated => 'أُنشئ من WPC';
+
+  @override
+  String get odooTestClientViaManual => 'اختير يدويًا';
+
+  @override
+  String get odooTestClientPush => 'أرسل بيانات النظام';
+
+  @override
+  String get odooTestClientUnlink => 'إلغاء الربط';
+
+  @override
+  String get odooTestClientSeveral =>
+      'قد تكون عدة جهات اتصال في أودو هذا العميل – اختر واحدة:';
+
+  @override
+  String get odooTestClientLink => 'ربط';
+
+  @override
+  String odooTestClientTaken(int id, String name) {
+    return '#$id $name مرتبط بعميل آخر';
+  }
+
+  @override
+  String odooTestClientDiffers(String fields) {
+    return 'قيم مختلفة في أودو: $fields';
+  }
+
+  @override
+  String odooTestClientSent(String fields) {
+    return 'أُرسل: $fields';
+  }
+
+  @override
+  String get odooTestClientNothing => 'لا شيء للإرسال – القيم نفسها في أودو.';
+
+  @override
+  String odooTestClientSkipped(String reason) {
+    return 'لم يُرسل – $reason';
+  }
+
+  @override
+  String odooTestClientError(String error) {
+    return 'فشلت آخر محاولة: $error';
+  }
+
+  @override
+  String odooTestClientAt(String time) {
+    return 'آخر تغيير $time';
+  }
+
+  @override
+  String get odooTestSyncTitle => 'العملاء إلى أودو (قاعدة الاختبار)';
+
+  @override
+  String get odooTestSyncHelp =>
+      'عند التشغيل يُنشأ العملاء المضافون في التطبيق كعملاء في نسخة اختبار أودو، أو يُربطون إن كانوا موجودين (بدون تكرار أبدًا)، وتُرسل تعديلات العملاء المرتبطين. العملاء المستوردون مستثنون ولا يُحذف شيء. تعرض صفحة كل عميل حالته.';
+
+  @override
+  String odooClientAddedToOdoo(String name) {
+    return 'أُضيف $name إلى أودو (قاعدة الاختبار)';
+  }
+
+  @override
+  String odooClientLinkedInOdoo(String name) {
+    return 'رُبط $name بجهة اتصاله في أودو (قاعدة الاختبار)';
+  }
+
+  @override
+  String odooClientNeedsCheck(String name) {
+    return 'لم يُرسل $name إلى أودو – راجعه في صفحة العميل';
+  }
+
+  @override
+  String get odooTestNightTitle => 'الفحص الليلي';
+
+  @override
+  String odooTestNightSummary(int onOdoo, int clients) {
+    return '$onOdoo من $clients عميل موجودون في أودو';
+  }
+
+  @override
+  String odooTestNightDetails(
+    int created,
+    int linked,
+    int several,
+    int noName,
+    int failed,
+  ) {
+    return 'أُنشئ $created · رُبط $linked · $several بحاجة لاختيار · $noName بلا اسم · $failed فشل';
+  }
+
+  @override
+  String odooTestNightWaiting(int count) {
+    return 'بقي $count للإضافة – يكمل التشغيل التالي';
+  }
+
+  @override
+  String odooTestNightLast(String time) {
+    return 'آخر فحص $time';
+  }
+
+  @override
+  String get odooTestNightRun => 'افحص الآن';
+
+  @override
+  String get odooTestNightNone =>
+      'لم يُفحص بعد – يعمل كل ليلة من الساعة 00:00 ما دام المفتاح مشغلًا.';
 }

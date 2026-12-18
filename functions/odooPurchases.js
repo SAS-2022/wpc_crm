@@ -57,7 +57,7 @@ function poHeaderVals(p) {
 }
 
 /** purchase.order create values. [buyerId] = Odoo user shown as the buyer. */
-function poCreateVals(p, { buyerId = null } = {}) {
+function poCreateVals(p, { buyerId = null, termId = null } = {}) {
   if (!posInt(p.partnerId)) throw new Error('Pick the vendor');
   if (![1, 4].includes(p.companyId)) throw new Error('Pick the company');
   checkLines(p.lines);
@@ -68,6 +68,8 @@ function poCreateVals(p, { buyerId = null } = {}) {
     order_line: p.lines.map((l, i) => [0, 0, poLineVals(l, (i + 1) * 10)]),
   };
   if (posInt(buyerId)) vals.user_id = buyerId;
+  // The vendor's payment terms for this company (Odoo's form does it on change).
+  if (posInt(termId)) vals.payment_term_id = termId;
   const origin = cleanText(p.origin, 200);
   if (origin) vals.origin = origin;
   return vals;

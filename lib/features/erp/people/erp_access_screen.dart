@@ -9,6 +9,8 @@ import '../../../core/search_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../users/users_repository.dart';
 import '../erp_access_providers.dart';
+import '../products/erp_product.dart' show ErpWarehouse;
+import '../products/erp_products_repository.dart' show erpProductsMetaProvider;
 import 'odoo_users.dart';
 
 /// /erp/access "ERP access" (step 8, 2026-12-15; Settings → Access and the
@@ -70,10 +72,50 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
     }
   }
 
+  /// Which warehouses' receipts [p] receives / returns (empty = all).
+  Future<void> _pickWarehouses(AppUser p, List<ErpWarehouse> all) async {
+    final l10n = AppLocalizations.of(context);
+    final picked = {...p.erpAccess.warehouses};
+    final out = await showDialog<Set<int>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text(l10n.erpAccessWarehousesOf(p.name)),
+          content: SizedBox(
+            width: 420,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(l10n.erpAccessWarehousesHint, style: Theme.of(ctx).textTheme.bodySmall),
+              CheckboxListTile(
+                value: picked.isEmpty,
+                title: Text(l10n.erpAccessAllWarehouses),
+                onChanged: (v) => set(() => picked.clear()),
+              ),
+              const Divider(height: 1),
+              for (final w in all)
+                CheckboxListTile(
+                  value: picked.contains(w.id),
+                  title: Text(w.name),
+                  subtitle: w.code.isEmpty ? null : Text(w.code),
+                  onChanged: (v) => set(() => v == true ? picked.add(w.id) : picked.remove(w.id)),
+                ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(ctx, picked), child: Text(l10n.save)),
+          ],
+        ),
+      ),
+    );
+    if (out == null) return;
+    await _save(p.id, p.erpAccess.withWarehouses(out));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final warehouses = ref.watch(erpProductsMetaProvider).value?.warehouses ?? const <ErpWarehouse>[];
     final me = ref.watch(currentUserProvider).value;
     final odoo = {for (final o in ref.watch(odooUsersProvider).value ?? const <OdooUser>[]) o.id: o};
     final people = [
@@ -162,6 +204,8 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
         DataColumn(label: Tooltip(message: l10n.erpAccessQuotesHint, child: Text(l10n.erpAccessQuotes))),
         DataColumn(label: Tooltip(message: l10n.erpAccessPurchasesHint, child: Text(l10n.erpAccessPurchases))),
         DataColumn(label: Tooltip(message: l10n.erpAccessReceivesHint, child: Text(l10n.erpAccessReceives))),
+        DataColumn(label: Tooltip(message: l10n.erpAccessBillsHint, child: Text(l10n.erpAccessBills))),
+        DataColumn(label: Tooltip(message: l10n.erpAccessWarehousesHint, child: Text(l10n.erpAccessWarehouses))),
         const DataColumn(label: SizedBox.shrink()),
       ],
       rows: [
@@ -193,6 +237,27 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
               onChanged: isDeveloper(p) || _busy || p.erpAccess.of(ErpArea.stock) != ErpLevel.all
                   ? null
                   : (v) => _save(p.id, p.erpAccess.withReceives(v)),
+            )),
+            DataCell(Switch(
+              value: isDeveloper(p) || p.erpAccess.bills,
+              // Needs Purchasing "all".
+              onChanged: isDeveloper(p) || _busy || p.erpAccess.of(ErpArea.purchasing) != ErpLevel.all
+                  ? null
+                  : (v) => _save(p.id, p.erpAccess.withBills(v)),
+            )),
+            DataCell(TextButton(
+              // Only matters with Stock "all" (receiving / returns).
+              onPressed: isDeveloper(p) || _busy || p.erpAccess.of(ErpArea.stock) != ErpLevel.all || warehouses.isEmpty
+                  ? null
+                  : () => _pickWarehouses(p, warehouses),
+              child: Text(
+                isDeveloper(p) || p.erpAccess.warehouses.isEmpty
+                    ? l10n.erpAccessAllWarehouses
+                    : [
+                        for (final id in p.erpAccess.warehouses)
+                          warehouses.where((w) => w.id == id).map((w) => w.code.isEmpty ? w.name : w.code).firstOrNull ?? '#$id',
+                      ].join(', '),
+              ),
             )),
             DataCell(isDeveloper(p) || p.erpAccess == ErpAccess.defaultsFor(p)
                 ? const SizedBox.shrink()

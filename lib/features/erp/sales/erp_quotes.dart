@@ -174,7 +174,15 @@ final odooLinkProvider = FutureProvider.family<List<({int id, String name})>, St
   final d = s.data() ?? const {};
   final ids = [for (final v in (d['odooIds'] as List? ?? const [])) if (v is num) v.toInt()];
   final names = d['names'] as List? ?? const [];
-  return [for (var i = 0; i < ids.length; i++) (id: ids[i], name: i < names.length ? '${names[i]}' : '#${ids[i]}')];
+  final out = [for (var i = 0; i < ids.length; i++) (id: ids[i], name: i < names.length ? '${names[i]}' : '#${ids[i]}')];
+  // A customer made / linked on the Odoo test copy (2026-12-18).
+  Map<String, dynamic>? t;
+  try {
+    t = (await _db.doc('odoo_test_links/$clientId').get()).data();
+  } catch (_) {} // rules not deployed yet / no access: live links only
+  final testId = (t?['partnerId'] as num?)?.toInt();
+  if (testId != null && !ids.contains(testId)) out.add((id: testId, name: '${t?['partnerName'] ?? '#$testId'} (test)'));
+  return out;
 });
 
 Map<String, Object?> _withId(DocumentSnapshot<Map<String, dynamic>> d) => {...?d.data(), 'id': int.tryParse(d.id) ?? 0};

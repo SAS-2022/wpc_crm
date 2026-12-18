@@ -51,10 +51,16 @@ enum ErpLevel {
 }
 
 class ErpAccess {
-  const ErpAccess(this.levels, {this.costs = false, this.quotes = false, this.purchases = false, this.receives = false});
+  const ErpAccess(this.levels,
+      {this.costs = false,
+      this.quotes = false,
+      this.purchases = false,
+      this.receives = false,
+      this.bills = false,
+      this.warehouses = const []});
 
   static const none = ErpAccess({});
-  static final full = ErpAccess({for (final a in ErpArea.values) a: ErpLevel.all}, costs: true, quotes: true, purchases: true, receives: true);
+  static final full = ErpAccess({for (final a in ErpArea.values) a: ErpLevel.all}, costs: true, quotes: true, purchases: true, receives: true, bills: true);
 
   final Map<ErpArea, ErpLevel> levels;
 
@@ -82,6 +88,30 @@ class ErpAccess {
 
   bool get canReceive => receives && of(ErpArea.stock) == ErpLevel.all;
 
+  /// Enter / confirm / reset / cancel vendor bills (2026-12-18, user; test
+  /// copy only for now). Needs Purchasing "all".
+  final bool bills;
+
+  bool get canBill => bills && of(ErpArea.purchasing) == ErpLevel.all;
+
+  /// Odoo warehouse ids whose receipts the person receives / returns
+  /// (2026-12-17, user: warehouse supervisors only their own warehouse).
+  /// Empty = every warehouse.
+  final List<int> warehouses;
+
+  /// Whether receipts of Odoo warehouse [id] are theirs (unknown id: only
+  /// when every warehouse is).
+  bool coversWarehouse(int? id) => warehouses.isEmpty || (id != null && warehouses.contains(id));
+
+  ErpAccess _copy({Map<ErpArea, ErpLevel>? levels, bool? costs, bool? quotes, bool? purchases, bool? receives, bool? bills, List<int>? warehouses}) =>
+      ErpAccess(levels ?? this.levels,
+          costs: costs ?? this.costs,
+          quotes: quotes ?? this.quotes,
+          purchases: purchases ?? this.purchases,
+          receives: receives ?? this.receives,
+          bills: bills ?? this.bills,
+          warehouses: warehouses ?? this.warehouses);
+
   ErpLevel of(ErpArea a) => levels[a] ?? ErpLevel.none;
   bool can(ErpArea a) => of(a) != ErpLevel.none;
   bool get any => ErpArea.values.any(can);
@@ -95,12 +125,13 @@ class ErpAccess {
   /// Company-wide sales numbers (Analytics, product sales history).
   bool get salesAll => of(ErpArea.sales) == ErpLevel.all;
 
-  ErpAccess withLevel(ErpArea a, ErpLevel l) =>
-      ErpAccess({...levels, a: a.levels.contains(l) ? l : ErpLevel.none}, costs: costs, quotes: quotes, purchases: purchases, receives: receives);
-  ErpAccess withCosts(bool on) => ErpAccess(levels, costs: on, quotes: quotes, purchases: purchases, receives: receives);
-  ErpAccess withQuotes(bool on) => ErpAccess(levels, costs: costs, quotes: on, purchases: purchases, receives: receives);
-  ErpAccess withPurchases(bool on) => ErpAccess(levels, costs: costs, quotes: quotes, purchases: on, receives: receives);
-  ErpAccess withReceives(bool on) => ErpAccess(levels, costs: costs, quotes: quotes, purchases: purchases, receives: on);
+  ErpAccess withLevel(ErpArea a, ErpLevel l) => _copy(levels: {...levels, a: a.levels.contains(l) ? l : ErpLevel.none});
+  ErpAccess withCosts(bool on) => _copy(costs: on);
+  ErpAccess withQuotes(bool on) => _copy(quotes: on);
+  ErpAccess withPurchases(bool on) => _copy(purchases: on);
+  ErpAccess withReceives(bool on) => _copy(receives: on);
+  ErpAccess withBills(bool on) => _copy(bills: on);
+  ErpAccess withWarehouses(Iterable<int> ids) => _copy(warehouses: ids.toSet().toList()..sort());
 
   static ErpAccess fromMap(Object? data) {
     if (data is! Map) return none;
@@ -108,7 +139,12 @@ class ErpAccess {
       for (final a in ErpArea.values)
         if (ErpLevel.from(data[a.key]) case final l when l != ErpLevel.none && a.levels.contains(l)) a: l,
     }, costs: data['costs'] == true, quotes: data['quotes'] == true, purchases: data['purchases'] == true,
-        receives: data['receives'] == true);
+        receives: data['receives'] == true,
+        bills: data['bills'] == true,
+        warehouses: [
+          for (final w in data['warehouses'] is List ? data['warehouses'] as List : const [])
+            if (w is num) w.toInt(),
+        ]..sort());
   }
 
   Map<String, Object> toMap() => {
@@ -117,6 +153,8 @@ class ErpAccess {
         'quotes': quotes,
         'purchases': purchases,
         'receives': receives,
+        'bills': bills,
+        'warehouses': warehouses,
       };
 
   @override
@@ -126,15 +164,20 @@ class ErpAccess {
       other.quotes == quotes &&
       other.purchases == purchases &&
       other.receives == receives &&
+      other.bills == bills &&
+      other.warehouses.join(',') == warehouses.join(',') &&
       ErpArea.values.every((a) => other.of(a) == of(a));
 
   @override
-  int get hashCode => Object.hash(costs, quotes, purchases, receives, Object.hashAll(ErpArea.values.map(of)));
+  int get hashCode => Object.hash(costs, quotes, purchases, receives, bills, Object.hashAll(warehouses), Object.hashAll(ErpArea.values.map(of)));
 
   /// The best of both, area by area (a person with several roles).
   ErpAccess merge(ErpAccess o) => ErpAccess({
         for (final a in ErpArea.values) a: of(a) >= o.of(a) ? of(a) : o.of(a),
-      }, costs: costs || o.costs, quotes: quotes || o.quotes, purchases: purchases || o.purchases, receives: receives || o.receives);
+      }, costs: costs || o.costs, quotes: quotes || o.quotes, purchases: purchases || o.purchases, receives: receives || o.receives,
+          bills: bills || o.bills,
+          // Empty = every warehouse, so it wins.
+          warehouses: warehouses.isEmpty || o.warehouses.isEmpty ? const [] : ({...warehouses, ...o.warehouses}.toList()..sort()));
 
   /// Starting point per role (ERP plan section 5, decision 3: costs only for
   /// procurement, the GM and the sales manager). "Fill from role defaults"
@@ -142,19 +185,20 @@ class ErpAccess {
   static ErpAccess roleDefault(UserRole role) {
     const n = ErpLevel.none, own = ErpLevel.own, team = ErpLevel.team, all = ErpLevel.all;
     ErpAccess a(ErpLevel products, ErpLevel sales, ErpLevel stock, ErpLevel accounting, ErpLevel purchasing,
-            {bool costs = false, bool quotes = false, bool purchases = false, bool receives = false}) =>
+            {bool costs = false, bool quotes = false, bool purchases = false, bool receives = false, bool bills = false}) =>
         ErpAccess({
           ErpArea.products: products,
           ErpArea.sales: sales,
           ErpArea.stock: stock,
           ErpArea.accounting: accounting,
           ErpArea.purchasing: purchasing,
-        }..removeWhere((_, l) => l == n), costs: costs, quotes: quotes, purchases: purchases, receives: receives);
+        }..removeWhere((_, l) => l == n), costs: costs, quotes: quotes, purchases: purchases, receives: receives, bills: bills);
     return switch (role) {
       UserRole.salesExec => a(all, own, n, own, n, quotes: true),
       UserRole.kam => a(all, team, n, team, n, quotes: true),
-      UserRole.salesManager || UserRole.gm => a(all, all, all, all, all, costs: true, quotes: true, purchases: true, receives: true),
-      UserRole.accounting => a(all, all, n, all, all),
+      UserRole.salesManager || UserRole.gm => a(all, all, all, all, all, costs: true, quotes: true, purchases: true, receives: true, bills: true),
+      // Accounting enters vendor bills (2026-12-18).
+      UserRole.accounting => a(all, all, n, all, all, bills: true),
       UserRole.procurement => a(all, n, all, n, all, costs: true, purchases: true),
       UserRole.logisticsManager => a(all, n, all, n, n),
       // Warehouse supervisors receive goods (2026-12-17).

@@ -101,7 +101,52 @@ function returnNoteText(reason, note, byName) {
     .filter(Boolean).join('\n');
 }
 
+// --- Own warehouse (2026-12-17, user: warehouse supervisors receive / return
+// only for their own warehouse): `erpAccess.warehouses` = Odoo warehouse ids,
+// empty / missing = every warehouse. The warehouse is read from Odoo (the
+// transfer's operation type), never taken from the app.
+
+/** Whether [warehouseId] is one of the person's warehouses. */
+function warehouseAllowed({ developer = false, access = {} } = {}, warehouseId) {
+  if (developer) return true;
+  const list = Array.isArray(access.warehouses) ? access.warehouses.filter(Number.isInteger) : [];
+  if (!list.length) return true;
+  return Number.isInteger(warehouseId) && list.includes(warehouseId);
+}
+
+// --- Photos (2026-12-17, user): delivery note / damage photos or a PDF,
+// uploaded by the app to Storage `erp_receive_photos/{uid}/…` and sent with
+// receipt.validate / receipt.return or alone:
+//   receipt.photos { pickingId, photos: [{ path, name }] }
+// The function attaches each to the Odoo transfer (ir.attachment, chatter)
+// and lists it on the mirror doc (`photos`).
+
+const PHOTOS_KIND = 'receipt.photos';
+const MAX_PHOTOS = 10;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+/** Cleans the command's photos: only files in the sender's own folder. */
+function checkPhotos(photos, uid, { required = false, folder = 'erp_receive_photos' } = {}) {
+  if (photos === undefined || photos === null) {
+    if (required) throw new Error('No photos');
+    return [];
+  }
+  if (!Array.isArray(photos)) throw new Error('Bad photos');
+  if (photos.length > MAX_PHOTOS) throw new Error(`At most ${MAX_PHOTOS} files at a time`);
+  if (required && !photos.length) throw new Error('No photos');
+  const prefix = `${folder}/${uid}/`;
+  return photos.map((p) => {
+    const path = p && typeof p.path === 'string' ? p.path : '';
+    if (!uid || !path.startsWith(prefix) || path.includes('..') || path.length > 400 || path.slice(prefix.length).includes('/')) {
+      throw new Error('Bad photo');
+    }
+    const name = typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 200) : path.slice(prefix.length);
+    return { path, name };
+  });
+}
+
 module.exports = {
   RECEIPT_KIND, OPEN_STATES, mayReceive, receiveWrites, validateContext,
   RETURN_KIND, RETURN_REASONS, returnable, checkReturn, returnNoteText,
+  warehouseAllowed, PHOTOS_KIND, MAX_PHOTOS, MAX_PHOTO_BYTES, checkPhotos,
 };

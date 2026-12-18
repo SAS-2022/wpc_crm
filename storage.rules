@@ -94,6 +94,30 @@ service firebase.storage {
             || (salesLevel() == 'own' && request.auth.uid in testOrder().get('ownerIds', [])));
     }
 
+    // Delivery note / damage photos of receiving and returns (2026-12-17):
+    // uploaded by the person (Stock "all") into their own folder, then
+    // attached in Odoo by the function; seen by Stock or Purchasing "all".
+    // The vendor's invoice / papers added to a vendor bill or credit note
+    // (2026-12-18): uploaded by the person (Purchasing "all") into their own
+    // folder, attached in Odoo by the function; seen by Purchasing "all".
+    match /erp_bill_files/{uid}/{fileName} {
+      function erpLevel(area) { return profile().get('erpAccess', {}).get(area, 'none'); }
+      function dev() { return request.auth.token.email == 'wissam.b@woodpanelsco.com'; }
+      allow read: if request.auth != null && profile().active == true && (dev() || erpLevel('purchasing') == 'all');
+      allow create: if request.auth != null && request.auth.uid == uid && profile().active == true
+        && (dev() || erpLevel('purchasing') == 'all')
+        && request.resource.size < 10 * 1024 * 1024;
+    }
+    match /erp_receive_photos/{uid}/{fileName} {
+      function erpLevel(area) { return profile().get('erpAccess', {}).get(area, 'none'); }
+      function dev() { return request.auth.token.email == 'wissam.b@woodpanelsco.com'; }
+      allow read: if request.auth != null && profile().active == true
+        && (dev() || erpLevel('stock') == 'all' || erpLevel('purchasing') == 'all');
+      allow create: if request.auth != null && request.auth.uid == uid && profile().active == true
+        && (dev() || erpLevel('stock') == 'all')
+        && request.resource.size < 10 * 1024 * 1024;
+    }
+
     // Client and visit attachments, max 20 MB each.
     match /{folder}/{parentId}/{fileName} {
       allow read: if folder in ['clients', 'visits'] && canAccess(folder, parentId);

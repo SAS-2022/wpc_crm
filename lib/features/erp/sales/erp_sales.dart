@@ -124,6 +124,10 @@ class ErpDelivery {
   int? get returnOfId => (_raw['returnOfId'] as num?)?.toInt();
   String get returnReason => _str(_raw['returnReason']);
   String get returnNote => _str(_raw['returnNote']);
+
+  /// Photos / files of a test receipt or return (delivery note, damage;
+  /// 2026-12-17), raw maps — `ReceiptPhoto` in purchase/erp_receive.dart.
+  List<Object?> get photoData => _raw['photos'] is List ? _raw['photos'] as List : const [];
 }
 
 String deliveryStateLabel(AppLocalizations l10n, String s) => switch (s) {

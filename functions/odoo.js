@@ -85,6 +85,11 @@ const LIVE_WRITES = false;
 const LINE_FIELDS_ALLOWED = ['product_id', 'product_uom_qty', 'price_unit', 'discount', 'name', 'sequence', 'display_type'];
 // Purchase order lines (ERP phase 2, Purchasing, 2026-12-17).
 const PO_LINE_FIELDS_ALLOWED = ['product_id', 'product_qty', 'price_unit', 'discount', 'name', 'sequence', 'display_type', 'date_planned'];
+// Vendor bill lines (2026-12-18).
+const BILL_LINE_FIELDS_ALLOWED = ['product_id', 'name', 'quantity', 'price_unit', 'discount', 'tax_ids', 'product_uom_id', 'purchase_line_id', 'sequence'];
+const CUSTOMER_FIELDS = ['user_id', 'state_id', 'partner_latitude', 'partner_longitude', 'x_studio_google_pin',
+  'x_studio_contact_person', 'l10n_sa_additional_identification_scheme', 'l10n_sa_additional_identification_number'];
+
 const WRITE_ALLOWED = {
   'sale.order': {
     create: ['partner_id', 'company_id', 'user_id', 'validity_date', 'client_order_ref', 'note', 'sale_order_template_id', 'order_line'],
@@ -93,11 +98,33 @@ const WRITE_ALLOWED = {
     methods: ['action_confirm', 'action_cancel', 'action_draft', 'get_portal_url'],
     lineFields: LINE_FIELDS_ALLOWED,
   },
-  // Invoices: only the portal link (for Odoo's invoice PDF on test quotations).
-  'account.move': { methods: ['get_portal_url'] },
+  // Invoices: the portal link (Odoo's invoice PDF on test quotations). Vendor
+  // bills from WPC (2026-12-18): in_invoice only (checkValues), lines through
+  // invoice_line_ids commands 0 / 1 / 2; confirm, reset to draft, cancel —
+  // index.js reads the move type before every action.
+  'account.move': {
+    create: ['move_type', 'partner_id', 'company_id', 'currency_id', 'invoice_date', 'invoice_date_due', 'ref', 'invoice_origin',
+      'fiscal_position_id', 'invoice_payment_term_id', 'invoice_user_id', 'invoice_line_ids', 'reversed_entry_id'],
+    write: ['invoice_date', 'invoice_date_due', 'ref', 'invoice_line_ids'],
+    methods: ['get_portal_url', 'action_post', 'button_draft', 'button_cancel'],
+    billLineFields: BILL_LINE_FIELDS_ALLOWED,
+  },
+  // Vendors from WPC (2026-12-18): supplier contacts, no company (shared).
+  // Customers from CRM clients (same day): customer_rank 1, salesperson,
+  // CR as Odoo's Saudi ID (CRN), state, pin + contact person (Studio fields).
+  'res.partner': {
+    create: ['name', 'is_company', 'supplier_rank', 'vat', 'company_registry', 'phone', 'mobile', 'email', 'street', 'city',
+      'country_id', 'property_purchase_currency_id', 'comment', 'bank_ids', ...CUSTOMER_FIELDS, 'customer_rank'],
+    write: ['name', 'is_company', 'vat', 'company_registry', 'phone', 'mobile', 'email', 'street', 'city', 'country_id',
+      'property_purchase_currency_id', 'comment', 'bank_ids', 'property_supplier_payment_term_id', ...CUSTOMER_FIELDS],
+    // Vendor bank accounts (2026-12-18): add (0) or change (1) only.
+    bankFields: ['acc_number', 'acc_holder_name', 'bank_id'],
+  },
+  // A vendor's bank when Odoo doesn't have it yet (by SWIFT / name).
+  'res.bank': { create: ['name', 'bic', 'country'] },
   // RFQs / purchase orders from WPC (2026-12-17).
   'purchase.order': {
-    create: ['partner_id', 'company_id', 'user_id', 'date_planned', 'partner_ref', 'notes', 'origin', 'order_line'],
+    create: ['partner_id', 'company_id', 'user_id', 'date_planned', 'partner_ref', 'notes', 'origin', 'order_line', 'payment_term_id'],
     write: ['date_planned', 'partner_ref', 'notes', 'order_line'],
     methods: ['button_confirm', 'button_cancel', 'button_draft', 'get_portal_url'],
     lineFields: PO_LINE_FIELDS_ALLOWED,
@@ -114,6 +141,9 @@ const WRITE_ALLOWED = {
     methods: ['action_create_returns'],
     returnLineFields: ['quantity', 'to_refund'],
   },
+  // Delivery note / damage photos from WPC receiving (2026-12-17): attached
+  // to the transfer's chatter. Only stock.picking records (checkValues).
+  'ir.attachment': { create: ['name', 'datas', 'res_model', 'res_id', 'mimetype'] },
   // Min / max calculated in WPC (2026-12-17): reordering rules.
   'stock.warehouse.orderpoint': {
     create: ['product_id', 'warehouse_id', 'location_id', 'company_id', 'product_min_qty', 'product_max_qty', 'trigger'],
@@ -127,6 +157,30 @@ function checkValues(model, op, vals) {
   if (!allowed) throw new Error(`Refused: ${op} on ${model}`);
   for (const k of Object.keys(vals || {})) {
     if (!allowed.includes(k)) throw new Error(`Refused: field ${k} on ${model}`);
+  }
+  // Bills only: never a customer invoice / refund or a journal entry.
+  if (model === 'account.move' && op === 'create' && !['in_invoice', 'in_refund'].includes(vals.move_type)) throw new Error('Refused: only vendor bills / credit notes');
+  if (model === 'res.partner' && op === 'create' && (vals.supplier_rank === 1) === (vals.customer_rank === 1)) {
+    throw new Error('Refused: only a vendor or a customer');
+  }
+  if (model === 'res.partner' && 'company_id' in vals) throw new Error('Refused: company on a contact');
+  for (const cmd of (model === 'res.partner' && vals.bank_ids) || []) {
+    if (!Array.isArray(cmd) || ![0, 1].includes(cmd[0])) throw new Error('Refused: bank account command');
+    for (const k of Object.keys(cmd[2] || {})) {
+      if (!WRITE_ALLOWED[model].bankFields.includes(k)) throw new Error(`Refused: bank account field ${k}`);
+    }
+  }
+  for (const cmd of vals.invoice_line_ids || []) {
+    if (!Array.isArray(cmd) || ![0, 1, 2].includes(cmd[0])) throw new Error('Refused: bill line command');
+    if (cmd[0] === 2) continue;
+    for (const [k, v] of Object.entries(cmd[2] || {})) {
+      if (!(WRITE_ALLOWED[model].billLineFields || []).includes(k)) throw new Error(`Refused: bill line field ${k}`);
+      // Taxes: replace (6) only.
+      if (k === 'tax_ids' && !(Array.isArray(v) && v.every((c) => Array.isArray(c) && c[0] === 6))) throw new Error('Refused: tax command');
+    }
+  }
+  if (model === 'ir.attachment' && (!['stock.picking', 'account.move'].includes(vals.res_model) || !Number.isInteger(vals.res_id))) {
+    throw new Error('Refused: attachments only on transfers and vendor bills');
   }
   // Return wizard lines: change only (command 1), quantity / to_refund.
   for (const cmd of vals.product_return_moves || []) {
@@ -211,4 +265,4 @@ function odooWriter({ login, apiKey, url = TEST_URL, db = TEST_DB, fetchFn = fet
   };
 }
 
-module.exports = { odooWriter, checkValues, WRITE_ALLOWED, LINE_FIELDS_ALLOWED, PO_LINE_FIELDS_ALLOWED, TEST_URL, TEST_DB, LIVE_WRITES, odooClient, IGNORED_COMPANY_IDS, ALLOWED_COMPANY_IDS, READ_METHODS, ODOO_URL, ODOO_DB };
+module.exports = { odooWriter, checkValues, WRITE_ALLOWED, LINE_FIELDS_ALLOWED, PO_LINE_FIELDS_ALLOWED, BILL_LINE_FIELDS_ALLOWED, TEST_URL, TEST_DB, LIVE_WRITES, odooClient, IGNORED_COMPANY_IDS, ALLOWED_COMPANY_IDS, READ_METHODS, ODOO_URL, ODOO_DB };
