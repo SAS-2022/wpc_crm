@@ -234,6 +234,19 @@ function billStateAllows(kind, state, paymentState = 'not_paid') {
   }
 }
 
+/** Odoo's refusal when the API user's Accounting right is Read-only
+ *  (test DB, 2026-12-18 / 19: "You don't have the access rights to post an
+ *  invoice") said in WPC's words; other messages pass through. */
+function billRightsText(msg) {
+  const m = String(msg || '').replace(/^Odoo: /, '');
+  if (/access rights to post/i.test(m)) {
+    return 'The Odoo user WPC signs in with can only read Accounting, so Odoo refuses to confirm bills. '
+      + 'The bill stays a draft. Confirming works once that user has Accounting = Billing (planned for the bot user).';
+  }
+  return m;
+}
+
 module.exports = {
+  billRightsText,
   BILL_KINDS, MOVE_TYPES, BILL_ACTION_OF, MAX_LINES, mayBill, checkBill, billLineVals, billHeaderVals, billCreateVals, billUpdateVals, billStateAllows,
 };

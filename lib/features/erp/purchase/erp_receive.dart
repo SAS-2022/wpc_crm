@@ -35,6 +35,14 @@ const openReceiptStates = ['confirmed', 'waiting', 'assigned'];
 }
 
 /// The command lines: every move with its received quantity (0 when blank).
+/// The lines that can be received: Odoo keeps cancelled (and already done)
+/// moves on the receipt (e.g. KSA/IN/00032: 13 of 15 cancelled, "Ordered 0");
+/// they're not shown and never sent (2026-12-19).
+List<ErpDeliveryMove> receivableMoves(Iterable<ErpDeliveryMove> moves) => [
+      for (final m in moves)
+        if (m.id != null && m.state != 'cancel' && m.state != 'done') m,
+    ];
+
 List<Map<String, Object?>> receiveLines(List<ErpDeliveryMove> moves, Map<int, double> typed) => [
       for (final m in moves)
         if (m.id != null) {'moveId': m.id, 'qty': typed[m.id] ?? 0},

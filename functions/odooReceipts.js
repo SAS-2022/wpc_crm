@@ -31,14 +31,22 @@ function mayReceive({ developer = false, access = {} } = {}) {
  * {id, demand}); returns {writes: [{id, quantity, picked}], short: bool,
  * over: bool}. Every move gets a write (a move left out = 0 received).
  */
-function receiveWrites(lines, moves) {
+function receiveWrites(lines, moves, closedIds = []) {
   if (!Array.isArray(lines) || !lines.length) throw new Error('Nothing to receive');
   const typed = new Map();
   for (const l of lines) {
     if (!l || !Number.isInteger(l.moveId)) throw new Error('Bad line');
     const q = l.qty;
     if (typeof q !== 'number' || !Number.isFinite(q) || q < 0 || q > MAX_QTY) throw new Error('Quantities must be 0 or more');
-    if (!moves.some((m) => m.id === l.moveId)) throw new Error('A line is not on this receipt any more');
+    if (!moves.some((m) => m.id === l.moveId)) {
+      // Cancelled / done moves stay on the receipt in Odoo (KSA/IN/00032:
+      // 13 of 15 cancelled, 2026-12-19): 0 on them is nothing to do.
+      if (closedIds.includes(l.moveId)) {
+        if (q > 0) throw new Error('A line with a quantity is cancelled or done in Odoo');
+        continue;
+      }
+      throw new Error('A line is not on this receipt any more');
+    }
     typed.set(l.moveId, q);
   }
   const writes = moves.map((m) => {

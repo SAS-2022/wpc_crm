@@ -100,3 +100,12 @@ test('writer: attachments only on transfers', () => {
   assert.throws(() => checkValues('ir.attachment', 'create', { name: 'a', datas: 'x', res_model: 'stock.picking', res_id: 5, public: true }), /field/);
   assert.throws(() => checkValues('ir.attachment', 'write', { name: 'b' }));
 });
+
+test('receiveWrites skips 0 on cancelled moves, refuses a quantity there', () => {
+  const open = [{ id: 1, demand: 49 }, { id: 4, demand: 300 }];
+  const r = receiveWrites([{ moveId: 1, qty: 49 }, { moveId: 2, qty: 0 }, { moveId: 4, qty: 300 }], open, [2, 3]);
+  assert.deepEqual(r.writes.map((w) => w.id), [1, 4]);
+  assert.equal(r.short, false);
+  assert.throws(() => receiveWrites([{ moveId: 2, qty: 5 }], open, [2]), /cancelled or done/);
+  assert.throws(() => receiveWrites([{ moveId: 9, qty: 0 }, { moveId: 1, qty: 1 }], open, [2]), /not on this receipt/);
+});

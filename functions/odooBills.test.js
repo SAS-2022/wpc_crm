@@ -150,3 +150,9 @@ test('bill files: own folder only; files on transfers and bills only', () => {
   assert.equal(b.billStateAllows('bill.files', 'posted'), true);
   assert.equal(b.BILL_KINDS.includes('bill.files'), true);
 });
+
+test('billRightsText explains the read-only Accounting refusal', () => {
+  const { billRightsText } = require('./odooBills');
+  assert.match(billRightsText("Odoo: You don't have the access rights to post an invoice."), /only read Accounting/);
+  assert.equal(billRightsText('Odoo: Something else'), 'Something else');
+});

@@ -267,7 +267,6 @@ class ClientDetailScreen extends ConsumerWidget {
                 onTap: () => context.push('/clients/${client.id}/odoo'),
               ),
             ),
-          if (isDeveloper(me)) OdooTestClientCard(clientId: client.id),
           if (client.hidden)
             Card(
               margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
@@ -444,6 +443,10 @@ class ClientDetailScreen extends ConsumerWidget {
             AsyncError(:final error) => [ListTile(title: Text(l10n.errorWithMessage('$error')))],
             _ => [const Center(child: CircularProgressIndicator())],
           },
+          // Odoo customer on the TEST database (2026-12-19, user): at the
+          // very bottom, the developer only while testing; the GM is to be
+          // added once testing is done (only those two, never others).
+          if (isDeveloper(me)) OdooTestClientCard(clientId: client.id),
         ],
       ),
     );

@@ -4053,7 +4053,8 @@ async function runReceiptCommand(cmd) {
   if (!receiving.OPEN_STATES.includes(p.state)) throw new Error(`Not possible while the receipt is "${p.state}"`);
   const moves = await odoo.call('stock.move', 'read', [p.move_ids, ['product_uom_qty', 'state']], { context: WRITE_CTX });
   const open = moves.filter((m) => m.state !== 'cancel' && m.state !== 'done').map((m) => ({ id: m.id, demand: Number(m.product_uom_qty) || 0 }));
-  const { writes } = receiving.receiveWrites(cmd.lines, open);
+  const closed = moves.filter((m) => m.state === 'cancel' || m.state === 'done').map((m) => m.id);
+  const { writes } = receiving.receiveWrites(cmd.lines, open, closed);
   for (const w of writes) await odoo.write('stock.move', [w.id], { quantity: w.quantity, picked: w.picked }, WRITE_CTX);
   const res = await odoo.action('stock.picking', 'button_validate', [pickingId], receiving.validateContext(WRITE_CTX, pickingId, cmd.backorder === true));
   const [after] = await odoo.call('stock.picking', 'read', [[pickingId], ['name', 'state']], { context: WRITE_CTX });
@@ -4528,7 +4529,7 @@ async function runBillCommand(cmd) {
       try {
         await odoo.action('account.move', 'action_post', [id], ctx);
       } catch (e) {
-        postError = String(e && e.message ? e.message : e).replace(/^Odoo: /, '').slice(0, 300);
+        postError = bills.billRightsText(e && e.message ? e.message : e).slice(0, 300);
       }
     }
     // Files go on before reading it back (they're listed on the doc).
@@ -4574,7 +4575,8 @@ async function runBillCommand(cmd) {
     await odoo.write('account.move', [billId], bills.billUpdateVals(cmd, lines.map((l) => l.id), { hasTerms: !!cur.invoice_payment_term_id }), ctx);
     await attachFiles(odoo, { model: 'account.move', resId: billId, docPath: `erp_test_vendor_bills/${billId}`, ctx }, files, cmd.byId, 'added');
   } else {
-    await odoo.action('account.move', bills.BILL_ACTION_OF[cmd.kind], [billId], ctx);
+    await odoo.action('account.move', bills.BILL_ACTION_OF[cmd.kind], [billId], ctx)
+      .catch((e) => { throw new Error(bills.billRightsText(e && e.message ? e.message : e)); });
   }
   // Billed quantities on the order change too.
   if (testOrderId) {

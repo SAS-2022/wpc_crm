@@ -246,7 +246,7 @@ class _ReceiveState extends ConsumerState<ReceiveScreen> {
   Future<void> _validate(ErpDelivery d) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final moves = [for (final m in d.moves) if (m.id != null) m];
+    final moves = receivableMoves(d.moves);
     final typed = _typed();
     final check = receiveCheck(moves, typed);
     if (check.empty) {
@@ -317,7 +317,7 @@ class _ReceiveState extends ConsumerState<ReceiveScreen> {
     final open = openReceiptStates.contains(d.state);
     final editable = open && canReceive && !_busy;
     final today = _today();
-    final moves = [for (final m in d.moves) if (m.id != null) m];
+    final moves = open ? receivableMoves(d.moves) : [for (final m in d.moves) if (m.id != null && m.state != 'cancel') m];
     final typed = _typed();
 
     Widget moveCard(ErpDeliveryMove m) {

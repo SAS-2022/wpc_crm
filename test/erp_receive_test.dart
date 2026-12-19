@@ -123,4 +123,17 @@ void main() {
     expect(p[0].at, DateTime.fromMillisecondsSinceEpoch(1766000000000));
     expect(receiptPhotos(erpReceiptOf({'id': 6})), isEmpty);
   });
+
+  test('receivableMoves leaves out cancelled and done lines (KSA/IN/00032)', () {
+    final ms = [
+      ErpDeliveryMove({'id': 1, 'product': 'SW 287', 'demand': 49, 'state': 'assigned'}),
+      ErpDeliveryMove({'id': 2, 'product': 'PVC 046', 'demand': 0, 'state': 'cancel'}),
+      ErpDeliveryMove({'id': 3, 'product': 'PVC 161', 'demand': 300, 'state': 'done'}),
+      ErpDeliveryMove({'product': 'no id', 'demand': 1, 'state': 'assigned'}),
+    ];
+    expect(receivableMoves(ms).map((m) => m.id), [1]);
+    expect(receiveLines(receivableMoves(ms), {1: 49}), [
+      {'moveId': 1, 'qty': 49.0},
+    ]);
+  });
 }
