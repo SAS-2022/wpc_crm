@@ -86,7 +86,11 @@ const LINE_FIELDS_ALLOWED = ['product_id', 'product_uom_qty', 'price_unit', 'dis
 // Purchase order lines (ERP phase 2, Purchasing, 2026-12-17).
 const PO_LINE_FIELDS_ALLOWED = ['product_id', 'product_qty', 'price_unit', 'discount', 'name', 'sequence', 'display_type', 'date_planned'];
 // Vendor bill lines (2026-12-18).
-const BILL_LINE_FIELDS_ALLOWED = ['product_id', 'name', 'quantity', 'price_unit', 'discount', 'tax_ids', 'product_uom_id', 'purchase_line_id', 'sequence'];
+const BILL_LINE_FIELDS_ALLOWED = ['product_id', 'name', 'quantity', 'price_unit', 'discount', 'tax_ids', 'product_uom_id', 'purchase_line_id', 'sequence',
+  // Landed costs (2026-12-19): Odoo's form ticks it for landed-cost products.
+  'is_landed_costs_line'];
+// Landed cost lines (2026-12-19): amount and how it is split; change only.
+const LC_LINE_FIELDS_ALLOWED = ['price_unit', 'split_method'];
 const CUSTOMER_FIELDS = ['user_id', 'state_id', 'partner_latitude', 'partner_longitude', 'x_studio_google_pin',
   'x_studio_contact_person', 'l10n_sa_additional_identification_scheme', 'l10n_sa_additional_identification_number'];
 
@@ -106,8 +110,30 @@ const WRITE_ALLOWED = {
     create: ['move_type', 'partner_id', 'company_id', 'currency_id', 'invoice_date', 'invoice_date_due', 'ref', 'invoice_origin',
       'fiscal_position_id', 'invoice_payment_term_id', 'invoice_user_id', 'invoice_line_ids', 'reversed_entry_id'],
     write: ['invoice_date', 'invoice_date_due', 'ref', 'invoice_line_ids'],
-    methods: ['get_portal_url', 'action_post', 'button_draft', 'button_cancel'],
+    // button_create_landed_costs (2026-12-19): Odoo's "Create Landed Costs"
+    // on a bill with landed-cost lines (index.js checks the move type first).
+    methods: ['get_portal_url', 'action_post', 'button_draft', 'button_cancel', 'button_create_landed_costs'],
     billLineFields: BILL_LINE_FIELDS_ALLOWED,
+  },
+  // Landed costs from WPC (2026-12-19): made from a bill by Odoo, then the
+  // transfers / purchase orders, date, note and line amounts / split are set,
+  // computed, validated or cancelled. Never created directly.
+  'stock.landed.cost': {
+    write: ['picking_ids', 'x_studio_purchase_orders', 'date', 'description', 'cost_lines'],
+    methods: ['compute_landed_cost', 'button_validate', 'button_cancel'],
+    costLineFields: LC_LINE_FIELDS_ALLOWED,
+  },
+  // Vendor payments from WPC (2026-12-19, user: "follow the same process" as
+  // Odoo): "Pay" on bills = Odoo's register-payment wizard; a payment without
+  // a bill = an outbound vendor account.payment, posted. Cancel = reset to
+  // draft, then cancel.
+  'account.payment.register': {
+    create: ['payment_date', 'amount', 'journal_id', 'payment_method_line_id', 'communication', 'payment_difference_handling', 'group_payment'],
+    methods: ['action_create_payments'],
+  },
+  'account.payment': {
+    create: ['payment_type', 'partner_type', 'partner_id', 'amount', 'date', 'journal_id', 'payment_method_line_id', 'memo', 'company_id'],
+    methods: ['action_post', 'action_draft', 'action_cancel'],
   },
   // Vendors from WPC (2026-12-18): supplier contacts, no company (shared).
   // Customers from CRM clients (same day): customer_rank 1, salesperson,
@@ -164,6 +190,24 @@ function checkValues(model, op, vals) {
     throw new Error('Refused: only a vendor or a customer');
   }
   if (model === 'res.partner' && 'company_id' in vals) throw new Error('Refused: company on a contact');
+  // Payments: vendor payments going out only.
+  if (model === 'account.payment' && op === 'create' && (vals.payment_type !== 'outbound' || vals.partner_type !== 'supplier')) {
+    throw new Error('Refused: only payments to vendors');
+  }
+  // Landed costs: transfers / purchase orders replaced (6) only; cost lines changed (1) only.
+  for (const k of ['picking_ids', 'x_studio_purchase_orders']) {
+    if (model !== 'stock.landed.cost' || !(k in (vals || {}))) continue;
+    const v = vals[k];
+    if (!Array.isArray(v) || v.length !== 1 || !Array.isArray(v[0]) || v[0][0] !== 6 || !Array.isArray(v[0][2]) || !v[0][2].every(Number.isInteger)) {
+      throw new Error(`Refused: ${k} command`);
+    }
+  }
+  for (const cmd of (model === 'stock.landed.cost' && vals.cost_lines) || []) {
+    if (!Array.isArray(cmd) || cmd[0] !== 1) throw new Error('Refused: landed cost line command');
+    for (const k of Object.keys(cmd[2] || {})) {
+      if (!WRITE_ALLOWED[model].costLineFields.includes(k)) throw new Error(`Refused: landed cost line field ${k}`);
+    }
+  }
   for (const cmd of (model === 'res.partner' && vals.bank_ids) || []) {
     if (!Array.isArray(cmd) || ![0, 1].includes(cmd[0])) throw new Error('Refused: bank account command');
     for (const k of Object.keys(cmd[2] || {})) {
@@ -265,4 +309,4 @@ function odooWriter({ login, apiKey, url = TEST_URL, db = TEST_DB, fetchFn = fet
   };
 }
 
-module.exports = { odooWriter, checkValues, WRITE_ALLOWED, LINE_FIELDS_ALLOWED, PO_LINE_FIELDS_ALLOWED, BILL_LINE_FIELDS_ALLOWED, TEST_URL, TEST_DB, LIVE_WRITES, odooClient, IGNORED_COMPANY_IDS, ALLOWED_COMPANY_IDS, READ_METHODS, ODOO_URL, ODOO_DB };
+module.exports = { odooWriter, checkValues, WRITE_ALLOWED, LINE_FIELDS_ALLOWED, PO_LINE_FIELDS_ALLOWED, BILL_LINE_FIELDS_ALLOWED, LC_LINE_FIELDS_ALLOWED, TEST_URL, TEST_DB, LIVE_WRITES, odooClient, IGNORED_COMPANY_IDS, ALLOWED_COMPANY_IDS, READ_METHODS, ODOO_URL, ODOO_DB };

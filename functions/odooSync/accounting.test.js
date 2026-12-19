@@ -26,6 +26,12 @@ test('toInvoiceDocs: invoice / credit note header, customer from the commercial 
   assert.equal(out.doc.hasPdf, true);
   assert.equal(out.detail.lines[0].product, 'Panel');
   assert.equal('access_token' in out.doc, false);
+  assert.equal(out.doc.pdfSaved, false);
+  // Odoo's saved PDF counts too (no portal link needed).
+  const saved = toInvoiceDocs({ ...m, access_token: false, invoice_pdf_report_id: [55, 'INV_1.pdf'] }, { lines, links });
+  assert.equal(saved.doc.hasPdf, true);
+  assert.equal(saved.doc.pdfSaved, true);
+  assert.equal(toInvoiceDocs({ ...m, access_token: false }, { lines, links }).doc.hasPdf, false);
 });
 
 test('toPaymentDocs: customer, direction, matched invoice names', () => {

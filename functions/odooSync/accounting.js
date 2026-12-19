@@ -17,7 +17,7 @@ const INVOICE_FIELDS = [
   'name', 'move_type', 'state', 'invoice_date', 'invoice_date_due', 'date', 'partner_id', 'commercial_partner_id',
   'invoice_user_id', 'team_id', 'amount_untaxed', 'amount_tax', 'amount_total', 'amount_residual', 'payment_state',
   'invoice_origin', 'ref', 'company_id', 'currency_id', 'write_date', 'invoice_payment_term_id', 'journal_id',
-  'reversed_entry_id', 'access_token',
+  'reversed_entry_id', 'access_token', 'invoice_pdf_report_id',
 ];
 const INVOICE_LINE_FIELDS = [
   'move_id', 'product_id', 'name', 'quantity', 'price_unit', 'discount', 'price_subtotal', 'price_total',
@@ -108,7 +108,9 @@ function toInvoiceDocs(m, { lines = new Map(), products = new Map(), links = new
       paymentTerm: m2oName(m.invoice_payment_term_id),
       journal: m2oName(m.journal_id),
       reversedOf: m2oName(m.reversed_entry_id),
-      hasPdf: !!str(m.access_token),
+      // PDF (2026-12-19): Odoo's saved copy (printed / sent from Odoo) or its portal link.
+      hasPdf: !!str(m.access_token) || !!m.invoice_pdf_report_id,
+      pdfSaved: !!m.invoice_pdf_report_id,
       lineCount: shaped.length,
       products: searchText(shaped.flatMap((l) => [l.ref, l.decorCode, l.product])),
       writeDate: str(m.write_date) || null,
@@ -122,6 +124,8 @@ const invoicesSpec = {
   collection: 'erp_invoices',
   detailCollection: 'erp_invoice_lines',
   mode: 'cursor',
+  // 1 (2026-12-19): pdfSaved / hasPdf from Odoo's saved invoice PDF.
+  version: 1,
   read: (odoo, opts) => readInvoices(odoo, opts),
   toDocs: toInvoiceDocs,
   afterWrite: (store, _extra, now) => store.write('erp_meta', [{ id: 'accounting', data: { invoicesAt: now } }]),

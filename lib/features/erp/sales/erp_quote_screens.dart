@@ -195,6 +195,7 @@ class ErpTestOrderScreen extends ConsumerWidget {
       if (o.isConfirmed || o.isCancelled || o.deliveryIds.isNotEmpty || o.invoiceIds.isNotEmpty) _TestDocsBar(order: o),
       Expanded(
         child: OdooOrderPage(
+          logPath: 'erp_test_sale_orders/${o.id}',
           order: o,
           clientId: '',
           clientName: o.customer,

@@ -293,6 +293,8 @@ List<Workspace> webWorkspaces(WidgetRef ref, AppUser me, AppLocalizations l10n) 
           MenuPage(path: '/erp/purchase/receive', icon: Icons.inventory_outlined, selected: Icons.inventory, label: l10n.receiveTitle),
         if (erp.receipts)
           MenuPage(path: '/erp/purchase/receipts', icon: Icons.move_to_inbox_outlined, selected: Icons.move_to_inbox, label: l10n.erpReceipts),
+        if (erp.receipts)
+          MenuPage(path: '/erp/purchase/at-sea', icon: Icons.sailing_outlined, selected: Icons.sailing, label: l10n.atSeaTitle),
         if (erp.can(ErpArea.purchasing)) ...[
           MenuPage(path: '/erp/purchase/bills', icon: Icons.description_outlined, selected: Icons.description, label: l10n.erpVendorBills),
           MenuPage(path: '/erp/purchase/landed', icon: Icons.sailing_outlined, selected: Icons.sailing, label: l10n.erpLandedCosts),
@@ -305,6 +307,9 @@ List<Workspace> webWorkspaces(WidgetRef ref, AppUser me, AppLocalizations l10n) 
           // Vendor bills / vendors on the test database (2026-12-18).
           MenuPage(path: '/erp/purchase/test/bills', icon: Icons.receipt_long_outlined, selected: Icons.receipt_long, label: l10n.billTestTitle),
           MenuPage(path: '/erp/purchase/test/vendors', icon: Icons.add_business_outlined, selected: Icons.add_business, label: l10n.vendorTestTitle),
+          // Landed costs and vendor payments on the test database (2026-12-19).
+          MenuPage(path: '/erp/purchase/test/landed', icon: Icons.price_change_outlined, selected: Icons.price_change, label: l10n.landedTestTitle),
+          MenuPage(path: '/erp/purchase/test/payments', icon: Icons.payments_outlined, selected: Icons.payments, label: l10n.payTestTitle),
         ],
       ],
     ),

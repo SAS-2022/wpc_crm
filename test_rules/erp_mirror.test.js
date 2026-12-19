@@ -31,7 +31,7 @@ const paths = [
   'erp_test_deliveries/909', 'erp_test_delivery_moves/909', 'erp_test_invoices/909', 'erp_test_invoice_lines/909',
   'erp_test_purchase_orders/909', 'erp_test_purchase_lines/909', 'erp_reorder/909',
   'erp_test_receipts/909', 'erp_test_receipt_moves/909', 'erp_test_vendor_bills/909', 'erp_test_vendor_bill_lines/909',
-  'erp_test_vendors/909',
+  'erp_test_vendors/909', 'erp_test_landed_costs/909', 'erp_test_landed_values/909', 'erp_test_vendor_payments/909',
 ];
 // 909 belongs to exec (team: kam); 910 to nobody.
 const owners = { ownerIds: ['exec'], teamIds: ['exec', 'kam'] };
@@ -196,7 +196,7 @@ test('vendor / bill commands: Purchasing "all" only, test target, known keys', a
   await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), vendor('exec')));
   await assertFails(addDoc(collection(fs('ws'), 'odoo_commands'), bill('ws')));
   await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), bill('procurement', { target: 'live' })));
-  await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), bill('procurement', { journalId: 10 })));
+  await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), bill('procurement', { bankAccount: 10 })));
   await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), bill('procurement', { kind: 'invoice.create' })));
   // Credit notes and files (2026-12-18).
   await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), bill('procurement', {
@@ -206,6 +206,37 @@ test('vendor / bill commands: Purchasing "all" only, test target, known keys', a
     kind: 'bill.files', orderId: null, billDate: null, vendorRef: null, lines: null, post: null, billId: 82700, photos: [],
   })));
   await assertFails(addDoc(collection(fs('ws'), 'odoo_commands'), bill('ws', { kind: 'bill.files', billId: 1 })));
+});
+
+test('landed costs + vendor payments (2026-12-19): Purchasing "all" queues them; values need costs', async () => {
+  const cmd = (uid, extra = {}) => ({ kind: 'landed.create', target: 'test', byId: uid, at: serverTimestamp(), status: 'queued',
+    billId: 80621, receiptIds: [13543], date: '2026-12-19', description: 'Customs', ...extra });
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), cmd('procurement')));
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), cmd('procurement', {
+    kind: 'landed.update', billId: null, landedId: 203, baseWriteDate: 'x', poIds: [610], lines: [{ lineId: 1, amount: 5, split: 'equal' }],
+  })));
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), cmd('procurement', {
+    kind: 'landed.validate', billId: null, receiptIds: null, date: null, description: null, landedId: 203, baseWriteDate: 'x',
+  })));
+  const pay = (uid, extra = {}) => ({ kind: 'payment.create', target: 'test', byId: uid, at: serverTimestamp(), status: 'queued',
+    billIds: [82736], journalId: 14, date: '2026-12-19', amount: 100, memo: 'BILL/2026/12/0010', ...extra });
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), pay('procurement')));
+  await assertSucceeds(addDoc(collection(fs('procurement'), 'odoo_commands'), pay('procurement', { billIds: null, partnerId: 9, companyId: 1 })));
+  await assertFails(addDoc(collection(fs('ws'), 'odoo_commands'), pay('ws')));
+  await assertFails(addDoc(collection(fs('exec'), 'odoo_commands'), cmd('exec')));
+  await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), pay('procurement', { kind: 'payment.cancel' })));
+  await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), pay('procurement', { target: 'live' })));
+  await assertFails(addDoc(collection(fs('procurement'), 'odoo_commands'), pay('procurement', { bankAccount: 'x' })));
+  for (const p of ['erp_test_landed_costs/910', 'erp_test_vendor_payments/910', 'erp_test_landed_values/910']) {
+    await assertSucceeds(read('procurement', p));
+    await assertFails(read('exec', p));
+    await assertFails(read('logistics', p));
+    await assertFails(setDoc(doc(fs('procurement'), p), { x: 1 }));
+  }
+  // Values before / after = product costs: Purchasing "all" without the costs switch can't read them.
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'users/procurement'), { 'erpAccess.costs': false }));
+  await assertFails(read('procurement', 'erp_test_landed_values/910'));
+  await assertSucceeds(read('procurement', 'erp_test_landed_costs/910'));
 });
 
 test('test POs + reorder data: Purchasing "all"; settings/reorder writable by it and admins', async () => {

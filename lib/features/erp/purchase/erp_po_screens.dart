@@ -155,6 +155,7 @@ class ErpTestPurchaseOrderScreen extends ConsumerWidget {
       if (showDocs) _TestPoDocsBar(order: o),
       Expanded(
         child: ErpRecordPage(
+          logPath: 'erp_test_purchase_orders/${o.id}',
           number: o.name,
           party: [o.vendor, if (o.contact != o.vendor) o.contact, if (o.vendorRef.isNotEmpty) o.vendorRef].where((x) => x.isNotEmpty).join(' · '),
           amount: money(o.total, o.currency),

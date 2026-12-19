@@ -70,6 +70,11 @@ bool? erpAllowsLocation(AppUser me, ErpAccess a, String loc) {
   if (under('/erp/accounting/to-invoice')) return a.can(ErpArea.accounting) && a.can(ErpArea.sales);
   if (under('/erp/accounting')) return a.can(ErpArea.accounting) || (loc.contains('statements') && a.can(ErpArea.purchasing));
   if (under('/erp/purchase/receive')) return seesReceiving(a);
+  // Landed costs / vendor payments (2026-12-19): their own switches.
+  if (loc == '/erp/purchase/test/landed/new' || (under('/erp/purchase/test/landed') && loc.endsWith('/edit'))) return a.canLand;
+  if (loc == '/erp/purchase/test/payments/new') return a.canPayVendors;
+  // Stock at sea (2026-12-19): buyers and the warehouse.
+  if (under('/erp/purchase/at-sea')) return a.receipts || a.can(ErpArea.purchasing);
   // Vendor bills (2026-12-18): their own switch; vendors go with purchase orders.
   if (loc == '/erp/purchase/test/bills/new' || (under('/erp/purchase/test/bills') && loc.endsWith('/edit'))) return a.canBill;
   if (loc == '/erp/purchase/test/new' || loc == '/erp/purchase/test/vendors/new' || (under('/erp/purchase/test') && loc.endsWith('/edit'))) return a.canPurchase;

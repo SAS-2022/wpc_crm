@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/saving.dart';
+import 'client_stamp.dart';
 
 /// Marketing items handed to clients at visits (user request 2026-10-18).
 /// The enum name is the key in `visits.given`, `clients.given` and
@@ -164,7 +165,7 @@ DocumentReference<Map<String, dynamic>> _client(String id) => FirebaseFirestore.
 
 /// Client page: records a hand-over, possibly backdated.
 Future<void> addGivenEntry(String clientId, GivenEntry entry) => saving(() =>
-    _client(clientId).update({'givenLog': FieldValue.arrayUnion([entry.toMap()])}));
+    _client(clientId).update({...clientChangeStamp(), 'givenLog': FieldValue.arrayUnion([entry.toMap()])}));
 
 /// Removes log entries matching [test] (a manual entry, or a deleted visit's).
 Future<void> removeGivenEntries(String clientId, bool Function(Map<Object?, Object?> raw) test) => saving(() =>
@@ -173,7 +174,7 @@ Future<void> removeGivenEntries(String clientId, bool Function(Map<Object?, Obje
       final log = snap.data()?['givenLog'];
       if (log is! List) return;
       final kept = [for (final m in log) if (m is! Map || !test(m)) m];
-      if (kept.length != log.length) tx.update(_client(clientId), {'givenLog': kept});
+      if (kept.length != log.length) tx.update(_client(clientId), {...clientChangeStamp(), 'givenLog': kept});
     }));
 
 final givenItemRulesProvider = StreamProvider<GivenItemRules>((ref) => FirebaseFirestore.instance

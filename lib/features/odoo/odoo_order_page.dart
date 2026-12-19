@@ -3,10 +3,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/save_file.dart';
 import '../../l10n/app_localizations.dart';
+import '../erp/accounting/invoice_pdfs.dart';
 import '../erp/kit/erp_format.dart';
 import '../erp/kit/erp_record_page.dart';
 import '../erp/kit/erp_spec.dart';
@@ -26,6 +28,7 @@ class OdooOrderPage extends StatelessWidget {
     this.extraTabs = const [],
     this.showPdf = true,
     this.fetchPdf,
+    this.logPath,
   });
   final OdooOrder order;
 
@@ -44,9 +47,23 @@ class OdooOrderPage extends StatelessWidget {
   /// Where the PDF comes from instead of `odooOrderPdf` (test orders).
   final Future<(String, Uint8List)?> Function()? fetchPdf;
 
+  /// Change log of a test order (2026-12-19); see [ErpRecordPage.logPath].
+  final String? logPath;
+
   static Future<void> open(BuildContext context, OdooOrder order, String clientId, String clientName) =>
       Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => OdooOrderPage(order: order, clientId: clientId, clientName: clientName),
+        builder: (_) => Consumer(
+          builder: (context, ref, _) => OdooOrderPage(
+            order: order,
+            clientId: clientId,
+            clientName: clientName,
+            extraTabs: [
+              // The order's invoices (2026-12-19).
+              if (order.isConfirmed && ref.watch(seesInvoicesProvider))
+                ErpRecordTab(AppLocalizations.of(context).invPdfTabPlain, OrderInvoicesTab(orderName: order.name, clientId: clientId)),
+            ],
+          ),
+        ),
       ));
 
   @override
@@ -56,6 +73,7 @@ class OdooOrderPage extends StatelessWidget {
     String day(DateTime? d) => erpDay(context, d);
     final statuses = orderStatuses(l10n, o, day: day).skip(1).toList(); // the stage bar shows the state
     return ErpRecordPage(
+      logPath: logPath,
       number: o.name,
       party: [clientName, if (o.contact.isNotEmpty) o.contact].where((x) => x.isNotEmpty).join(' · '),
       amount: erpMoney(context, o.total, o.currency),

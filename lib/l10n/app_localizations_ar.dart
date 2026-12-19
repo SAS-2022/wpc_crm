@@ -13123,4 +13123,405 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get odooTestNightNone =>
       'لم يُفحص بعد – يعمل كل ليلة من الساعة 00:00 ما دام المفتاح مشغلًا.';
+
+  @override
+  String get changeLogTitle => 'السجل';
+
+  @override
+  String get changeLogShow => 'عرض السجل';
+
+  @override
+  String get changeLogHide => 'إخفاء السجل';
+
+  @override
+  String get changeLogEmpty =>
+      'لا توجد تغييرات مسجلة بعد. تُسجَّل التغييرات من 19/12/2026.';
+
+  @override
+  String get changeLogAutomatic => 'WPC (تلقائي)';
+
+  @override
+  String get changeLogUnknownPerson => 'غير معروف (إصدار أقدم من التطبيق)';
+
+  @override
+  String get changeLogEmptyValue => 'فارغ';
+
+  @override
+  String changeLogVia(String name) {
+    return 'عبر $name';
+  }
+
+  @override
+  String get changeLogFailed => 'فشل';
+
+  @override
+  String get changeLogConflict => 'تغيّر في أودو في هذه الأثناء';
+
+  @override
+  String get changeLogTest => 'قاعدة الاختبار';
+
+  @override
+  String get changeLogLess => 'عرض أقل';
+
+  @override
+  String changeLogMore(int count) {
+    return 'عرض $count أخرى';
+  }
+
+  @override
+  String get erpAccessLanded => 'تكاليف الشحن';
+
+  @override
+  String get erpAccessLandedHint =>
+      'يمكنه إنشاء تكاليف الشحن من فواتير الموردين وتعديلها واعتمادها وإلغاؤها (قاعدة بيانات Odoo التجريبية حاليًا). يحتاج المشتريات \"الكل\"';
+
+  @override
+  String get erpAccessPayVendors => 'الدفع للموردين';
+
+  @override
+  String get erpAccessPayVendorsHint =>
+      'يمكنه دفع فواتير الموردين والدفع للموردين بدون فاتورة (قاعدة بيانات Odoo التجريبية حاليًا). لا يمكن التراجع عن الدفعة من WPC. يحتاج المشتريات \"الكل\"';
+
+  @override
+  String get landedTestTitle => 'تكاليف الشحن التجريبية';
+
+  @override
+  String get landedHowItWorks =>
+      'كما في Odoo: فاتورة مؤكدة فيها بنود تكاليف شحن (جمارك، شحن، تخليص، فسح، موانئ …) ← إنشاء تكلفة شحن ← اختيار عمليات الاستلام الخاصة بالشحنة ← يوزّع Odoo التكلفة على المنتجات ← الاعتماد يضيفها إلى قيمة المخزون.';
+
+  @override
+  String landedWaitingBills(int n) {
+    return 'فواتير تنتظر تكلفة شحن ($n)';
+  }
+
+  @override
+  String landedWaitingFilter(int n) {
+    return 'تنتظر تكلفة الشحن ($n)';
+  }
+
+  @override
+  String landedOnBill(String amount) {
+    return 'تكاليف الشحن في الفاتورة: $amount';
+  }
+
+  @override
+  String get landedCreate => 'إنشاء تكلفة شحن';
+
+  @override
+  String landedMade(int n) {
+    return 'تكاليف الشحن ($n)';
+  }
+
+  @override
+  String get landedTestEmpty =>
+      'لا توجد تكاليف شحن من WPC بعد. افتح فاتورة تجريبية مؤكدة فيها بنود تكاليف شحن واضغط \"إنشاء تكلفة شحن\".';
+
+  @override
+  String landedComputeFailed(String error) {
+    return 'تم الحفظ لكن Odoo لم يستطع توزيع التكلفة: $error';
+  }
+
+  @override
+  String landedReceivedOn(String day) {
+    return 'استُلم $day';
+  }
+
+  @override
+  String landedEditTitle(String name) {
+    return 'تعديل $name';
+  }
+
+  @override
+  String landedNewTitle(String bill) {
+    return 'تكلفة شحن من $bill';
+  }
+
+  @override
+  String get landedSplitLabel => 'التوزيع حسب';
+
+  @override
+  String get landedNeedAmounts => 'كل تكلفة تحتاج مبلغًا (0 أو أكثر).';
+
+  @override
+  String landedReceiptsTitle(int n) {
+    return 'عمليات الاستلام التي تُحمَّل عليها التكلفة ($n مختارة)';
+  }
+
+  @override
+  String get landedReceiptsHint =>
+      'عمليات الاستلام المستلمة لشركة الفاتورة، وأولها الخاصة بأوامر الشراء في الفاتورة. عادة استلام \"في البحر\" الخاص بالشحنة.';
+
+  @override
+  String get landedNeedReceipts => 'اختر عملية استلام واحدة على الأقل.';
+
+  @override
+  String get landedReceiptSearch => 'ابحث عن استلام أو أمر أو مورد أو منتج';
+
+  @override
+  String get landedNoReceipts => 'لا توجد عمليات استلام مستلمة.';
+
+  @override
+  String landedMoreReceipts(int n) {
+    return '$n أخرى – ابحث لتضييق القائمة';
+  }
+
+  @override
+  String get landedSaveCompute => 'حفظ وحساب';
+
+  @override
+  String get landedCreateCompute => 'إنشاء وحساب';
+
+  @override
+  String get landedPosted => 'مُرحّلة';
+
+  @override
+  String get landedNotComputed => 'غير محسوبة';
+
+  @override
+  String get landedValidate => 'اعتماد';
+
+  @override
+  String get landedValidateAsk =>
+      'اعتماد تكلفة الشحن هذه؟ سيضيفها Odoo إلى قيمة مخزون المنتجات.';
+
+  @override
+  String get landedCancelAsk => 'إلغاء تكلفة الشحن هذه؟';
+
+  @override
+  String get landedColCost => 'التكلفة';
+
+  @override
+  String get landedTabProducts => 'المنتجات';
+
+  @override
+  String get landedNoSplitYet =>
+      'لم يوزّع Odoo هذه التكلفة على المنتجات بعد. عدّل واحفظ لإعادة الحساب.';
+
+  @override
+  String get landedColBefore => 'القيمة قبل';
+
+  @override
+  String get landedColAdded => 'المضاف';
+
+  @override
+  String get landedColAfter => 'القيمة بعد';
+
+  @override
+  String get landedSplitEqual => 'بالتساوي';
+
+  @override
+  String get landedSplitQty => 'حسب الكمية';
+
+  @override
+  String get landedSplitCost => 'حسب التكلفة الحالية';
+
+  @override
+  String get landedSplitWeight => 'حسب الوزن';
+
+  @override
+  String get landedSplitVolume => 'حسب الحجم';
+
+  @override
+  String get payJournalsFailed => 'تعذّرت قراءة دفاتر البنك والنقد من Odoo.';
+
+  @override
+  String get payJournal => 'الدفع من (الدفتر)';
+
+  @override
+  String get payNeedJournal => 'اختر دفتر البنك أو النقد';
+
+  @override
+  String get payPickCompanyFirst => 'اختر الشركة أولًا';
+
+  @override
+  String get payDate => 'تاريخ الدفع';
+
+  @override
+  String get payAmount => 'المبلغ';
+
+  @override
+  String get payNeedAmount => 'أدخل المبلغ';
+
+  @override
+  String get payOverDue => 'أكثر من المبلغ المستحق';
+
+  @override
+  String payDueHint(String amount) {
+    return 'المستحق: $amount';
+  }
+
+  @override
+  String get payMemo => 'البيان';
+
+  @override
+  String get payConfirmTitle => 'الدفع للمورد؟';
+
+  @override
+  String get payNoUndo =>
+      'يحتفظ Odoo بالدفعات في سجل التدقيق: لا يستطيع WPC التراجع عن هذه الدفعة. أي خطأ يُصحَّح في Odoo.';
+
+  @override
+  String get payConfirm => 'نعم، ادفع';
+
+  @override
+  String payBillTitle(String bill) {
+    return 'دفع $bill';
+  }
+
+  @override
+  String payPartial(String amount) {
+    return 'يبقى $amount مفتوحًا على الفاتورة.';
+  }
+
+  @override
+  String get payPay => 'دفع';
+
+  @override
+  String payAsk(String amount, String vendor) {
+    return 'دفع $amount إلى $vendor؟';
+  }
+
+  @override
+  String get payNewTitle => 'دفعة بدون فاتورة';
+
+  @override
+  String get payOnAccountHint =>
+      'مثل دفعة المورد في Odoo: يبقى المبلغ \"على الحساب\" لدى المورد حتى تتم مطابقته مع فاتورة في Odoo.';
+
+  @override
+  String get payTestTitle => 'دفعات الموردين التجريبية';
+
+  @override
+  String get payWithoutBill => 'دفعة بدون فاتورة';
+
+  @override
+  String get payTestEmpty =>
+      'لا توجد دفعات من WPC بعد. افتح فاتورة تجريبية مؤكدة واضغط \"دفع\"، أو ادفع لمورد بدون فاتورة.';
+
+  @override
+  String get payOnAccount => 'على الحساب';
+
+  @override
+  String get payInProcess => 'قيد المعالجة';
+
+  @override
+  String get payPaid => 'مدفوعة';
+
+  @override
+  String get payRejected => 'مرفوضة';
+
+  @override
+  String get payMethod => 'الطريقة';
+
+  @override
+  String get payTabPayments => 'الدفعات';
+
+  @override
+  String get atSeaTitle => 'في البحر';
+
+  @override
+  String get atSeaHint =>
+      'الشحنات في الطريق إلى مستودع السعودية: عمليات الاستلام المفتوحة \"At Sea - KSA\" في Odoo (موعد الوصول = التاريخ المجدول للاستلام)، ولكل منتج الكمية الواردة إلى مستودع السعودية.';
+
+  @override
+  String atSeaShipments(int n) {
+    return 'الشحنات ($n)';
+  }
+
+  @override
+  String atSeaProducts(int n) {
+    return 'المنتجات ($n)';
+  }
+
+  @override
+  String get atSeaSearch => 'ابحث عن شحنة أو أمر أو مورد أو منتج';
+
+  @override
+  String atSeaLateCount(int n) {
+    return '$n تجاوزت موعد الوصول – حدّث التاريخ في Odoo أو استلمها';
+  }
+
+  @override
+  String get atSeaNone => 'لا يوجد شيء في البحر.';
+
+  @override
+  String atSeaQty(String qty) {
+    return '$qty وحدة';
+  }
+
+  @override
+  String atSeaEta(String day) {
+    return 'الوصول $day';
+  }
+
+  @override
+  String atSeaEtaPassed(int n) {
+    return 'متأخرة $n يوم';
+  }
+
+  @override
+  String invPdfTab(int n) {
+    return 'الفواتير ($n)';
+  }
+
+  @override
+  String get invPdfTabPlain => 'الفواتير';
+
+  @override
+  String get invPdfSearch => 'ابحث عن فاتورة أو أمر أو منتج';
+
+  @override
+  String get invPdfUnpaid => 'غير المدفوعة فقط';
+
+  @override
+  String invPdfDownload(int n) {
+    return 'تنزيل ملفات PDF ($n)';
+  }
+
+  @override
+  String invPdfHasPdf(int a, int b) {
+    return '$a من $b لها ملف PDF في Odoo (يُنشأ عند طباعة الفاتورة أو إرسالها من Odoo)';
+  }
+
+  @override
+  String invPdfTooMany(int n) {
+    return 'حتى $n في المرة الواحدة: سيتم تنزيل أول $n';
+  }
+
+  @override
+  String invPdfSelectAll(int n) {
+    return 'تحديد الكل ($n)';
+  }
+
+  @override
+  String get invPdfNoPdf => 'لا يوجد PDF في Odoo بعد';
+
+  @override
+  String get invPdfOpen => 'PDF';
+
+  @override
+  String get invPdfEmpty => 'لا توجد فواتير مؤكدة.';
+
+  @override
+  String invPdfReading(int done, int total) {
+    return 'قراءة ملفات PDF من Odoo… $done من $total';
+  }
+
+  @override
+  String get invPdfNone => 'لم يتم تنزيل أي PDF';
+
+  @override
+  String invPdfSome(int n, int total) {
+    return 'تم تنزيل $n من $total ملف PDF';
+  }
+
+  @override
+  String invPdfMissing(int n) {
+    return '$n ليس لها PDF في Odoo بعد. ينشئه Odoo عند طباعة الفاتورة أو إرسالها؛ اطبعها أو أرسلها من Odoo ثم حاول مرة أخرى:';
+  }
+
+  @override
+  String invPdfFailed(int n) {
+    return 'تعذّرت قراءة $n من Odoo (حاول مرة أخرى):';
+  }
 }

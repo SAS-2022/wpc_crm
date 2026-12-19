@@ -29,7 +29,9 @@ const PO_LINE_FIELDS = [
   'order_id', 'product_id', 'name', 'product_qty', 'qty_received', 'qty_invoiced', 'qty_to_invoice', 'price_unit',
   'discount', 'price_subtotal', 'price_total', 'product_uom', 'date_planned', 'sequence', 'display_type', 'write_date',
 ];
-const BILL_FIELDS = [...INVOICE_FIELDS, 'amount_untaxed_signed', 'amount_total_signed', 'amount_residual_signed'];
+// Landed costs (2026-12-19): the bill's landed costs and its landed-cost lines.
+const BILL_FIELDS = [...INVOICE_FIELDS, 'amount_untaxed_signed', 'amount_total_signed', 'amount_residual_signed', 'landed_costs_ids'];
+const BILL_LINE_FIELDS = [...INVOICE_LINE_FIELDS, 'is_landed_costs_line'];
 const LC_FIELDS = [
   'name', 'date', 'state', 'picking_ids', 'cost_lines', 'amount_total', 'vendor_bill_id', 'company_id', 'description',
   'target_model', 'x_studio_purchase_orders', 'x_studio_purchase_order', 'write_date',
@@ -232,7 +234,7 @@ const receiptsSpec = {
 async function readVendorBills(odoo, { since, ids } = {}) {
   const query = {
     model: 'account.move', fields: BILL_FIELDS, domain: [COMPANY, ['move_type', 'in', BILL_TYPES]], since,
-    childModel: 'account.move.line', childFields: INVOICE_LINE_FIELDS, parentField: 'move_id',
+    childModel: 'account.move.line', childFields: BILL_LINE_FIELDS, parentField: 'move_id',
     childDomain: [['display_type', '=', 'product'], ['move_id.move_type', 'in', BILL_TYPES]],
   };
   const { rows, children, newest } = ids ? await readWithChildren(odoo, { ...query, since: null, ids }) : await readChanged(odoo, query);
@@ -259,6 +261,11 @@ function toVendorBillDocs(m, { lines = new Map(), products = new Map(), attachme
     residualSar: round2(Math.abs(num(m.amount_residual_signed))),
     files,
     fileCount: files.length,
+    // Landed costs (2026-12-19): the landed-cost lines' amount (untaxed, bill
+    // currency) and the landed costs made from it; amount > 0 and none made =
+    // waiting for its landed cost.
+    landedAmount: round2((lines.get(m.id) || []).filter((l) => l.is_landed_costs_line).reduce((s, l) => s + num(l.price_subtotal), 0)),
+    landedCostIds: (m.landed_costs_ids || []).filter(Number.isInteger),
   };
   return out;
 }
@@ -266,6 +273,7 @@ function toVendorBillDocs(m, { lines = new Map(), products = new Map(), attachme
 const vendorBillsSpec = {
   id: 'vendor_bills',
   collection: 'erp_vendor_bills',
+  version: 1, // 1: landedAmount, landedCostIds (2026-12-19)
   detailCollection: 'erp_vendor_bill_lines',
   mode: 'cursor',
   read: (odoo, opts) => readVendorBills(odoo, opts),
@@ -365,4 +373,5 @@ async function readAttachmentFile(odoo, id) {
 module.exports = {
   purchaseOrdersSpec, receiptsSpec, vendorBillsSpec, landedCostsSpec,
   readPurchaseOrders, readReceipts, readVendorBills, toPurchaseOrderDocs, toReceiptDocs, toVendorBillDocs, toLandedCostDocs, shapeAttachments, readAttachmentFile,
+  LC_FIELDS, LC_LINE_FIELDS,
 };

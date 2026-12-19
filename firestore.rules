@@ -163,20 +163,24 @@ service cloud.firestore {
       // Clients added in the app need a name, a type (client tag), a contact
       // person, a phone or mobile and a location (user decision 2026-11-10;
       // = `missingClientFields` in client_required.dart). Imports aren't checked.
-      allow create: if (request.resource.data.get('source', '') != 'manual' || hasRequiredFields())
+      allow create: if clientStampOk()
+        && (request.resource.data.get('source', '') != 'manual' || hasRequiredFields())
         && (isSupervisor()
         || (isSales() && request.resource.data.assignedTo == request.auth.uid
             && request.resource.data.source == 'manual'));
       allow delete: if isAdmin();
       // `givenLog` (`given` = older summary): catalogs / stands handed over, at
       // visits or recorded on the client page. `statusRequest`: see below.
+      // `changedBy` / `changedAt` (2026-12-19): who made the write, for the
+      // change log (`clientLogged`); only ever oneself at the server time.
       allow update: if (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['name']) || hasClientName())
+        && clientStampOk()
         && (isSupervisor()
         || (active() && resource.data.assignedTo == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'lastVisitAt', 'lat', 'lng', 'mainLocationType', 'mainLocationName', 'extraLocations', 'name', 'contactPerson',
               'phone', 'mobile', 'email', 'address', 'city', 'notes', 'updatedAt', 'given', 'givenLog',
-              'statusRequest', 'tagIds'])
+              'statusRequest', 'tagIds', 'changedBy', 'changedAt'])
             // Asks for a status change (closed / not working) as themselves,
             // or withdraws it; KAM / managers approve and set `status`.
             && (!('statusRequest' in request.resource.data)
@@ -185,8 +189,12 @@ service cloud.firestore {
         // A visitor: only what a visit / call writes (green, catalogs given).
         || (active() && request.auth.uid in resource.data.get('visitorIds', [])
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'lastVisitAt', 'updatedAt', 'given', 'givenLog'])));
+              'lastVisitAt', 'updatedAt', 'given', 'givenLog', 'changedBy', 'changedAt'])));
 
+      function clientStampOk() {
+        return !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny(['changedBy', 'changedAt'])
+          || (request.resource.data.changedBy == request.auth.uid && request.resource.data.changedAt == request.time);
+      }
       function hasClientName() {
         return request.resource.data.name is string && request.resource.data.name.trim().size() > 0;
       }
@@ -200,6 +208,11 @@ service cloud.firestore {
           && d.get('tagIds', []) is list && d.get('tagIds', []).size() > 0;
       }
 
+      // Change log (2026-12-19): written by `clientLogged` / the Odoo sync only.
+      match /log/{entryId} {
+        allow read: if isSupervisor() || ownsClient(clientId);
+        allow write: if false;
+      }
       match /attachments/{attachmentId} {
         allow read, create: if isSupervisor() || ownsClient(clientId);
         allow delete: if isSupervisor();
@@ -823,6 +836,11 @@ service cloud.firestore {
     match /erp_meta/{id} {
       allow read: if erpAny() || isAdmin();
       allow write: if false;
+      // Min / max written to the test DB (`reorderTest/log`, 2026-12-19).
+      match /log/{entryId} {
+        allow read: if erpLevel('purchasing') == 'all';
+        allow write: if false;
+      }
     }
     // Sales mirror (step 5, 2026-12-14): order / delivery headers and their
     // lines / moves. Deliveries: Sales (own / team / all) or Stock (all).
@@ -871,9 +889,13 @@ service cloud.firestore {
           // function checks the "Purchase orders" / "Vendor bills" switches.
           || (erpLevel('purchasing') == 'all'
             && request.resource.data.kind in ['vendor.create', 'vendor.update', 'bill.create', 'bill.update', 'bill.post', 'bill.draft',
-                 'bill.cancel', 'bill.files']
+                 'bill.cancel', 'bill.files',
+                 // Landed costs + vendor payments (2026-12-19); the function
+                 // checks the "Landed costs" / "Pay vendors" switches again.
+                 'landed.create', 'landed.update', 'landed.validate', 'landed.cancel', 'payment.create']
             && request.resource.data.keys().hasOnly(['kind', 'target', 'byId', 'at', 'status', 'partnerId', 'baseWriteDate', 'vendor',
-                 'orderId', 'companyId', 'billId', 'billDate', 'dueDate', 'vendorRef', 'lines', 'post', 'refund', 'reversedId', 'photos']))
+                 'orderId', 'companyId', 'billId', 'billDate', 'dueDate', 'vendorRef', 'lines', 'post', 'refund', 'reversedId', 'photos',
+                 'landedId', 'receiptIds', 'poIds', 'date', 'description', 'billIds', 'journalId', 'amount', 'memo']))
           // Receiving (2026-12-17): Stock "all"; the function checks the
           // "Receive goods" switch again.
           || (erpLevel('stock') == 'all'
@@ -887,6 +909,11 @@ service cloud.firestore {
     match /erp_test_sale_orders/{id} {
       allow read: if erpSees('sales', resource.data);
       allow write: if false;
+      // Change log of WPC's commands (2026-12-19), written by functions only.
+      match /log/{entryId} {
+        allow read: if erpSees('sales', get(/databases/$(database)/documents/erp_test_sale_orders/$(id)).data);
+        allow write: if false;
+      }
     }
     match /erp_test_sale_lines/{id} {
       allow read: if erpSees('sales', resource.data);
@@ -948,6 +975,10 @@ service cloud.firestore {
     match /erp_test_purchase_orders/{id} {
       allow read: if erpLevel('purchasing') == 'all';
       allow write: if false;
+      match /log/{entryId} {
+        allow read: if erpLevel('purchasing') == 'all';
+        allow write: if false;
+      }
     }
     match /erp_test_purchase_lines/{id} {
       allow read: if erpLevel('purchasing') == 'all';
@@ -958,6 +989,10 @@ service cloud.firestore {
     match /erp_test_receipts/{id} {
       allow read: if erpLevel('purchasing') == 'all' || erpLevel('stock') == 'all';
       allow write: if false;
+      match /log/{entryId} {
+        allow read: if erpLevel('purchasing') == 'all' || erpLevel('stock') == 'all';
+        allow write: if false;
+      }
     }
     match /erp_test_receipt_moves/{id} {
       allow read: if erpLevel('purchasing') == 'all' || erpLevel('stock') == 'all';
@@ -966,11 +1001,43 @@ service cloud.firestore {
     match /erp_test_vendor_bills/{id} {
       allow read: if erpLevel('purchasing') == 'all';
       allow write: if false;
+      match /log/{entryId} {
+        allow read: if erpLevel('purchasing') == 'all';
+        allow write: if false;
+      }
+    }
+    // Landed costs and vendor payments made from WPC on the test copy
+    // (2026-12-19), read back by the function. The stock values before /
+    // after a landed cost (product costs) only with the costs switch.
+    match /erp_test_landed_costs/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
+      allow write: if false;
+      match /log/{entryId} {
+        allow read: if erpLevel('purchasing') == 'all';
+        allow write: if false;
+      }
+    }
+    match /erp_test_landed_values/{id} {
+      allow read: if erpLevel('purchasing') == 'all'
+        && (isDeveloper() || me().get('erpAccess', {}).get('costs', false) == true);
+      allow write: if false;
+    }
+    match /erp_test_vendor_payments/{id} {
+      allow read: if erpLevel('purchasing') == 'all';
+      allow write: if false;
+      match /log/{entryId} {
+        allow read: if erpLevel('purchasing') == 'all';
+        allow write: if false;
+      }
     }
     // Vendors added from WPC on the test copy (2026-12-18), read back by the function.
     match /erp_test_vendors/{id} {
       allow read: if erpLevel('purchasing') == 'all';
       allow write: if false;
+      match /log/{entryId} {
+        allow read: if erpLevel('purchasing') == 'all';
+        allow write: if false;
+      }
     }
     match /erp_test_vendor_bill_lines/{id} {
       allow read: if erpLevel('purchasing') == 'all';

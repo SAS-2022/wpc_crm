@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../accounting/invoice_pdfs.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../odoo/odoo_client_data.dart';
 import '../../odoo/odoo_order_page.dart';
@@ -354,6 +355,9 @@ class ErpSaleOrderScreen extends ConsumerWidget {
         if (o.gone) ErpPill(ErpStatus(l10n.erpGoneFromOdoo, ErpTone.danger)),
       ],
       extraTabs: [
+        // The order's invoices, one by one or together (2026-12-19).
+        if (o.isConfirmed && ref.watch(seesInvoicesProvider))
+          ErpRecordTab(l10n.invPdfTabPlain, OrderInvoicesTab(orderName: o.name, clientId: o.clientId ?? '')),
         if (deliveries.isNotEmpty)
           ErpRecordTab(
             '${l10n.erpTabDeliveries} (${deliveries.length})',

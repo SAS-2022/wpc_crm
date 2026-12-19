@@ -23,6 +23,7 @@ import 'client_visitors.dart';
 import 'client_links.dart';
 import '../projects/project.dart';
 import '../projects/projects_repository.dart';
+import 'client_stamp.dart';
 
 /// Every client the signed-in user may read (all for KAM/managers, own for
 /// sales execs), hidden ones included: for the client page, imports and
@@ -250,7 +251,7 @@ class ClientsRepository {
   Future<String> create(Map<String, dynamic> data, {required String createdBy}) => saving(() async {
     final missing = missingClientFields(data);
     if (missing.isNotEmpty) throw ArgumentError('Client is missing: ${missing.map((f) => f.name).join(', ')}');
-    final ref = await _clients.add({
+    final ref = await _clients.add({...clientChangeStamp(),
       ...data,
       'nameKey': Client.normalizeName(data['name'] as String),
       'aliases': const <String>[],
@@ -269,7 +270,7 @@ class ClientsRepository {
     if (data.containsKey('name') && ((data['name'] as String?) ?? '').trim().isEmpty) {
       throw ArgumentError('A client needs a name');
     }
-    return _clients.doc(clientId).update({...data, 'updatedAt': FieldValue.serverTimestamp()});
+    return _clients.doc(clientId).update({...clientChangeStamp(), ...data, 'updatedAt': FieldValue.serverTimestamp()});
   });
 
   /// KAM / managers hide a client from lists and statistics, or show it again.
@@ -281,7 +282,7 @@ class ClientsRepository {
     for (var i = 0; i < clientIds.length; i += 400) {
       final batch = _db.batch();
       for (final id in clientIds.skip(i).take(400)) {
-        batch.update(_clients.doc(id), {
+        batch.update(_clients.doc(id), {...clientChangeStamp(),
           'hidden': hidden,
           'hiddenBy': hidden ? by : null,
           'hiddenAt': hidden ? FieldValue.serverTimestamp() : null,
@@ -300,7 +301,7 @@ class ClientsRepository {
       for (var i = 0; i < clientIds.length; i += 400) {
         final batch = _db.batch();
         for (final id in clientIds.skip(i).take(400)) {
-          batch.update(_clients.doc(id), {'tagIds': field(ids.toList()), 'updatedAt': FieldValue.serverTimestamp()});
+          batch.update(_clients.doc(id), {...clientChangeStamp(), 'tagIds': field(ids.toList()), 'updatedAt': FieldValue.serverTimestamp()});
         }
         await batch.commit();
       }
@@ -312,7 +313,7 @@ class ClientsRepository {
   /// Saves who else visits [client] and where ("Also visited by",
   /// 2026-11-21); people newly added (or given other locations) are told.
   Future<void> setVisitAssignments(Client client, List<VisitAssignment> list, {required String byId}) => saving(() async {
-    await _clients.doc(client.id).update({...visitAssignmentsUpdate(list), 'updatedAt': FieldValue.serverTimestamp()});
+    await _clients.doc(client.id).update({...clientChangeStamp(), ...visitAssignmentsUpdate(list), 'updatedAt': FieldValue.serverTimestamp()});
     final before = {for (final a in client.visitAssignments) a.uid: a.locationIds.toSet()};
     for (final a in list) {
       final old = before[a.uid];
@@ -333,7 +334,7 @@ class ClientsRepository {
   Future<void> markNotDuplicates(List<Client> clients) => saving(() async {
     final batch = _db.batch();
     for (final c in clients) {
-      batch.update(_clients.doc(c.id), {
+      batch.update(_clients.doc(c.id), {...clientChangeStamp(),
         'notDuplicates': FieldValue.arrayUnion([for (final o in clients) if (o.id != c.id) o.id]),
       });
     }
@@ -399,7 +400,7 @@ class ClientsRepository {
     }
     // Last, so a failure above leaves both clients in place.
     final batch = _db.batch();
-    batch.update(_clients.doc(keep.id), {
+    batch.update(_clients.doc(keep.id), {...clientChangeStamp(),
       ...mergeUpdate(keep, others, byId: byId, at: DateTime.now()),
       'updatedAt': FieldValue.serverTimestamp(),
     });
@@ -421,7 +422,7 @@ class ClientsRepository {
       final batch = _db.batch();
       for (final c in moved.skip(i).take(400)) {
         final entry = ClientTransfer(fromId: c.assignedTo, toId: toId, byId: by.id, at: now);
-        batch.update(_clients.doc(c.id), {
+        batch.update(_clients.doc(c.id), {...clientChangeStamp(),
           'assignedTo': toId,
           'transfers': FieldValue.arrayUnion([entry.toMap()]),
           'updatedAt': FieldValue.serverTimestamp(),
@@ -479,7 +480,7 @@ class ClientsRepository {
     for (var i = 0; i < updates.length; i += 400) {
       final batch = _db.batch();
       for (final u in updates.skip(i).take(400)) {
-        batch.update(_clients.doc(u.client.id), {
+        batch.update(_clients.doc(u.client.id), {...clientChangeStamp(),
           'lat': u.coords.lat,
           'lng': u.coords.lng,
           if (u.row.link.isNotEmpty) 'googlePin': u.row.link,
@@ -503,7 +504,7 @@ class ClientsRepository {
     for (var i = 0; i < rows.length; i += 400) {
       final batch = _db.batch();
       for (final (:row, :coords) in rows.skip(i).take(400)) {
-        batch.set(_clients.doc(), {
+        batch.set(_clients.doc(), {...clientChangeStamp(),
           'name': row.name,
           'nameKey': Client.normalizeName(row.name),
           'aliases': const <String>[],
@@ -550,14 +551,14 @@ class ClientsRepository {
     final batchRef = _db.collection('import_batches').doc();
     final ops = <void Function(WriteBatch)>[
       for (final w in plan.creates)
-        (b) => b.set(_clients.doc(), {
+        (b) => b.set(_clients.doc(), {...clientChangeStamp(),
               ...w.data,
               if (!w.data.containsKey('category')) 'category': defaultCategory,
               'importBatchId': batchRef.id,
               'createdAt': FieldValue.serverTimestamp(),
             }),
       for (final w in plan.updates)
-        (b) => b.update(_clients.doc(w.existingId), {
+        (b) => b.update(_clients.doc(w.existingId), {...clientChangeStamp(),
               ...w.data,
               'updatedAt': FieldValue.serverTimestamp(),
             }),

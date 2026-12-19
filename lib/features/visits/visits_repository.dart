@@ -14,6 +14,7 @@ import '../plan/plan_task.dart';
 import 'app_calls.dart';
 import 'visit.dart';
 import '../../core/saving.dart';
+import '../clients/client_stamp.dart';
 
 /// Visits of one client, newest first. Sales execs only see their own.
 final clientVisitsProvider = StreamProvider.family<List<Visit>, String>((ref, clientId) {
@@ -158,7 +159,7 @@ class VisitsRepository {
       'status': 'completed',
       if (given.isNotEmpty) 'given': {for (final e in given.entries) e.key.name: e.value},
     });
-    batch.update(_db.collection('clients').doc(client.id), {
+    batch.update(_db.collection('clients').doc(client.id), {...clientChangeStamp(),
       'lastVisitAt': FieldValue.serverTimestamp(),
       if (given.isNotEmpty) 'givenLog': FieldValue.arrayUnion(visitGivenEntries(visitRef.id, userId, now, given)),
       if (setClientLocation) 'lat': position.latitude,

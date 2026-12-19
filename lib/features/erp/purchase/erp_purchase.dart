@@ -214,7 +214,22 @@ class ErpVendorBill {
         createdBy = _str(m['createdBy']),
         reversedId = _int(m['reversedId']),
         reversedName = _str(m['reversedName']),
+        landedAmount = _num(m['landedAmount']),
+        landedCostIds = _ints(m['landedCostIds']),
+        payments = [for (final p in (m['payments'] as List? ?? const [])) if (p is Map) BillPayment(_map(p))],
         lines = [for (final l in (m['lines'] as List? ?? const [])) if (l is Map) OdooLine(_map(l))];
+
+  /// Landed costs (2026-12-19): the landed-cost lines' amount (untaxed, bill
+  /// currency) and the landed costs made from the bill.
+  final double landedAmount;
+  final List<int> landedCostIds;
+
+  /// Waiting for its landed cost: confirmed bill with landed-cost lines and
+  /// no landed cost made from it yet.
+  bool get waitsForLanded => !refund && isPosted && landedAmount > 0.005 && landedCostIds.isEmpty;
+
+  /// Test bills: payments / credit notes matched to it (Odoo's payments widget).
+  final List<BillPayment> payments;
 
   /// Test bills: files added from WPC (Storage + Odoo attachment), raw maps.
   List<Object?> get photoData => _raw['photos'] is List ? _raw['photos'] as List : const [];
@@ -262,15 +277,48 @@ class ErpVendorBill {
 /// One cost line of a landed cost (customs, freight, clearance …).
 class ErpLandedCostLine {
   ErpLandedCostLine(Map<String, Object?> m)
-      : product = _str(m['product']),
+      : id = _int(m['id']),
+        productId = _int(m['productId']),
+        product = _str(m['product']),
         description = _str(m['description']),
         amount = _num(m['amount']),
         split = _str(m['split']);
 
+  final int? id, productId;
   final String product, description, split;
   final double amount;
 
   String get name => product.isNotEmpty ? product : description;
+}
+
+/// A payment (or credit note) matched to a bill.
+class BillPayment {
+  BillPayment(Map<String, Object?> m)
+      : paymentId = _int(m['paymentId']),
+        name = _str(m['name']),
+        day = _day(m['day']),
+        amount = _num(m['amount']),
+        journal = _str(m['journal']),
+        credit = m['credit'] == true;
+
+  final int? paymentId;
+  final String name, journal;
+  final DateTime? day;
+  final double amount;
+  final bool credit;
+}
+
+/// How much each product got of a landed cost.
+class ErpLandedAdjustment {
+  ErpLandedAdjustment(Map<String, Object?> m)
+      : productId = _int(m['productId']),
+        product = _str(m['product']),
+        qty = _num(m['qty']),
+        added = _num(m['added']);
+
+  final int? productId;
+  final String product;
+  final double qty, added;
 }
 
 /// A landed cost: costs added to the stock value of a shipment.
@@ -292,8 +340,20 @@ class ErpLandedCost {
         description = _str(m['description']),
         company = _str(m['company']),
         companyId = _int(m['companyId']),
+        writeDate = _str(m['writeDate']).isEmpty ? null : _str(m['writeDate']),
+        createdBy = _str(m['createdBy']),
+        computed = m['computed'] == true,
+        adjustments = [for (final a in (m['adjustments'] as List? ?? const [])) if (a is Map) ErpLandedAdjustment(_map(a))],
         gone = m['gone'] == true;
 
+  /// Test copy (2026-12-19): Odoo's write_date (conflict check), who made it,
+  /// whether Odoo computed the split, and each product's share.
+  final String? writeDate;
+  final String createdBy;
+  final bool computed;
+  final List<ErpLandedAdjustment> adjustments;
+
+  bool get isDraft => state == 'draft';
   final int id;
   final String name, state, billName, description, company;
   final DateTime? day;
@@ -569,6 +629,8 @@ ErpListSpec<ErpVendorBill> vendorBillSpec(AppLocalizations l10n, {required DateT
         ErpFilter(id: 'overdue', label: l10n.erpOverdueCount, test: (b) => b.overdueOn(today)),
         ErpFilter(id: 'refunds', label: l10n.erpVendorRefundsCount, test: (b) => b.refund && !b.isDraft && !b.isCancelled),
         ErpFilter(id: 'files', label: l10n.erpWithFilesCount, test: (b) => b.files.isNotEmpty),
+        // Confirmed bills with landed-cost lines and no landed cost yet (2026-12-19).
+        ErpFilter(id: 'landed', label: l10n.landedWaitingFilter, test: (b) => b.waitsForLanded),
         ErpFilter(id: 'drafts', label: l10n.erpDraftsCount, test: (b) => b.isDraft, kind: ErpFilterKind.include),
         ErpFilter(id: 'cancelled', label: l10n.odooShowCancelled, test: (b) => b.isCancelled, kind: ErpFilterKind.include),
       ],

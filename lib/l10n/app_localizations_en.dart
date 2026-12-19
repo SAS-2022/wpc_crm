@@ -13111,4 +13111,406 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get odooTestNightNone =>
       'Not checked yet – runs every night from 00:00 while the switch is on.';
+
+  @override
+  String get changeLogTitle => 'History';
+
+  @override
+  String get changeLogShow => 'Show history';
+
+  @override
+  String get changeLogHide => 'Hide history';
+
+  @override
+  String get changeLogEmpty =>
+      'No changes recorded yet. Changes are recorded from 19/12/2026 on.';
+
+  @override
+  String get changeLogAutomatic => 'WPC (automatic)';
+
+  @override
+  String get changeLogUnknownPerson => 'Unknown (older app version)';
+
+  @override
+  String get changeLogEmptyValue => 'empty';
+
+  @override
+  String changeLogVia(String name) {
+    return 'via $name';
+  }
+
+  @override
+  String get changeLogFailed => 'Failed';
+
+  @override
+  String get changeLogConflict => 'Changed in Odoo meanwhile';
+
+  @override
+  String get changeLogTest => 'Test database';
+
+  @override
+  String get changeLogLess => 'Show less';
+
+  @override
+  String changeLogMore(int count) {
+    return 'Show $count more';
+  }
+
+  @override
+  String get erpAccessLanded => 'Landed costs';
+
+  @override
+  String get erpAccessLandedHint =>
+      'May create, change, validate and cancel landed costs from vendor bills (Odoo test database for now). Needs Purchasing \"all\"';
+
+  @override
+  String get erpAccessPayVendors => 'Pay vendors';
+
+  @override
+  String get erpAccessPayVendorsHint =>
+      'May pay vendor bills and pay vendors without a bill (Odoo test database for now). A payment can\'t be taken back from WPC. Needs Purchasing \"all\"';
+
+  @override
+  String get landedTestTitle => 'Test landed costs';
+
+  @override
+  String get landedHowItWorks =>
+      'Like Odoo: a confirmed bill with landed-cost lines (customs, freight, clearance, Fasah, Mawani …) → Create landed cost → pick the received transfers of the shipment → Odoo spreads the cost over the products → Validate adds it to the stock value.';
+
+  @override
+  String landedWaitingBills(int n) {
+    return 'Bills waiting for a landed cost ($n)';
+  }
+
+  @override
+  String landedWaitingFilter(int n) {
+    return 'Waiting for landed cost ($n)';
+  }
+
+  @override
+  String landedOnBill(String amount) {
+    return 'Landed costs on the bill: $amount';
+  }
+
+  @override
+  String get landedCreate => 'Create landed cost';
+
+  @override
+  String landedMade(int n) {
+    return 'Landed costs ($n)';
+  }
+
+  @override
+  String get landedTestEmpty =>
+      'No landed costs made from WPC yet. Open a confirmed test bill that has landed-cost lines and tap \"Create landed cost\".';
+
+  @override
+  String landedComputeFailed(String error) {
+    return 'Saved, but Odoo couldn\'t spread the cost: $error';
+  }
+
+  @override
+  String landedReceivedOn(String day) {
+    return 'received $day';
+  }
+
+  @override
+  String landedEditTitle(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String landedNewTitle(String bill) {
+    return 'Landed cost from $bill';
+  }
+
+  @override
+  String get landedSplitLabel => 'Split by';
+
+  @override
+  String get landedNeedAmounts => 'Every cost needs an amount (0 or more).';
+
+  @override
+  String landedReceiptsTitle(int n) {
+    return 'Transfers the cost goes on ($n picked)';
+  }
+
+  @override
+  String get landedReceiptsHint =>
+      'Received receipts of the bill\'s company; those of the bill\'s purchase orders first. Usually the At Sea receipt of the shipment.';
+
+  @override
+  String get landedNeedReceipts => 'Pick at least one received transfer.';
+
+  @override
+  String get landedReceiptSearch => 'Search receipt, order, vendor or product';
+
+  @override
+  String get landedNoReceipts => 'No received receipts found.';
+
+  @override
+  String landedMoreReceipts(int n) {
+    return '$n more – search to narrow the list';
+  }
+
+  @override
+  String get landedSaveCompute => 'Save and compute';
+
+  @override
+  String get landedCreateCompute => 'Create and compute';
+
+  @override
+  String get landedPosted => 'Posted';
+
+  @override
+  String get landedNotComputed => 'Not computed';
+
+  @override
+  String get landedValidate => 'Validate';
+
+  @override
+  String get landedValidateAsk =>
+      'Validate this landed cost? Odoo adds it to the stock value of the products.';
+
+  @override
+  String get landedCancelAsk => 'Cancel this landed cost?';
+
+  @override
+  String get landedColCost => 'Cost';
+
+  @override
+  String get landedTabProducts => 'Products';
+
+  @override
+  String get landedNoSplitYet =>
+      'Odoo hasn\'t spread this cost over the products yet. Edit and save to compute again.';
+
+  @override
+  String get landedColBefore => 'Value before';
+
+  @override
+  String get landedColAdded => 'Added';
+
+  @override
+  String get landedColAfter => 'Value after';
+
+  @override
+  String get landedSplitEqual => 'Equal';
+
+  @override
+  String get landedSplitQty => 'By quantity';
+
+  @override
+  String get landedSplitCost => 'By current cost';
+
+  @override
+  String get landedSplitWeight => 'By weight';
+
+  @override
+  String get landedSplitVolume => 'By volume';
+
+  @override
+  String get payJournalsFailed =>
+      'Couldn\'t read the bank and cash journals from Odoo.';
+
+  @override
+  String get payJournal => 'Pay from (journal)';
+
+  @override
+  String get payNeedJournal => 'Pick the bank or cash journal';
+
+  @override
+  String get payPickCompanyFirst => 'Pick the company first';
+
+  @override
+  String get payDate => 'Payment date';
+
+  @override
+  String get payAmount => 'Amount';
+
+  @override
+  String get payNeedAmount => 'Enter the amount';
+
+  @override
+  String get payOverDue => 'More than the amount due';
+
+  @override
+  String payDueHint(String amount) {
+    return 'Due: $amount';
+  }
+
+  @override
+  String get payMemo => 'Memo';
+
+  @override
+  String get payConfirmTitle => 'Pay the vendor?';
+
+  @override
+  String get payNoUndo =>
+      'Odoo keeps payments in its audit trail: WPC can\'t take this payment back. A mistake has to be fixed in Odoo.';
+
+  @override
+  String get payConfirm => 'Yes, pay';
+
+  @override
+  String payBillTitle(String bill) {
+    return 'Pay $bill';
+  }
+
+  @override
+  String payPartial(String amount) {
+    return '$amount stays open on the bill.';
+  }
+
+  @override
+  String get payPay => 'Pay';
+
+  @override
+  String payAsk(String amount, String vendor) {
+    return 'Pay $amount to $vendor?';
+  }
+
+  @override
+  String get payNewTitle => 'Payment without a bill';
+
+  @override
+  String get payOnAccountHint =>
+      'Like Odoo\'s vendor payment: the amount stays \"on account\" with the vendor until it is matched to a bill in Odoo.';
+
+  @override
+  String get payTestTitle => 'Test vendor payments';
+
+  @override
+  String get payWithoutBill => 'Payment without a bill';
+
+  @override
+  String get payTestEmpty =>
+      'No payments made from WPC yet. Open a confirmed test bill and tap \"Pay\", or pay a vendor without a bill.';
+
+  @override
+  String get payOnAccount => 'On account';
+
+  @override
+  String get payInProcess => 'In process';
+
+  @override
+  String get payPaid => 'Paid';
+
+  @override
+  String get payRejected => 'Rejected';
+
+  @override
+  String get payMethod => 'Method';
+
+  @override
+  String get payTabPayments => 'Payments';
+
+  @override
+  String get atSeaTitle => 'At sea';
+
+  @override
+  String get atSeaHint =>
+      'Shipments on the way to Saudi Warehouse: Odoo\'s open \"At Sea - KSA\" receipts (ETA = the receipt\'s scheduled date), and per product the Saudi Warehouse\'s incoming quantity.';
+
+  @override
+  String atSeaShipments(int n) {
+    return 'Shipments ($n)';
+  }
+
+  @override
+  String atSeaProducts(int n) {
+    return 'Products ($n)';
+  }
+
+  @override
+  String get atSeaSearch => 'Search shipment, order, vendor or product';
+
+  @override
+  String atSeaLateCount(int n) {
+    return '$n past their ETA – update the date in Odoo or receive them';
+  }
+
+  @override
+  String get atSeaNone => 'Nothing at sea.';
+
+  @override
+  String atSeaQty(String qty) {
+    return '$qty units';
+  }
+
+  @override
+  String atSeaEta(String day) {
+    return 'ETA $day';
+  }
+
+  @override
+  String atSeaEtaPassed(int n) {
+    return '$n days late';
+  }
+
+  @override
+  String invPdfTab(int n) {
+    return 'Invoices ($n)';
+  }
+
+  @override
+  String get invPdfTabPlain => 'Invoices';
+
+  @override
+  String get invPdfSearch => 'Search invoice, order or product';
+
+  @override
+  String get invPdfUnpaid => 'Unpaid only';
+
+  @override
+  String invPdfDownload(int n) {
+    return 'Download PDFs ($n)';
+  }
+
+  @override
+  String invPdfHasPdf(int a, int b) {
+    return '$a of $b have a PDF in Odoo (made when the invoice is printed or sent from Odoo)';
+  }
+
+  @override
+  String invPdfTooMany(int n) {
+    return 'Up to $n at a time: the first $n are downloaded';
+  }
+
+  @override
+  String invPdfSelectAll(int n) {
+    return 'Select all ($n)';
+  }
+
+  @override
+  String get invPdfNoPdf => 'No PDF in Odoo yet';
+
+  @override
+  String get invPdfOpen => 'PDF';
+
+  @override
+  String get invPdfEmpty => 'No confirmed invoices.';
+
+  @override
+  String invPdfReading(int done, int total) {
+    return 'Reading PDFs from Odoo… $done of $total';
+  }
+
+  @override
+  String get invPdfNone => 'No PDF downloaded';
+
+  @override
+  String invPdfSome(int n, int total) {
+    return '$n of $total PDFs downloaded';
+  }
+
+  @override
+  String invPdfMissing(int n) {
+    return '$n have no PDF in Odoo yet. Odoo makes it when the invoice is printed or sent; print or send it from Odoo, then try again:';
+  }
+
+  @override
+  String invPdfFailed(int n) {
+    return '$n couldn\'t be read from Odoo (try again):';
+  }
 }

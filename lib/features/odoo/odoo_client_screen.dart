@@ -1,3 +1,4 @@
+import '../erp/accounting/invoice_pdfs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -78,8 +79,10 @@ class _OdooClientScreenState extends ConsumerState<OdooClientScreen> {
       );
     }
     final clientName = client?.name ?? '';
+    final seesInvoices = ref.watch(seesInvoicesProvider);
+    final invoices = ref.watch(clientInvoicesProvider(widget.clientId));
     return DefaultTabController(
-      length: 5,
+      length: seesInvoices ? 6 : 5,
       child: Scaffold(
         appBar: AppBar(
           title: title,
@@ -101,6 +104,7 @@ class _OdooClientScreenState extends ConsumerState<OdooClientScreen> {
               Tab(text: l10n.odooTabStatement),
               Tab(text: l10n.odooTabSalesHistory),
               Tab(text: l10n.odooTabAnalytics),
+              if (seesInvoices) Tab(text: l10n.invPdfTab(invoices.value?.length ?? 0)),
             ],
           ),
         ),
@@ -124,6 +128,13 @@ class _OdooClientScreenState extends ConsumerState<OdooClientScreen> {
               ),
               _SalesHistoryTab(orders: d.orders),
               ClientAnalyticsTab(clientId: widget.clientId, orders: d.orders),
+              // Invoices one by one or as a bulk download (2026-12-19).
+              if (seesInvoices)
+                InvoicePdfList(
+                  invoices: invoices.value ?? const [],
+                  loading: invoices.isLoading,
+                  zipName: 'Invoices_${clientName.isNotEmpty ? clientName : widget.clientId}',
+                ),
             ]),
           ),
         ]),

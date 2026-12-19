@@ -31,6 +31,9 @@ import '../features/erp/sales/sales_analysis_screen.dart';
 import '../features/erp/accounting/erp_accounting_screens.dart';
 import '../features/erp/accounting/erp_statements.dart' show StatementKind;
 import '../features/erp/accounting/erp_statements_screens.dart';
+import '../features/erp/purchase/erp_at_sea_screen.dart';
+import '../features/erp/purchase/erp_landed_screens.dart';
+import '../features/erp/purchase/erp_vendor_pay_screens.dart';
 import '../features/erp/purchase/erp_bill_screens.dart';
 import '../features/erp/purchase/erp_po_screens.dart';
 import '../features/erp/purchase/erp_purchase_screens.dart';
@@ -494,6 +497,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(path: '/erp/purchase/reorder', builder: (_, _) => const ErpReorderScreen()),
             // Receiving (2026-12-17): warehouse supervisors, phones and web.
             GoRoute(path: '/erp/purchase/receive', builder: (_, _) => const ReceiveListScreen()),
+            // Stock at sea (2026-12-19).
+            GoRoute(path: '/erp/purchase/at-sea', builder: (_, _) => const ErpAtSeaScreen()),
             GoRoute(
               path: '/erp/purchase/receive/:id',
               builder: (_, s) => ReceiveScreen(receiptId: int.tryParse(s.pathParameters['id']!) ?? 0),
@@ -536,6 +541,26 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(
               path: '/erp/purchase/test/bills/:id/edit',
               builder: (_, s) => BillFormScreen(billId: int.tryParse(s.pathParameters['id']!) ?? 0),
+            ),
+            // Landed costs and vendor payments written from WPC (test copy, 2026-12-19).
+            GoRoute(path: '/erp/purchase/test/landed', builder: (_, _) => const TestLandedListScreen()),
+            GoRoute(
+              path: '/erp/purchase/test/landed/new',
+              builder: (_, s) => LandedFormScreen(billId: int.tryParse(s.uri.queryParameters['bill'] ?? '')),
+            ),
+            GoRoute(
+              path: '/erp/purchase/test/landed/:id',
+              builder: (_, s) => TestLandedScreen(landedId: int.tryParse(s.pathParameters['id']!) ?? 0),
+            ),
+            GoRoute(
+              path: '/erp/purchase/test/landed/:id/edit',
+              builder: (_, s) => LandedFormScreen(landedId: int.tryParse(s.pathParameters['id']!) ?? 0),
+            ),
+            GoRoute(path: '/erp/purchase/test/payments', builder: (_, _) => const TestPaymentsScreen()),
+            GoRoute(path: '/erp/purchase/test/payments/new', builder: (_, _) => const PaymentFormScreen()),
+            GoRoute(
+              path: '/erp/purchase/test/payments/:id',
+              builder: (_, s) => TestPaymentScreen(paymentId: int.tryParse(s.pathParameters['id']!) ?? 0),
             ),
             GoRoute(
               path: '/erp/purchase/test/:id',

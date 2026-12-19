@@ -21150,6 +21150,660 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not checked yet – runs every night from 00:00 while the switch is on.'**
   String get odooTestNightNone;
+
+  /// No description provided for @changeLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get changeLogTitle;
+
+  /// No description provided for @changeLogShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show history'**
+  String get changeLogShow;
+
+  /// No description provided for @changeLogHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide history'**
+  String get changeLogHide;
+
+  /// No description provided for @changeLogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes recorded yet. Changes are recorded from 19/12/2026 on.'**
+  String get changeLogEmpty;
+
+  /// No description provided for @changeLogAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'WPC (automatic)'**
+  String get changeLogAutomatic;
+
+  /// No description provided for @changeLogUnknownPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown (older app version)'**
+  String get changeLogUnknownPerson;
+
+  /// No description provided for @changeLogEmptyValue.
+  ///
+  /// In en, this message translates to:
+  /// **'empty'**
+  String get changeLogEmptyValue;
+
+  /// No description provided for @changeLogVia.
+  ///
+  /// In en, this message translates to:
+  /// **'via {name}'**
+  String changeLogVia(String name);
+
+  /// No description provided for @changeLogFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get changeLogFailed;
+
+  /// No description provided for @changeLogConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed in Odoo meanwhile'**
+  String get changeLogConflict;
+
+  /// No description provided for @changeLogTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test database'**
+  String get changeLogTest;
+
+  /// No description provided for @changeLogLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get changeLogLess;
+
+  /// No description provided for @changeLogMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String changeLogMore(int count);
+
+  /// No description provided for @erpAccessLanded.
+  ///
+  /// In en, this message translates to:
+  /// **'Landed costs'**
+  String get erpAccessLanded;
+
+  /// No description provided for @erpAccessLandedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'May create, change, validate and cancel landed costs from vendor bills (Odoo test database for now). Needs Purchasing \"all\"'**
+  String get erpAccessLandedHint;
+
+  /// No description provided for @erpAccessPayVendors.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay vendors'**
+  String get erpAccessPayVendors;
+
+  /// No description provided for @erpAccessPayVendorsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'May pay vendor bills and pay vendors without a bill (Odoo test database for now). A payment can\'t be taken back from WPC. Needs Purchasing \"all\"'**
+  String get erpAccessPayVendorsHint;
+
+  /// No description provided for @landedTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Test landed costs'**
+  String get landedTestTitle;
+
+  /// No description provided for @landedHowItWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'Like Odoo: a confirmed bill with landed-cost lines (customs, freight, clearance, Fasah, Mawani …) → Create landed cost → pick the received transfers of the shipment → Odoo spreads the cost over the products → Validate adds it to the stock value.'**
+  String get landedHowItWorks;
+
+  /// No description provided for @landedWaitingBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills waiting for a landed cost ({n})'**
+  String landedWaitingBills(int n);
+
+  /// No description provided for @landedWaitingFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for landed cost ({n})'**
+  String landedWaitingFilter(int n);
+
+  /// No description provided for @landedOnBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Landed costs on the bill: {amount}'**
+  String landedOnBill(String amount);
+
+  /// No description provided for @landedCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create landed cost'**
+  String get landedCreate;
+
+  /// No description provided for @landedMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Landed costs ({n})'**
+  String landedMade(int n);
+
+  /// No description provided for @landedTestEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No landed costs made from WPC yet. Open a confirmed test bill that has landed-cost lines and tap \"Create landed cost\".'**
+  String get landedTestEmpty;
+
+  /// No description provided for @landedComputeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, but Odoo couldn\'t spread the cost: {error}'**
+  String landedComputeFailed(String error);
+
+  /// No description provided for @landedReceivedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'received {day}'**
+  String landedReceivedOn(String day);
+
+  /// No description provided for @landedEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String landedEditTitle(String name);
+
+  /// No description provided for @landedNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Landed cost from {bill}'**
+  String landedNewTitle(String bill);
+
+  /// No description provided for @landedSplitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Split by'**
+  String get landedSplitLabel;
+
+  /// No description provided for @landedNeedAmounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Every cost needs an amount (0 or more).'**
+  String get landedNeedAmounts;
+
+  /// No description provided for @landedReceiptsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers the cost goes on ({n} picked)'**
+  String landedReceiptsTitle(int n);
+
+  /// No description provided for @landedReceiptsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Received receipts of the bill\'s company; those of the bill\'s purchase orders first. Usually the At Sea receipt of the shipment.'**
+  String get landedReceiptsHint;
+
+  /// No description provided for @landedNeedReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one received transfer.'**
+  String get landedNeedReceipts;
+
+  /// No description provided for @landedReceiptSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search receipt, order, vendor or product'**
+  String get landedReceiptSearch;
+
+  /// No description provided for @landedNoReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'No received receipts found.'**
+  String get landedNoReceipts;
+
+  /// No description provided for @landedMoreReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} more – search to narrow the list'**
+  String landedMoreReceipts(int n);
+
+  /// No description provided for @landedSaveCompute.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and compute'**
+  String get landedSaveCompute;
+
+  /// No description provided for @landedCreateCompute.
+  ///
+  /// In en, this message translates to:
+  /// **'Create and compute'**
+  String get landedCreateCompute;
+
+  /// No description provided for @landedPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted'**
+  String get landedPosted;
+
+  /// No description provided for @landedNotComputed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not computed'**
+  String get landedNotComputed;
+
+  /// No description provided for @landedValidate.
+  ///
+  /// In en, this message translates to:
+  /// **'Validate'**
+  String get landedValidate;
+
+  /// No description provided for @landedValidateAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Validate this landed cost? Odoo adds it to the stock value of the products.'**
+  String get landedValidateAsk;
+
+  /// No description provided for @landedCancelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this landed cost?'**
+  String get landedCancelAsk;
+
+  /// No description provided for @landedColCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get landedColCost;
+
+  /// No description provided for @landedTabProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get landedTabProducts;
+
+  /// No description provided for @landedNoSplitYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo hasn\'t spread this cost over the products yet. Edit and save to compute again.'**
+  String get landedNoSplitYet;
+
+  /// No description provided for @landedColBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Value before'**
+  String get landedColBefore;
+
+  /// No description provided for @landedColAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get landedColAdded;
+
+  /// No description provided for @landedColAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Value after'**
+  String get landedColAfter;
+
+  /// No description provided for @landedSplitEqual.
+  ///
+  /// In en, this message translates to:
+  /// **'Equal'**
+  String get landedSplitEqual;
+
+  /// No description provided for @landedSplitQty.
+  ///
+  /// In en, this message translates to:
+  /// **'By quantity'**
+  String get landedSplitQty;
+
+  /// No description provided for @landedSplitCost.
+  ///
+  /// In en, this message translates to:
+  /// **'By current cost'**
+  String get landedSplitCost;
+
+  /// No description provided for @landedSplitWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'By weight'**
+  String get landedSplitWeight;
+
+  /// No description provided for @landedSplitVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'By volume'**
+  String get landedSplitVolume;
+
+  /// No description provided for @payJournalsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the bank and cash journals from Odoo.'**
+  String get payJournalsFailed;
+
+  /// No description provided for @payJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay from (journal)'**
+  String get payJournal;
+
+  /// No description provided for @payNeedJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the bank or cash journal'**
+  String get payNeedJournal;
+
+  /// No description provided for @payPickCompanyFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the company first'**
+  String get payPickCompanyFirst;
+
+  /// No description provided for @payDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment date'**
+  String get payDate;
+
+  /// No description provided for @payAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get payAmount;
+
+  /// No description provided for @payNeedAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the amount'**
+  String get payNeedAmount;
+
+  /// No description provided for @payOverDue.
+  ///
+  /// In en, this message translates to:
+  /// **'More than the amount due'**
+  String get payOverDue;
+
+  /// No description provided for @payDueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Due: {amount}'**
+  String payDueHint(String amount);
+
+  /// No description provided for @payMemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Memo'**
+  String get payMemo;
+
+  /// No description provided for @payConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay the vendor?'**
+  String get payConfirmTitle;
+
+  /// No description provided for @payNoUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo keeps payments in its audit trail: WPC can\'t take this payment back. A mistake has to be fixed in Odoo.'**
+  String get payNoUndo;
+
+  /// No description provided for @payConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, pay'**
+  String get payConfirm;
+
+  /// No description provided for @payBillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {bill}'**
+  String payBillTitle(String bill);
+
+  /// No description provided for @payPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} stays open on the bill.'**
+  String payPartial(String amount);
+
+  /// No description provided for @payPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get payPay;
+
+  /// No description provided for @payAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} to {vendor}?'**
+  String payAsk(String amount, String vendor);
+
+  /// No description provided for @payNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment without a bill'**
+  String get payNewTitle;
+
+  /// No description provided for @payOnAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Like Odoo\'s vendor payment: the amount stays \"on account\" with the vendor until it is matched to a bill in Odoo.'**
+  String get payOnAccountHint;
+
+  /// No description provided for @payTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Test vendor payments'**
+  String get payTestTitle;
+
+  /// No description provided for @payWithoutBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment without a bill'**
+  String get payWithoutBill;
+
+  /// No description provided for @payTestEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments made from WPC yet. Open a confirmed test bill and tap \"Pay\", or pay a vendor without a bill.'**
+  String get payTestEmpty;
+
+  /// No description provided for @payOnAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'On account'**
+  String get payOnAccount;
+
+  /// No description provided for @payInProcess.
+  ///
+  /// In en, this message translates to:
+  /// **'In process'**
+  String get payInProcess;
+
+  /// No description provided for @payPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get payPaid;
+
+  /// No description provided for @payRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get payRejected;
+
+  /// No description provided for @payMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get payMethod;
+
+  /// No description provided for @payTabPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get payTabPayments;
+
+  /// No description provided for @atSeaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'At sea'**
+  String get atSeaTitle;
+
+  /// No description provided for @atSeaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipments on the way to Saudi Warehouse: Odoo\'s open \"At Sea - KSA\" receipts (ETA = the receipt\'s scheduled date), and per product the Saudi Warehouse\'s incoming quantity.'**
+  String get atSeaHint;
+
+  /// No description provided for @atSeaShipments.
+  ///
+  /// In en, this message translates to:
+  /// **'Shipments ({n})'**
+  String atSeaShipments(int n);
+
+  /// No description provided for @atSeaProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products ({n})'**
+  String atSeaProducts(int n);
+
+  /// No description provided for @atSeaSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search shipment, order, vendor or product'**
+  String get atSeaSearch;
+
+  /// No description provided for @atSeaLateCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} past their ETA – update the date in Odoo or receive them'**
+  String atSeaLateCount(int n);
+
+  /// No description provided for @atSeaNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing at sea.'**
+  String get atSeaNone;
+
+  /// No description provided for @atSeaQty.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} units'**
+  String atSeaQty(String qty);
+
+  /// No description provided for @atSeaEta.
+  ///
+  /// In en, this message translates to:
+  /// **'ETA {day}'**
+  String atSeaEta(String day);
+
+  /// No description provided for @atSeaEtaPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days late'**
+  String atSeaEtaPassed(int n);
+
+  /// No description provided for @invPdfTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices ({n})'**
+  String invPdfTab(int n);
+
+  /// No description provided for @invPdfTabPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get invPdfTabPlain;
+
+  /// No description provided for @invPdfSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search invoice, order or product'**
+  String get invPdfSearch;
+
+  /// No description provided for @invPdfUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid only'**
+  String get invPdfUnpaid;
+
+  /// No description provided for @invPdfDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download PDFs ({n})'**
+  String invPdfDownload(int n);
+
+  /// No description provided for @invPdfHasPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'{a} of {b} have a PDF in Odoo (made when the invoice is printed or sent from Odoo)'**
+  String invPdfHasPdf(int a, int b);
+
+  /// No description provided for @invPdfTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {n} at a time: the first {n} are downloaded'**
+  String invPdfTooMany(int n);
+
+  /// No description provided for @invPdfSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all ({n})'**
+  String invPdfSelectAll(int n);
+
+  /// No description provided for @invPdfNoPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDF in Odoo yet'**
+  String get invPdfNoPdf;
+
+  /// No description provided for @invPdfOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get invPdfOpen;
+
+  /// No description provided for @invPdfEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No confirmed invoices.'**
+  String get invPdfEmpty;
+
+  /// No description provided for @invPdfReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading PDFs from Odoo… {done} of {total}'**
+  String invPdfReading(int done, int total);
+
+  /// No description provided for @invPdfNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No PDF downloaded'**
+  String get invPdfNone;
+
+  /// No description provided for @invPdfSome.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total} PDFs downloaded'**
+  String invPdfSome(int n, int total);
+
+  /// No description provided for @invPdfMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} have no PDF in Odoo yet. Odoo makes it when the invoice is printed or sent; print or send it from Odoo, then try again:'**
+  String invPdfMissing(int n);
+
+  /// No description provided for @invPdfFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} couldn\'t be read from Odoo (try again):'**
+  String invPdfFailed(int n);
 }
 
 class _AppLocalizationsDelegate

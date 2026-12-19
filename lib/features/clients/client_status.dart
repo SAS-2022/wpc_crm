@@ -5,6 +5,7 @@ import '../../core/saving.dart';
 import '../notifications/notifications.dart';
 import 'client.dart';
 import 'transfer.dart';
+import 'client_stamp.dart';
 
 // Client status (user request 2026-10-19): the salesperson marks a client as
 // closed or not working; their KAM, the sales manager or the GM approves it
@@ -129,7 +130,7 @@ Future<void> requestClientStatus(
   String note = '',
 }) =>
     saving(() async {
-      await _client(client.id).update({
+      await _client(client.id).update({...clientChangeStamp(),
         'statusRequest': {
           'status': status.key,
           'byId': me.id,
@@ -152,7 +153,7 @@ Future<void> requestClientStatus(
 
 /// The requester withdraws their request.
 Future<void> cancelClientStatusRequest(Client client) =>
-    saving(() => _client(client.id).update({'statusRequest': null}));
+    saving(() => _client(client.id).update({...clientChangeStamp(), 'statusRequest': null}));
 
 /// Approves or rejects the pending request and tells the requester.
 Future<void> decideClientStatus(Client client, {required bool approve, required AppUser me, String comment = ''}) =>
@@ -168,7 +169,7 @@ Future<void> decideClientStatus(Client client, {required bool approve, required 
         note: req.note,
         comment: comment,
       );
-      await _client(client.id).update({
+      await _client(client.id).update({...clientChangeStamp(),
         'statusRequest': null,
         if (approve) 'status': req.status.key,
         if (approve) 'statusAt': FieldValue.serverTimestamp(),
@@ -190,7 +191,7 @@ Future<void> decideClientStatus(Client client, {required bool approve, required 
 /// KAM / managers: changes the status at once (also back to active). A
 /// pending request is closed by it.
 Future<void> setClientStatus(Client client, ClientStatus status, {required AppUser me, String note = ''}) =>
-    saving(() => _client(client.id).update({
+    saving(() => _client(client.id).update({...clientChangeStamp(),
           'status': status.key,
           'statusAt': FieldValue.serverTimestamp(),
           'statusRequest': null,

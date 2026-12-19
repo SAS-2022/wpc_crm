@@ -18,6 +18,7 @@ import '../sales/erp_quotes.dart' show sendOdooCommand;
 import 'erp_po.dart';
 import 'erp_po_screens.dart' show showPoProductDialog;
 import 'erp_reorder.dart';
+import '../../history/change_log_pane.dart';
 
 // `/erp/purchase/reorder` "Min / max" (ERP phase 2, Purchasing, 2026-12-17):
 // the settings (dynamic: months of sales, months of stock to keep, lead
@@ -80,10 +81,16 @@ class ErpReorderScreen extends ConsumerWidget {
     final meta = ref.watch(erpProductsMetaProvider).value ?? ErpProductsMeta.empty;
     final settings = ref.watch(reorderSettingsProvider).value ?? const ReorderSettings();
     String q(double x) => erpQty(context, x);
-    return Scaffold(
+    return WithChangeLog(
+      path: canBuy ? 'erp_meta/reorderTest' : null,
+      child: Scaffold(
       appBar: AppBar(
         title: Text(l10n.reorderTitle),
-        actions: [ErpSyncButton(syncedAt: at, what: 'reorder'), const SizedBox(width: 8)],
+        actions: [
+          if (canBuy) const ChangeLogButton(path: 'erp_meta/reorderTest'),
+          ErpSyncButton(syncedAt: at, what: 'reorder'),
+          const SizedBox(width: 8),
+        ],
       ),
       body: Column(children: [
         if (canBuy) const TestDatabaseBanner(),
@@ -122,6 +129,7 @@ class ErpReorderScreen extends ConsumerWidget {
                     ),
         ),
       ]),
+    ),
     );
   }
 }

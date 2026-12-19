@@ -79,6 +79,24 @@ test('toVendorBillDocs: vendor, refund flag, SAR amounts from the signed fields,
   assert.equal(d.origin, 'P00551');
   assert.equal(d.fileCount, 1);
   for (const k of ['customer', 'clientId', 'salesperson']) assert.equal(k in d, false, k);
+  assert.equal(d.landedAmount, 0);
+  assert.deepEqual(d.landedCostIds, []);
+});
+
+test('toVendorBillDocs: landed-cost lines and the landed costs made from the bill', () => {
+  const m = {
+    id: 901, name: 'BILL/2026/12/0005', move_type: 'in_invoice', state: 'posted', partner_id: [5, 'ZATCA'], commercial_partner_id: [5, 'ZATCA'],
+    amount_total: 17000, amount_residual: 0, payment_state: 'paid', company_id: [1, 'Wood Panels Co'], currency_id: [150, 'SAR'],
+    landed_costs_ids: [201],
+  };
+  const lines = new Map([[901, [
+    { id: 1, move_id: [901, 'x'], product_id: [1099, 'Customs - LC'], name: 'جمارك', quantity: 1, price_unit: 15625.11, price_subtotal: 15625.11, is_landed_costs_line: true },
+    { id: 2, move_id: [901, 'x'], product_id: [1100, 'Forwarding'], name: 'Forwarding', quantity: 1, price_unit: 500, price_subtotal: 500, is_landed_costs_line: true },
+    { id: 3, move_id: [901, 'x'], product_id: false, name: 'Bank fee', quantity: 1, price_unit: 20, price_subtotal: 20, is_landed_costs_line: false },
+  ]]]);
+  const d = toVendorBillDocs(m, { lines }).doc;
+  assert.equal(d.landedAmount, 16125.11);
+  assert.deepEqual(d.landedCostIds, [201]);
 });
 
 test('toLandedCostDocs: cost lines, POs / receipts of our companies only, bill', () => {

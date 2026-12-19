@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'erp_format.dart';
 import 'erp_spec.dart';
+import '../../history/change_log_pane.dart';
 
 /// A stage in a record's status bar (like Odoo's: Quotation → Sent → Order).
 class ErpStage {
@@ -36,6 +37,7 @@ class ErpRecordPage extends StatelessWidget {
     this.tiles = const [],
     this.actions = const [],
     required this.tabs,
+    this.logPath,
   });
 
   final String number, party, amount;
@@ -47,6 +49,10 @@ class ErpRecordPage extends StatelessWidget {
   final List<ErpTile> tiles;
   final List<Widget> actions;
   final List<ErpRecordTab> tabs;
+
+  /// The record's change log (`<collection>/<id>`, 2026-12-19): a history
+  /// button in the app bar and a closable right pane; null = none.
+  final String? logPath;
 
   @override
   Widget build(BuildContext context) {
@@ -75,10 +81,16 @@ class ErpRecordPage extends StatelessWidget {
         ],
       ]),
     );
-    return DefaultTabController(
+    final log = logPath;
+    return WithChangeLog(
+      path: log,
+      child: DefaultTabController(
       length: tabs.length,
       child: Scaffold(
-        appBar: AppBar(title: Text(number, overflow: TextOverflow.ellipsis)),
+        appBar: AppBar(
+          title: Text(number, overflow: TextOverflow.ellipsis),
+          actions: [if (log != null) ChangeLogButton(path: log)],
+        ),
         body: NestedScrollView(
           headerSliverBuilder: (context, _) => [
             SliverToBoxAdapter(child: header),
@@ -93,6 +105,7 @@ class ErpRecordPage extends StatelessWidget {
           ],
           body: tabs.length > 1 ? TabBarView(children: [for (final t in tabs) t.child]) : tabs.first.child,
         ),
+      ),
       ),
     );
   }

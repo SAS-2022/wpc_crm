@@ -12,6 +12,7 @@ import '../../core/providers.dart';
 import '../../firebase_options.dart';
 import '../../core/saving.dart';
 import 'user_log.dart';
+import '../clients/client_stamp.dart';
 
 final usersProvider = StreamProvider<List<AppUser>>((ref) {
   return FirebaseFirestore.instance
@@ -249,7 +250,7 @@ class UsersRepository {
     for (var i = 0; i < docs.length; i += 400) {
       final batch = db.batch();
       for (final d in docs.skip(i).take(400)) {
-        batch.update(d.reference, {'assignedTo': uid, 'updatedAt': FieldValue.serverTimestamp()});
+        batch.update(d.reference, {...clientChangeStamp(), 'assignedTo': uid, 'updatedAt': FieldValue.serverTimestamp()});
       }
       await batch.commit();
     }

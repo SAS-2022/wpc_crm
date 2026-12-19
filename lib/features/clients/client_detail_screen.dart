@@ -33,6 +33,7 @@ import 'client_visitors.dart';
 import 'client_visitors_widgets.dart';
 import '../projects/project.dart' show canUseProjects;
 import '../projects/project_widgets.dart';
+import '../history/change_log_pane.dart';
 
 /// Digits only, with Saudi local numbers (05…) turned into 9665… (WhatsApp links).
 String whatsAppNumber(String phone) {
@@ -202,12 +203,17 @@ class ClientDetailScreen extends ConsumerWidget {
         : '${DateFormat.yMMMd(locale).format(client.lastVisitAt!)} · ${l10n.daysAgo(now.difference(client.lastVisitAt!).inDays)}'
             '${lastWasCall ? ' · ${l10n.call}' : ''}';
 
-    return Scaffold(
+    // Change log (2026-12-19): supervisors and the client's salesperson.
+    final logPath = (me?.can.isSupervisor ?? false) || client.assignedTo == me?.id ? 'clients/$clientId' : null;
+    return WithChangeLog(
+      path: logPath,
+      child: Scaffold(
       appBar: AppBar(
         title: Text(client.name),
         // Edit stays an icon; the rest sit in a menu so the name has room on
         // phones (five icons left "AL R…").
         actions: [
+          if (logPath != null) ChangeLogButton(path: logPath),
           if (canEdit)
             IconButton(
               icon: const Icon(Icons.edit),
@@ -449,6 +455,7 @@ class ClientDetailScreen extends ConsumerWidget {
           if (isDeveloper(me)) OdooTestClientCard(clientId: client.id),
         ],
       ),
+    ),
     );
   }
 }

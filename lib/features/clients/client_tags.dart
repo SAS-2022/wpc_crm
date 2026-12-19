@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import 'client.dart';
 import '../../core/saving.dart';
+import 'client_stamp.dart';
 
 /// A business tag on clients (Factory, Showroom, …), used to filter the
 /// client list and map. The list lives in Firestore `settings/clientTags`
@@ -184,7 +185,7 @@ Future<void> deleteTag(TagList kind, String id) => saving(() async {
   for (var i = 0; i < tagged.docs.length; i += 400) {
     final batch = db.batch();
     for (final d in tagged.docs.skip(i).take(400)) {
-      batch.update(d.reference, {'tagIds': FieldValue.arrayRemove([id])});
+      batch.update(d.reference, {...clientChangeStamp(), 'tagIds': FieldValue.arrayRemove([id])});
     }
     await batch.commit();
   }

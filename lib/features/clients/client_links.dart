@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../core/saving.dart';
 import 'client.dart';
+import 'client_stamp.dart';
 
 // Linked clients (user request 2026-10-19): a client (e.g. a showroom) links
 // to its main company with `clients.parentId`; a main company can have any
@@ -81,7 +82,7 @@ CollectionReference<Map<String, dynamic>> get _clients => FirebaseFirestore.inst
 Future<void> setClientParent(List<String> childIds, String? parentId) => saving(() async {
       final batch = FirebaseFirestore.instance.batch();
       for (final id in childIds) {
-        batch.update(_clients.doc(id), {'parentId': parentId, 'updatedAt': FieldValue.serverTimestamp()});
+        batch.update(_clients.doc(id), {...clientChangeStamp(), 'parentId': parentId, 'updatedAt': FieldValue.serverTimestamp()});
       }
       await batch.commit();
     });
@@ -93,7 +94,7 @@ Future<void> moveBranches(String fromId, String? to) async {
   if (s.docs.isEmpty) return;
   final batch = FirebaseFirestore.instance.batch();
   for (final d in s.docs) {
-    batch.update(d.reference, {'parentId': d.id == to ? null : to});
+    batch.update(d.reference, {...clientChangeStamp(), 'parentId': d.id == to ? null : to});
   }
   await batch.commit();
 }

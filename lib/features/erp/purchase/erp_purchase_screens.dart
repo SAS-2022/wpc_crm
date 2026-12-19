@@ -20,11 +20,14 @@ import '../sales/erp_sales.dart';
 import '../erp_access_providers.dart' show erpAccessProvider;
 import 'erp_bill_screens.dart' show testBillActions;
 import 'erp_bills.dart' show billFilesFolder, creditNotesOf, testBillsProvider;
+import 'erp_landed.dart' show testLandedCostsProvider;
 import 'erp_po.dart';
 import 'erp_purchase.dart';
 import 'erp_purchase_repository.dart';
 import 'erp_receive.dart' show photosOf;
 import 'erp_receive_screens.dart' show ReceivePhotos;
+import 'erp_vendor_pay.dart' show billPayable;
+import 'erp_vendor_pay_screens.dart' show showPayBillDialog;
 
 // Purchasing workspace pages (ERP plan step 7, web, developer only for now):
 // /erp/purchase (overview), /erp/purchase/orders(/:id),
@@ -728,8 +731,11 @@ class ErpReceiptList extends StatelessWidget {
 }
 
 class _LandedList extends StatelessWidget {
-  const _LandedList({required this.costs});
+  const _LandedList({required this.costs, this.base});
   final List<ErpLandedCost> costs;
+
+  /// Where a row opens (test copy: /erp/purchase/test/landed).
+  final String? base;
 
   @override
   Widget build(BuildContext context) {
@@ -742,7 +748,7 @@ class _LandedList extends StatelessWidget {
           title: Text(c.costTypes.isEmpty ? c.name : c.costTypes.join(', ')),
           subtitle: Text([c.name, erpDay(context, c.day), c.billName].where((x) => x.isNotEmpty).join(' · ')),
           trailing: Text(_sar(context, c.amount)),
-          onTap: () => context.push('/erp/purchase/landed/${c.id}'),
+          onTap: () => context.push('${base ?? '/erp/purchase/landed'}/${c.id}'),
         ),
       const Divider(),
       ListTile(title: Text(l10n.erpTotal, style: const TextStyle(fontWeight: FontWeight.w700)), trailing: Text(_sar(context, total), style: const TextStyle(fontWeight: FontWeight.w700))),
@@ -815,6 +821,7 @@ class ErpReceiptScreen extends ConsumerWidget {
           if (!c.gone && c.receiptIds.contains(d.id)) c,
     ];
     final page = ErpRecordPage(
+      logPath: test ? 'erp_test_receipts/${d.id}' : null,
       number: d.name,
       party: [d.customer, if (d.contact != d.customer) d.contact].where((x) => x.isNotEmpty).join(' · '),
       amount: erpQty(context, d.qty),
@@ -900,15 +907,16 @@ class ErpVendorBillScreen extends ConsumerWidget {
         if (!o.gone && (o.billIds.contains(b.id) || (!test && b.poNames.contains(o.name)))) o,
     ];
     final landed = [
-      if (!test)
-        for (final c in ref.watch(erpLandedCostsProvider).value ?? const <ErpLandedCost>[])
-          if (!c.gone && c.billId == b.id) c,
+      for (final c in ref.watch(test ? testLandedCostsProvider : erpLandedCostsProvider).value ?? const <ErpLandedCost>[])
+        if (!c.gone && c.billId == b.id) c,
     ];
     final foreign = b.currency != 'SAR';
     // Test copy: credit notes of this bill (2026-12-18).
     final notes = test && !b.refund ? creditNotesOf(b.id, ref.watch(testBillsProvider).value ?? const []) : const <ErpVendorBill>[];
-    final canBill = ref.watch(erpAccessProvider).canBill;
+    final access = ref.watch(erpAccessProvider);
+    final canBill = access.canBill;
     final page = ErpRecordPage(
+      logPath: test ? 'erp_test_vendor_bills/${b.id}' : null,
       number: b.shownName(l10n.erpDraft),
       party: [b.vendor, if (b.contact != b.vendor) b.contact, if (b.ref.isNotEmpty) b.ref].where((x) => x.isNotEmpty).join(' · '),
       amount: money(b.refund ? -b.total : b.total, b.currency),
@@ -924,6 +932,20 @@ class ErpVendorBillScreen extends ConsumerWidget {
       actions: [
         // Edit / confirm / reset / cancel bills on the test copy (2026-12-18).
         if (test) ...testBillActions(context, ref, b),
+        // Pay and landed costs on the test copy (2026-12-19), like Odoo's
+        // "Register Payment" and "Create Landed Costs".
+        if (test && access.canPayVendors && billPayable(b))
+          FilledButton.icon(
+            onPressed: () => showPayBillDialog(context, ref, b),
+            icon: const Icon(Icons.payments_outlined),
+            label: Text(l10n.payPay),
+          ),
+        if (test && access.canLand && b.waitsForLanded)
+          FilledButton.tonalIcon(
+            onPressed: () => context.push('/erp/purchase/test/landed/new?bill=${b.id}'),
+            icon: const Icon(Icons.price_change_outlined),
+            label: Text(l10n.landedCreate),
+          ),
         if (test && b.reversedId != null)
           OutlinedButton.icon(
             onPressed: () => context.push('/erp/purchase/test/bills/${b.reversedId}'),
@@ -998,7 +1020,24 @@ class ErpVendorBillScreen extends ConsumerWidget {
                 ),
             ]),
           ),
-        if (landed.isNotEmpty) ErpRecordTab('${l10n.erpLandedCosts} (${landed.length})', _LandedList(costs: landed)),
+        if (landed.isNotEmpty)
+          ErpRecordTab('${l10n.erpLandedCosts} (${landed.length})', _LandedList(costs: landed, base: test ? '/erp/purchase/test/landed' : null)),
+        if (b.payments.isNotEmpty)
+          ErpRecordTab(
+            '${l10n.payTabPayments} (${b.payments.length})',
+            ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+              for (final p in b.payments)
+                Card(
+                  child: ListTile(
+                    leading: Icon(p.credit ? Icons.assignment_return_outlined : Icons.payments_outlined),
+                    title: Text(p.name),
+                    subtitle: Text([day(p.day), p.journal].where((x) => x.isNotEmpty).join(' · ')),
+                    trailing: Text(money(p.amount, b.currency), style: Theme.of(context).textTheme.titleSmall),
+                    onTap: test && p.paymentId != null && !p.credit ? () => context.push('/erp/purchase/test/payments/${p.paymentId}') : null,
+                  ),
+                ),
+            ]),
+          ),
         ErpRecordTab(
           l10n.erpTabDetails,
           ErpFieldList([

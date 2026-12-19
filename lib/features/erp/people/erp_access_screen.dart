@@ -31,6 +31,24 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
   String _query = '';
   _Show _show = _Show.all;
   bool _busy = false;
+  // The pinned header follows the rows' sideways scroll.
+  final _bodyScroll = ScrollController();
+  final _headScroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _bodyScroll.addListener(() {
+      if (_headScroll.hasClients && _headScroll.offset != _bodyScroll.offset) _headScroll.jumpTo(_bodyScroll.offset);
+    });
+  }
+
+  @override
+  void dispose() {
+    _bodyScroll.dispose();
+    _headScroll.dispose();
+    super.dispose();
+  }
 
   Future<void> _save(String uid, ErpAccess a) async {
     setState(() => _busy = true);
@@ -162,6 +180,7 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
         value: value,
         underline: const SizedBox.shrink(),
         isDense: true,
+        isExpanded: true,
         onChanged: dev || _busy ? null : (l) => l == null || l == value ? null : _save(p.id, a.withLevel(area, l)),
         items: [
           for (final l in ErpLevel.values)
@@ -193,59 +212,42 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
       ]);
     }
 
-    final table = DataTable(
-      columnSpacing: 18,
-      dataRowMinHeight: 64,
-      dataRowMaxHeight: 76,
-      columns: [
-        DataColumn(label: Text(l10n.erpAccessPerson)),
-        for (final a in ErpArea.values) DataColumn(label: Text(areaText(a))),
-        DataColumn(label: Tooltip(message: l10n.erpAccessCostsHint, child: Text(l10n.erpAccessCosts))),
-        DataColumn(label: Tooltip(message: l10n.erpAccessQuotesHint, child: Text(l10n.erpAccessQuotes))),
-        DataColumn(label: Tooltip(message: l10n.erpAccessPurchasesHint, child: Text(l10n.erpAccessPurchases))),
-        DataColumn(label: Tooltip(message: l10n.erpAccessReceivesHint, child: Text(l10n.erpAccessReceives))),
-        DataColumn(label: Tooltip(message: l10n.erpAccessBillsHint, child: Text(l10n.erpAccessBills))),
-        DataColumn(label: Tooltip(message: l10n.erpAccessWarehousesHint, child: Text(l10n.erpAccessWarehouses))),
-        const DataColumn(label: SizedBox.shrink()),
-      ],
-      rows: [
-        for (final p in shown)
-          DataRow(cells: [
-            DataCell(ConstrainedBox(constraints: const BoxConstraints(minWidth: 180, maxWidth: 260), child: personCell(p))),
-            for (final a in ErpArea.values) DataCell(levelCell(p, a)),
-            DataCell(Switch(
-              value: isDeveloper(p) || p.erpAccess.costs,
-              onChanged: isDeveloper(p) || _busy ? null : (v) => _save(p.id, p.erpAccess.withCosts(v)),
-            )),
-            DataCell(Switch(
-              value: isDeveloper(p) || p.erpAccess.quotes,
-              // Needs a Sales level (what they may quote for).
-              onChanged: isDeveloper(p) || _busy || !p.erpAccess.can(ErpArea.sales)
-                  ? null
-                  : (v) => _save(p.id, p.erpAccess.withQuotes(v)),
-            )),
-            DataCell(Switch(
-              value: isDeveloper(p) || p.erpAccess.purchases,
-              // Needs Purchasing "all".
-              onChanged: isDeveloper(p) || _busy || p.erpAccess.of(ErpArea.purchasing) != ErpLevel.all
-                  ? null
-                  : (v) => _save(p.id, p.erpAccess.withPurchases(v)),
-            )),
-            DataCell(Switch(
-              value: isDeveloper(p) || p.erpAccess.receives,
-              // Needs Stock ("Deliveries & receipts") "all".
-              onChanged: isDeveloper(p) || _busy || p.erpAccess.of(ErpArea.stock) != ErpLevel.all
-                  ? null
-                  : (v) => _save(p.id, p.erpAccess.withReceives(v)),
-            )),
-            DataCell(Switch(
-              value: isDeveloper(p) || p.erpAccess.bills,
-              // Needs Purchasing "all".
-              onChanged: isDeveloper(p) || _busy || p.erpAccess.of(ErpArea.purchasing) != ErpLevel.all
-                  ? null
-                  : (v) => _save(p.id, p.erpAccess.withBills(v)),
-            )),
-            DataCell(TextButton(
+    Widget switchCell(AppUser p, bool on, bool Function() enabled, ErpAccess Function(bool v) change) => Switch(
+          value: isDeveloper(p) || on,
+          onChanged: isDeveloper(p) || _busy || !enabled() ? null : (v) => _save(p.id, change(v)),
+        );
+    Widget hinted(String label, String hint) => Tooltip(message: hint, child: Text(label));
+
+    // Columns: header, width, cell. A table of rows (not a DataTable) so the
+    // header row stays at the top while scrolling (2026-12-19, user).
+    final columns = <_Col>[
+      _Col(Text(l10n.erpAccessPerson), 270, (p) => personCell(p)),
+      for (final a in ErpArea.values) _Col(Text(areaText(a)), a == ErpArea.stock ? 180 : 140, (p) => levelCell(p, a)),
+      _Col(hinted(l10n.erpAccessCosts, l10n.erpAccessCostsHint), 84,
+          (p) => switchCell(p, p.erpAccess.costs, () => true, (v) => p.erpAccess.withCosts(v))),
+      // Needs a Sales level (what they may quote for).
+      _Col(hinted(l10n.erpAccessQuotes, l10n.erpAccessQuotesHint), 100,
+          (p) => switchCell(p, p.erpAccess.quotes, () => p.erpAccess.can(ErpArea.sales), (v) => p.erpAccess.withQuotes(v))),
+      // Needs Purchasing "all".
+      _Col(hinted(l10n.erpAccessPurchases, l10n.erpAccessPurchasesHint), 130,
+          (p) => switchCell(p, p.erpAccess.purchases, () => p.erpAccess.of(ErpArea.purchasing) == ErpLevel.all,
+              (v) => p.erpAccess.withPurchases(v))),
+      // Needs Stock ("Deliveries & receipts") "all".
+      _Col(hinted(l10n.erpAccessReceives, l10n.erpAccessReceivesHint), 120,
+          (p) => switchCell(p, p.erpAccess.receives, () => p.erpAccess.of(ErpArea.stock) == ErpLevel.all,
+              (v) => p.erpAccess.withReceives(v))),
+      _Col(hinted(l10n.erpAccessBills, l10n.erpAccessBillsHint), 110,
+          (p) => switchCell(p, p.erpAccess.bills, () => p.erpAccess.of(ErpArea.purchasing) == ErpLevel.all,
+              (v) => p.erpAccess.withBills(v))),
+      _Col(hinted(l10n.erpAccessLanded, l10n.erpAccessLandedHint), 120,
+          (p) => switchCell(p, p.erpAccess.landed, () => p.erpAccess.of(ErpArea.purchasing) == ErpLevel.all,
+              (v) => p.erpAccess.withLanded(v))),
+      _Col(hinted(l10n.erpAccessPayVendors, l10n.erpAccessPayVendorsHint), 110,
+          (p) => switchCell(p, p.erpAccess.payVendors, () => p.erpAccess.of(ErpArea.purchasing) == ErpLevel.all,
+              (v) => p.erpAccess.withPayVendors(v))),
+      _Col(hinted(l10n.erpAccessWarehouses, l10n.erpAccessWarehousesHint), 160, (p) => Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
               // Only matters with Stock "all" (receiving / returns).
               onPressed: isDeveloper(p) || _busy || p.erpAccess.of(ErpArea.stock) != ErpLevel.all || warehouses.isEmpty
                   ? null
@@ -257,18 +259,49 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
                         for (final id in p.erpAccess.warehouses)
                           warehouses.where((w) => w.id == id).map((w) => w.code.isEmpty ? w.name : w.code).firstOrNull ?? '#$id',
                       ].join(', '),
+                overflow: TextOverflow.ellipsis,
               ),
+            ),
+          )),
+      _Col(const SizedBox.shrink(), 52, (p) => isDeveloper(p) || p.erpAccess == ErpAccess.defaultsFor(p)
+          ? const SizedBox.shrink()
+          : IconButton(
+              tooltip: l10n.erpAccessUseDefault,
+              icon: const Icon(Icons.restart_alt, size: 20),
+              onPressed: _busy ? null : () => _save(p.id, ErpAccess.defaultsFor(p)),
             )),
-            DataCell(isDeveloper(p) || p.erpAccess == ErpAccess.defaultsFor(p)
-                ? const SizedBox.shrink()
-                : IconButton(
-                    tooltip: l10n.erpAccessUseDefault,
-                    icon: const Icon(Icons.restart_alt, size: 20),
-                    onPressed: _busy ? null : () => _save(p.id, ErpAccess.defaultsFor(p)),
-                  )),
+    ];
+    final tableWidth = columns.fold<double>(32, (w, c) => w + c.width);
+    final divider = BorderSide(color: theme.dividerColor);
+    Widget headerRow() => Container(
+          height: 52,
+          width: tableWidth,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(color: theme.colorScheme.surface, border: Border(bottom: divider)),
+          child: Row(children: [
+            for (final c in columns)
+              SizedBox(
+                width: c.width,
+                child: DefaultTextStyle.merge(
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500),
+                  maxLines: 2,
+                  child: Align(alignment: AlignmentDirectional.centerStart, child: c.header),
+                ),
+              ),
           ]),
-      ],
-    );
+        );
+    final rows = Column(children: [
+      for (final p in shown)
+        Container(
+          width: tableWidth,
+          constraints: const BoxConstraints(minHeight: 68),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          decoration: BoxDecoration(border: Border(bottom: divider)),
+          child: Row(children: [
+            for (final c in columns) SizedBox(width: c.width, child: Align(alignment: AlignmentDirectional.centerStart, child: c.cell(p))),
+          ]),
+        ),
+    ]);
 
     return Scaffold(
       appBar: AppBar(
@@ -284,7 +317,10 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
       ),
       body: !canSetErpAccess(me)
           ? const SizedBox.shrink()
-          : ListView(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), children: [
+          : CustomScrollView(slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                sliver: SliverList.list(children: [
               Card(
                 margin: EdgeInsets.zero,
                 child: Padding(
@@ -327,7 +363,27 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
                 ),
               ]),
               const SizedBox(height: 8),
-              SingleChildScrollView(scrollDirection: Axis.horizontal, child: table),
+                ]),
+              ),
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _HeaderDelegate(
+                  height: 52,
+                  child: SingleChildScrollView(
+                    controller: _headScroll,
+                    scrollDirection: Axis.horizontal,
+                    physics: const NeverScrollableScrollPhysics(),
+                    child: headerRow(),
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Scrollbar(
+                  controller: _bodyScroll,
+                  child: SingleChildScrollView(controller: _bodyScroll, scrollDirection: Axis.horizontal, child: rows),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
             ]),
     );
   }
@@ -348,4 +404,29 @@ class _Legend extends StatelessWidget {
           TextSpan(text: text),
         ])),
       );
+}
+
+class _Col {
+  const _Col(this.header, this.width, this.cell);
+  final Widget header;
+  final double width;
+  final Widget Function(AppUser p) cell;
+}
+
+class _HeaderDelegate extends SliverPersistentHeaderDelegate {
+  _HeaderDelegate({required this.height, required this.child});
+  final double height;
+  final Widget child;
+
+  @override
+  double get minExtent => height;
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      Material(elevation: overlapsContent || shrinkOffset > 0 ? 2 : 0, child: child);
+
+  @override
+  bool shouldRebuild(_HeaderDelegate old) => true;
 }

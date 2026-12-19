@@ -33,6 +33,9 @@ class MoreScreen extends ConsumerWidget {
     if (me == null) return const SizedBox.shrink();
     final locale = ref.watch(localeProvider) ?? Localizations.localeOf(context);
     final role = me.can;
+    // Odoo Sales / Purchasing tiles: GM / SM and the developer, by ERP access.
+    final erp = erpAccessOf(me);
+    final erpOnPhone = role.isAdmin || isDeveloper(me);
     final access = ref.watch(pageAccessProvider).value ?? PageAccess.defaults;
     final users = ref.watch(usersProvider).value ?? const [];
     _Item item(IconData icon, String label, String path, {bool go = false}) =>
@@ -83,8 +86,31 @@ class MoreScreen extends ConsumerWidget {
       ]),
       // Company documents (2026-11-01): the sales team, GM, SM and HR.
       // Receiving goods (2026-12-17): warehouse supervisors, phones and web.
+      // Odoo sales on phones too (2026-12-19, user: "allow also the gm to see
+      // the purchasing and sales tabs"): the GM / SM (and the developer), by
+      // their ERP access. The web side menu has them as workspaces.
+      (l10n.workspaceSales, [
+        if (erpOnPhone && erp.can(ErpArea.sales)) ...[
+          item(Icons.space_dashboard_outlined, l10n.erpSalesOverview, '/erp/sales'),
+          item(Icons.request_quote_outlined, l10n.erpQuotations, '/erp/sales/quotations'),
+          item(Icons.receipt_long_outlined, l10n.erpOrders, '/erp/sales/orders'),
+        ],
+        if (erpOnPhone && erp.deliveries) item(Icons.local_shipping_outlined, l10n.erpDeliveries, '/erp/sales/deliveries'),
+        if (erpOnPhone && erp.can(ErpArea.sales)) item(Icons.pivot_table_chart_outlined, l10n.srTitle, '/erp/sales/analysis'),
+      ]),
       (l10n.workspacePurchasing, [
-        if (seesReceiving(erpAccessOf(me))) item(Icons.inventory_outlined, l10n.receiveTitle, '/erp/purchase/receive'),
+        if (erpOnPhone && erp.can(ErpArea.purchasing)) ...[
+          item(Icons.space_dashboard_outlined, l10n.erpSalesOverview, '/erp/purchase'),
+          item(Icons.shopping_cart_outlined, l10n.erpPurchaseOrders, '/erp/purchase/orders'),
+        ],
+        if (erpOnPhone && erp.receipts) item(Icons.move_to_inbox_outlined, l10n.erpReceipts, '/erp/purchase/receipts'),
+        if (erpOnPhone && erp.can(ErpArea.purchasing)) ...[
+          item(Icons.description_outlined, l10n.erpVendorBills, '/erp/purchase/bills'),
+          item(Icons.price_change_outlined, l10n.erpLandedCosts, '/erp/purchase/landed'),
+          item(Icons.storefront_outlined, l10n.erpVendors, '/erp/purchase/vendors'),
+        ],
+        if (seesReceiving(erp)) item(Icons.inventory_outlined, l10n.receiveTitle, '/erp/purchase/receive'),
+        if (erp.receipts) item(Icons.sailing_outlined, l10n.atSeaTitle, '/erp/purchase/at-sea'),
       ]),
       (l10n.moreSectionCompany, [
         if (role.seesCompanyDocs) item(Icons.folder_copy_outlined, l10n.companyDocs, '/documents'),

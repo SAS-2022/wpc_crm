@@ -18,6 +18,7 @@ import '../sales/erp_quote_screens.dart' show TestDatabaseBanner, showCommandPro
 import '../sales/erp_quotes.dart' show OdooCommand, sendOdooCommand;
 import '../sales/erp_sales.dart';
 import 'erp_receive.dart';
+import '../../history/change_log_pane.dart';
 
 // Receive goods (2026-12-17): list of open receipts + the receive page.
 // Phones and web; warehouse supervisors validate, Purchasing / Stock "all"
@@ -375,8 +376,10 @@ class _ReceiveState extends ConsumerState<ReceiveScreen> {
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(title: Text(d.name)),
+    return WithChangeLog(
+      path: 'erp_test_receipts/${d.id}',
+      child: Scaffold(
+      appBar: AppBar(title: Text(d.name), actions: [ChangeLogButton(path: 'erp_test_receipts/${d.id}')]),
       body: Column(children: [
         const TestDatabaseBanner(),
         Expanded(
@@ -493,6 +496,7 @@ class _ReceiveState extends ConsumerState<ReceiveScreen> {
               ),
             )
           : null,
+    ),
     );
   }
 }

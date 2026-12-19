@@ -22,6 +22,7 @@ import 'erp_po.dart';
 import 'erp_purchase.dart';
 import 'erp_receive.dart' show uploadReceivePhotos;
 import 'erp_receive_screens.dart' show ReceivePhotos;
+import '../../history/change_log_pane.dart';
 
 // Vendors and vendor bills on the Odoo TEST copy (2026-12-18):
 // /erp/purchase/test/vendors (list), /new (?pick=1 returns the new vendor to
@@ -355,8 +356,13 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
       const SizedBox(height: 12),
       field(_holder, l10n.vendorHolder, hint: _name.text.trim().isEmpty ? null : l10n.vendorHolderHint(_name.text.trim())),
     ];
-    return Scaffold(
-      appBar: AppBar(title: Text(_editing ? l10n.vendorEditTitle(_vendor?.name ?? '') : l10n.vendorNew)),
+    return WithChangeLog(
+      path: _editing ? 'erp_test_vendors/${widget.vendorId}' : null,
+      child: Scaffold(
+      appBar: AppBar(
+        title: Text(_editing ? l10n.vendorEditTitle(_vendor?.name ?? '') : l10n.vendorNew),
+        actions: [if (_editing) ChangeLogButton(path: 'erp_test_vendors/${widget.vendorId}')],
+      ),
       body: Column(children: [
         const TestDatabaseBanner(),
         Expanded(
@@ -480,6 +486,7 @@ class _VendorFormScreenState extends ConsumerState<VendorFormScreen> {
           ),
         ),
       ]),
+    ),
     );
   }
 }
