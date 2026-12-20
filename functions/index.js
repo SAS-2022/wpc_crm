@@ -5544,3 +5544,109 @@ exports.odooAnalyticsNightly = onSchedule(
   { schedule: '30 2 * * *', timeZone: 'Asia/Riyadh', maxInstances: 1, timeoutSeconds: 540, memory: '1GiB', secrets: [ODOO_LOGIN, ODOO_API_KEY] },
   async () => { await refreshOdooAnalytics(null); },
 );
+
+// ---------------------------------------------------------------------------
+// WhatsApp Cloud API webhook (phase 3, 2026-12-20; developer only while built).
+// Stores every message of every connected number — incoming, echoes of what the
+// salesperson sent from the phone app, history shared at onboarding — plus the
+// delivery / read status of what we sent. Logic + tests in whatsapp.js.
+// Firestore (functions only, no client rules yet): wa_events (raw bodies),
+// wa_numbers/{phoneNumberId}, wa_chats/{phoneNumberId}_{waId} + messages/{wamid}.
+// Meta app → WhatsApp → Configuration: callback URL below, verify token =
+// WA_VERIFY_TOKEN, subscribe messages (+ smb_message_echoes, history later).
+const WA_APP_SECRET = defineSecret('WA_APP_SECRET');
+const WA_VERIFY_TOKEN = defineSecret('WA_VERIFY_TOKEN');
+const wa = require('./whatsapp');
+
+const waMsgId = (wamid) => String(wamid).replace(/\//g, '_');
+const waTs = (msOrNull) => admin.firestore.Timestamp.fromMillis(msOrNull || Date.now());
+
+async function storeWhatsapp(parsed) {
+  const db = admin.firestore();
+  const now = admin.firestore.Timestamp.now();
+  for (const n of parsed.numbers) {
+    await db.doc(`wa_numbers/${n.phoneNumberId}`).set({ display: n.display, wabaId: n.wabaId, lastEventAt: now }, { merge: true });
+  }
+  // Messages, chat by chat (the function runs one request at a time, so no races).
+  const byChat = new Map();
+  for (const m of parsed.messages) byChat.set(m.key, [...(byChat.get(m.key) || []), m]);
+  for (const [key, list] of byChat) {
+    const chatRef = db.doc(`wa_chats/${key}`);
+    const refs = list.map((m) => chatRef.collection('messages').doc(waMsgId(m.wamid)));
+    const [chat, ...existing] = await db.getAll(chatRef, ...refs);
+    const c = chat.exists ? chat.data() : {};
+    let lastAtMs = c.lastAt?.toMillis?.() ?? 0;
+    const upd = {
+      phoneNumberId: list[0].phoneNumberId, waId: list[0].waId, updatedAt: now,
+      ...(chat.exists ? {} : { firstAt: waTs(Math.min(...list.map((m) => m.at || Date.now()))), unread: 0, messageCount: 0 }),
+    };
+    let added = 0, unread = 0;
+    const batch = db.batch();
+    list.forEach((m, i) => {
+      const { key: _k, phoneNumberId: _p, waId: _w, at, ...rest } = m;
+      const isNew = !existing[i].exists || existing[i].get('stub') === true;
+      batch.set(refs[i], { ...rest, at: waTs(at), receivedAt: now, stub: admin.firestore.FieldValue.delete() }, { merge: true });
+      if (!isNew) return;
+      added++;
+      if (m.dir === 'in' && m.via === 'live') unread++;
+      if (m.profileName) upd.profileName = m.profileName;
+      if ((at || 0) >= lastAtMs && m.type !== 'reaction') {
+        lastAtMs = at || 0;
+        Object.assign(upd, { lastAt: waTs(at), lastText: wa.previewOf(m), lastDir: m.dir, lastVia: m.via });
+        if (m.dir === 'in') upd.lastInAt = waTs(at); // opens the 24-hour reply window
+      }
+    });
+    if (added) upd.messageCount = admin.firestore.FieldValue.increment(added);
+    if (unread) upd.unread = admin.firestore.FieldValue.increment(unread);
+    batch.set(chatRef, upd, { merge: true });
+    await batch.commit();
+  }
+  // Statuses: a later "delivered" never undoes "read".
+  for (const s of parsed.statuses) {
+    const ref = db.doc(`wa_chats/${s.key}/messages/${waMsgId(s.wamid)}`);
+    const snap = await ref.get();
+    const cur = snap.get('status');
+    const data = { statusAt: { [s.status]: waTs(s.at) } };
+    if ((wa.STATUS_RANK[s.status] || 0) > (wa.STATUS_RANK[cur] || 0)) data.status = s.status;
+    if (s.errors.length) data.errors = s.errors;
+    if (s.category) data.category = s.category;
+    if (s.billable !== null) data.billable = s.billable;
+    if (!snap.exists) Object.assign(data, { stub: true, wamid: s.wamid, dir: 'out', via: 'unknown' });
+    await ref.set(data, { merge: true });
+  }
+}
+
+exports.waWebhook = onRequest(
+  { maxInstances: 1, concurrency: 1, timeoutSeconds: 120, secrets: [WA_APP_SECRET, WA_VERIFY_TOKEN] },
+  async (req, res) => {
+    if (req.method === 'GET') {
+      // Meta's check when the callback URL is saved.
+      const ok = req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === WA_VERIFY_TOKEN.value();
+      if (ok) res.status(200).send(String(req.query['hub.challenge'] ?? ''));
+      else res.status(403).send('Forbidden');
+      return;
+    }
+    if (req.method !== 'POST' || !wa.signatureOk(req.rawBody, req.get('x-hub-signature-256'), WA_APP_SECRET.value())) {
+      res.status(403).send('Forbidden');
+      return;
+    }
+    const db = admin.firestore();
+    const body = typeof req.body === 'object' && req.body ? req.body : {};
+    const parsed = wa.parseWebhook(body);
+    const raw = req.rawBody.toString('utf8');
+    const eventRef = await db.collection('wa_events').add({
+      at: admin.firestore.Timestamp.now(),
+      fields: [...new Set((body.entry || []).flatMap((e) => (e.changes || []).map((c) => c.field)))],
+      messages: parsed.messages.length, statuses: parsed.statuses.length, ignored: parsed.ignored,
+      body: raw.length < 900000 ? raw : null, size: raw.length,
+    });
+    try {
+      await storeWhatsapp(parsed);
+    } catch (e) {
+      // Kept in wa_events for a re-run; answering 200 stops Meta re-sending a body we can't read.
+      console.error('waWebhook', e);
+      await eventRef.update({ error: String(e?.message || e) });
+    }
+    res.status(200).send('OK');
+  },
+);
