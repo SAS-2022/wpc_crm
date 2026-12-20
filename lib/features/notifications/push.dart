@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../core/router.dart';
+import '../attendance/poke.dart';
 import '../attendance/site_check.dart';
 import '../tracking/wake_ping.dart';
 
@@ -45,6 +46,9 @@ final pushProvider = Provider<void>((ref) {
     FirebaseMessaging.onMessage.listen((m) {
       if (m.data['type'] == 'wake') answerWakePing().ignore();
       if (m.data['type'] == 'siteCheck') answerSiteCheck().ignore();
+      // Poke while the app is open: Android rings natively (PokeAlarmReceiver),
+      // iPhone vibrates here; PokePromptGate shows the pop-up.
+      if (m.data['type'] == 'poke') ringPokeInApp().ignore();
     }),
   ];
   ref.onDispose(() {

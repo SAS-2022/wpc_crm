@@ -13513,4 +13513,281 @@ class AppLocalizationsEn extends AppLocalizations {
   String invPdfFailed(int n) {
     return '$n couldn\'t be read from Odoo (try again):';
   }
+
+  @override
+  String notifKamTaskAdded(String name, String task) {
+    return '$name added a task: “$task”';
+  }
+
+  @override
+  String notifKamTaskReopened(String name, String task) {
+    return '$name opened “$task” again';
+  }
+
+  @override
+  String get kamTaskAddedByKam => 'Added by the KAM';
+
+  @override
+  String kamTaskAddedBy(String name) {
+    return 'Added by $name';
+  }
+
+  @override
+  String get kamTaskNew => 'New task';
+
+  @override
+  String get kamTaskMeetingLabel => 'Meeting';
+
+  @override
+  String get kamTaskTextLabel => 'Task';
+
+  @override
+  String get kamTaskAddedSaved => 'Task added';
+
+  @override
+  String get kamTaskReopenedSaved => 'Task opened again';
+
+  @override
+  String get kamTaskDeleteConfirm => 'Delete this task?';
+
+  @override
+  String get kamTaskOpenMeeting => 'Open meeting';
+
+  @override
+  String get kamTaskStatusOpen => 'Open';
+
+  @override
+  String get kamTaskStatusDone => 'Done';
+
+  @override
+  String get kamTaskNoMeeting => 'No meeting – my own task';
+
+  @override
+  String get kamTaskEdit => 'Edit task';
+
+  @override
+  String get kamTaskSaved => 'Task saved';
+
+  @override
+  String get waTitle => 'WhatsApp';
+
+  @override
+  String get waNoChats =>
+      'No chats yet. Messages sent to the connected WhatsApp numbers appear here.';
+
+  @override
+  String get waPickChat => 'Pick a chat on the left.';
+
+  @override
+  String get waSearch => 'Search name, number or client';
+
+  @override
+  String get waTypeMessage => 'Type a message';
+
+  @override
+  String get waSend => 'Send';
+
+  @override
+  String get waWindowClosed =>
+      'The customer\'s last message was more than 24 hours ago. WhatsApp now allows only an approved template message (coming in a later step).';
+
+  @override
+  String waWindowOpen(String time) {
+    return 'You can reply freely until $time';
+  }
+
+  @override
+  String get waFromPhone => 'sent from the phone';
+
+  @override
+  String get waFromHistory => 'chat history';
+
+  @override
+  String get waOpenClient => 'Open client';
+
+  @override
+  String get waNotAClient => 'No client with this number';
+
+  @override
+  String waSeveralClients(int n) {
+    return '$n clients have this number';
+  }
+
+  @override
+  String waSendFailed(String error) {
+    return 'Not sent: $error';
+  }
+
+  @override
+  String waAttachment(String type) {
+    return '$type (shown in a later step)';
+  }
+
+  @override
+  String get waToday => 'Today';
+
+  @override
+  String get waYesterday => 'Yesterday';
+
+  @override
+  String get waNumbersTitle => 'WhatsApp numbers';
+
+  @override
+  String get waConnect => 'Connect WhatsApp';
+
+  @override
+  String get waConnecting => 'Connecting…';
+
+  @override
+  String get waConnectWebOnly =>
+      'Numbers are connected from the web dashboard.';
+
+  @override
+  String get waLoadingSignup => 'Loading Meta\'s sign-up…';
+
+  @override
+  String get waNoNumbers => 'No WhatsApp number is connected yet.';
+
+  @override
+  String get waChangeConfigId => 'Change the Embedded Signup configuration ID';
+
+  @override
+  String get waConfigMissingTitle => 'Embedded Signup isn\'t set up yet';
+
+  @override
+  String get waConfigMissingHelp =>
+      'In the Meta app: Facebook Login for Business → Configurations → Create configuration, login variation \"WhatsApp Embedded Signup\". Paste its configuration ID here.';
+
+  @override
+  String get waConfigIdLabel => 'Configuration ID';
+
+  @override
+  String get waConfigIdHint => 'e.g. 1234567890123456';
+
+  @override
+  String get waConnectIntro =>
+      'Meta\'s sign-up opens in a pop-up. Sign in with the Facebook account that manages the company\'s WhatsApp, pick the business portfolio and the number, and finish every step.';
+
+  @override
+  String get waModeCoexistence =>
+      'Keep using the WhatsApp Business app on the phone';
+
+  @override
+  String get waModeCoexistenceHelp =>
+      'Recommended. The salesperson keeps chatting on the phone; every message also comes to WPC, with the last 6 months of chats.';
+
+  @override
+  String get waModeApiOnly => 'WPC only (new number)';
+
+  @override
+  String get waModeApiOnlyHelp =>
+      'For a number that isn\'t on WhatsApp yet. It can then be used only from WPC, not from a WhatsApp app.';
+
+  @override
+  String get waNumberUsedBy => 'Used by';
+
+  @override
+  String get waNobody => 'Nobody';
+
+  @override
+  String get waConnectPopupNote =>
+      'Allow pop-ups for this site if the browser asks.';
+
+  @override
+  String get waContinueWithMeta => 'Continue with Meta';
+
+  @override
+  String get waConnectCancelled =>
+      'The sign-up was closed before it finished. Nothing was connected.';
+
+  @override
+  String waConnectMetaError(String error) {
+    return 'Meta stopped the sign-up: $error';
+  }
+
+  @override
+  String get waConnectFailed => 'Not connected';
+
+  @override
+  String get waConnectedTitle => 'Number connected';
+
+  @override
+  String get waConnectedWithProblems => 'Connected, but some steps failed';
+
+  @override
+  String get waConnectedByHand =>
+      'Connected by hand in Meta (e.g. the test number)';
+
+  @override
+  String waConnectedOn(String time) {
+    return 'Connected $time';
+  }
+
+  @override
+  String waLastMessageAt(String time) {
+    return 'Last message event $time';
+  }
+
+  @override
+  String get waStepSubscribe => 'Messages come to WPC';
+
+  @override
+  String get waStepContacts => 'Contacts shared';
+
+  @override
+  String get waStepHistory => 'Chat history requested';
+
+  @override
+  String get waStepRegister => 'Number registered';
+
+  @override
+  String get poke => 'Poke';
+
+  @override
+  String pokeTooltip(String name) {
+    return 'Poke $name: a loud alert on their phone';
+  }
+
+  @override
+  String pokeSent(String name) {
+    return '$name was poked – their phone rings loudly now.';
+  }
+
+  @override
+  String pokeTooSoon(int min) {
+    return 'Poked a moment ago. You can poke again in $min min.';
+  }
+
+  @override
+  String pokeBanner(String names) {
+    return '$names is waiting for you – please check in.';
+  }
+
+  @override
+  String get pokeYourManager => 'Your manager';
+
+  @override
+  String get pokeOnMyWay => 'I\'m on my way';
+
+  @override
+  String notifPoke(String name) {
+    return '$name is waiting for you – please check in now.';
+  }
+
+  @override
+  String notifPokeReply(String name) {
+    return '$name is on the way.';
+  }
+
+  @override
+  String pokedBy(String name, String time) {
+    return 'Poked by $name at $time';
+  }
+
+  @override
+  String get pokeNoteLate =>
+      'Poke rings their phone loudly (alarm volume on Android), once every 5 minutes.';
+
+  @override
+  String get pokeTitle => 'Your manager poked you';
 }

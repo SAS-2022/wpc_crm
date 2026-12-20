@@ -9,7 +9,8 @@ import '../../core/app_user.dart';
 // createdBy, createdAt, updatedBy, updatedAt} and `kam_tasks/{id}`
 // {meetingId, kamId, text, due 'yyyy-MM-dd'?, status open|done, comment,
 // doneAt, createdBy, createdAt}. Rules: SM / GM write; the KAM reads their
-// own and may only mark an open task done with a comment.
+// own, marks an open task done with a comment, opens a done one again, adds
+// tasks to their own meetings and deletes the ones they added (2026-12-20).
 
 /// SM / GM hold the meetings and set tasks.
 bool managesKamMeetings(AppUser? me) => me != null && me.active && me.can.isAdmin;
@@ -66,6 +67,7 @@ class KamTask {
     this.status = KamTaskStatus.open,
     this.comment = '',
     this.doneAt,
+    this.createdBy = '',
     this.createdAt,
   });
 
@@ -80,6 +82,7 @@ class KamTask {
       status: d['status'] == 'done' ? KamTaskStatus.done : KamTaskStatus.open,
       comment: d['comment'] as String? ?? '',
       doneAt: (d['doneAt'] as Timestamp?)?.toDate(),
+      createdBy: d['createdBy'] as String? ?? '',
       createdAt: (d['createdAt'] as Timestamp?)?.toDate(),
     );
   }
@@ -96,7 +99,13 @@ class KamTask {
   /// The KAM's comment when marking it done (required then).
   final String comment;
   final DateTime? doneAt;
+
+  /// Who added it: the SM / GM, or the KAM themselves.
+  final String createdBy;
   final DateTime? createdAt;
+
+  /// Added by the KAM it belongs to (they may delete it).
+  bool get addedByKam => createdBy.isNotEmpty && createdBy == kamId;
 
   bool get done => status == KamTaskStatus.done;
 
@@ -133,6 +142,28 @@ List<KamMeeting> sortKamMeetings(Iterable<KamMeeting> meetings, DateTime now) {
     ..sort((a, b) => (b.at ?? now).compareTo(a.at ?? now));
   return [...upcoming, ...past];
 }
+
+/// SM / GM delete any task; the KAM only those they added.
+bool mayDeleteKamTask(AppUser? me, KamTask task) =>
+    managesKamMeetings(me) || (me != null && me.active && me.id == task.kamId && task.addedByKam);
+
+/// SM / GM edit any task here; the KAM the ones they added (no approval).
+bool mayEditKamTask(AppUser? me, KamTask task) =>
+    managesKamMeetings(me) || (me != null && me.active && me.id == task.kamId && task.addedByKam);
+
+/// The KAM or SM / GM open a done task again.
+bool mayReopenKamTask(AppUser? me, KamTask task) =>
+    task.done && (managesKamMeetings(me) || (me != null && me.active && me.id == task.kamId));
+
+/// Whom the KAM's own changes are told to: whoever set the meeting, else
+/// every active SM / GM.
+List<String> kamMeetingWatchers(KamMeeting? meeting, List<AppUser> users) => [
+      if (meeting != null && meeting.createdBy.isNotEmpty)
+        meeting.createdBy
+      else
+        for (final u in users)
+          if (u.active && u.can.isAdmin) u.id,
+    ];
 
 /// A done comment must say something.
 bool validDoneComment(String comment) => comment.trim().isNotEmpty;

@@ -148,6 +148,72 @@ Future<void> markKamTaskDone(KamTask task, String comment, {required List<String
       );
     });
 
-/// SM / GM: back to open (the KAM's comment is kept until done again).
-Future<void> reopenKamTask(KamTask task) =>
-    saving(() => _tasks.doc(task.id).update({'status': 'open', 'doneAt': null}));
+/// SM / GM or the KAM: back to open (the KAM's comment is kept until done
+/// again). The KAM's own reopen tells [notifyIds] (whoever set the meeting).
+Future<void> reopenKamTask(KamTask task, {List<String> notifyIds = const []}) => saving(() async {
+      await _tasks.doc(task.id).update({'status': 'open', 'doneAt': null});
+      final to = [for (final id in notifyIds) if (id != _uid) id];
+      if (_uid == task.kamId && to.isNotEmpty) {
+        await sendNotifications(
+          toIds: to,
+          type: NotificationType.kamTaskByKam,
+          fromId: _uid,
+          ownerId: task.kamId,
+          date: dayKey(DateTime.now()),
+          ref: task.meetingId,
+          count: 1,
+          issue: 'reopened',
+          clientName: _short(task.text),
+        );
+      }
+    });
+
+/// The KAM adds a task for themselves: to one of their meetings (whoever set
+/// it, [notifyIds], is told) or with [meeting] null to none (nobody told).
+Future<void> addKamTaskByKam({
+  required String kamId,
+  KamMeeting? meeting,
+  required String text,
+  DateTime? due,
+  required List<String> notifyIds,
+}) =>
+    saving(() async {
+      final t = text.trim();
+      if (t.isEmpty) throw ArgumentError('A task needs text');
+      await _tasks.doc().set({
+        'meetingId': meeting?.id ?? '',
+        'kamId': kamId,
+        'text': t,
+        'due': due == null ? null : dayKey(due),
+        'status': 'open',
+        'comment': '',
+        'createdBy': _uid,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      final to = [for (final id in notifyIds) if (id != _uid) id];
+      if (meeting != null && to.isNotEmpty) {
+        await sendNotifications(
+          toIds: to,
+          type: NotificationType.kamTaskByKam,
+          fromId: _uid,
+          ownerId: kamId,
+          date: dayKey(DateTime.now()),
+          ref: meeting.id,
+          count: 1,
+          issue: 'added',
+          clientName: _short(t),
+        );
+      }
+    });
+
+/// Changes a task's text / due day (the KAM: only tasks they added).
+Future<void> updateKamTask(KamTask task, {required String text, DateTime? due}) => saving(() async {
+      final t = text.trim();
+      if (t.isEmpty) throw ArgumentError('A task needs text');
+      await _tasks.doc(task.id).update({'text': t, 'due': due == null ? null : dayKey(due)});
+    });
+
+/// SM / GM any task; the KAM the ones they added.
+Future<void> deleteKamTask(KamTask task) => saving(() => _tasks.doc(task.id).delete());
+
+String _short(String text) => text.length > 140 ? '${text.substring(0, 140)}…' : text;

@@ -177,6 +177,14 @@ enum NotificationType {
   /// [AppNotification.count] = minutes since the first notice.
   teamAlert,
 
+  /// Poke (2026-12-20): `fromId` (a manager) is waiting for the late
+  /// recipient; loud push (alarm volume on Android). [AppNotification.ref] =
+  /// the follow-up id, if poked from one.
+  poke,
+
+  /// The poked `fromId` answered "I'm on my way" (ref = follow-up id, if any).
+  pokeReply,
+
   /// KAM meetings (2026-11-22): the SM set a meeting ([AppNotification.issue]
   /// 'new') or added tasks to one ('tasks'); [AppNotification.count] = new
   /// tasks, [AppNotification.ref] = meeting id, date = the meeting day.
@@ -185,6 +193,12 @@ enum NotificationType {
   /// The KAM `ownerId` marked a meeting task done: [AppNotification.clientName]
   /// = the task, [AppNotification.note] = their comment, ref = meeting id.
   kamTaskDone,
+
+  /// The KAM `ownerId` changed their own tasks (2026-12-20):
+  /// [AppNotification.issue] 'added' (a task they added to the meeting) |
+  /// 'reopened' (a done task opened again); [AppNotification.clientName] =
+  /// the task, ref = meeting id.
+  kamTaskByKam,
 
   /// Asked to visit a client that isn't theirs (2026-11-21, "Also visited
   /// by"): [AppNotification.ref] = client id, [AppNotification.clientName],

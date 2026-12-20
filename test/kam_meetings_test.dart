@@ -63,4 +63,37 @@ void main() {
     expect(validDoneComment('  '), isFalse);
     expect(validDoneComment('Called them'), isTrue);
   });
+
+  test('the KAM opens their done tasks again and deletes only the ones they added', () {
+    final kam = AppUser(id: 'k', name: 'K', email: '', phone: '', role: UserRole.kam, kamId: null, active: true);
+    final otherKam = AppUser(id: 'k2', name: 'K2', email: '', phone: '', role: UserRole.kam, kamId: null, active: true);
+    final sm = user(UserRole.salesManager);
+    final bySm = KamTask(id: 't', meetingId: 'm', kamId: 'k', text: 'x', createdBy: 'sm', status: KamTaskStatus.done);
+    final byKam = KamTask(id: 't2', meetingId: 'm', kamId: 'k', text: 'y', createdBy: 'k');
+    expect(byKam.addedByKam, isTrue);
+    expect(bySm.addedByKam, isFalse);
+    expect(mayReopenKamTask(kam, bySm), isTrue);
+    expect(mayReopenKamTask(kam, byKam), isFalse, reason: 'still open');
+    expect(mayReopenKamTask(otherKam, bySm), isFalse);
+    expect(mayReopenKamTask(sm, bySm), isTrue);
+    expect(mayDeleteKamTask(kam, byKam), isTrue);
+    expect(mayDeleteKamTask(kam, bySm), isFalse);
+    expect(mayDeleteKamTask(otherKam, byKam), isFalse);
+    expect(mayDeleteKamTask(sm, bySm), isTrue);
+    expect(mayEditKamTask(kam, byKam), isTrue);
+    expect(mayEditKamTask(kam, bySm), isFalse);
+    expect(mayEditKamTask(otherKam, byKam), isFalse);
+    expect(mayEditKamTask(sm, byKam), isTrue);
+  });
+
+  test('the KAM\'s changes go to whoever set the meeting, else every SM / GM', () {
+    final users = [
+      AppUser(id: 'sm', name: 'S', email: '', phone: '', role: UserRole.salesManager, kamId: null, active: true),
+      AppUser(id: 'gm', name: 'G', email: '', phone: '', role: UserRole.gm, kamId: null, active: true),
+      AppUser(id: 'old', name: 'O', email: '', phone: '', role: UserRole.gm, kamId: null, active: false),
+      AppUser(id: 'k', name: 'K', email: '', phone: '', role: UserRole.kam, kamId: null, active: true),
+    ];
+    expect(kamMeetingWatchers(const KamMeeting(id: 'm', kamId: 'k', at: null, createdBy: 'sm'), users), ['sm']);
+    expect(kamMeetingWatchers(const KamMeeting(id: 'm', kamId: 'k', at: null), users), ['sm', 'gm']);
+  });
 }

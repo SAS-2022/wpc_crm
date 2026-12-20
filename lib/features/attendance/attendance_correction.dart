@@ -17,6 +17,7 @@ import 'attendance_rules.dart';
 import 'break_widgets.dart';
 import 'overtime.dart' show canApproveOvertime;
 import 'overtime_widgets.dart' show showApproveOvertimeDialog;
+import 'poke.dart';
 import 'team_alerts_screen.dart' show DayTeamAlerts;
 import 'work_sites.dart';
 
@@ -64,9 +65,18 @@ Future<void> showAttendanceDaySheet(
                 Text(person.name, style: Theme.of(sheet).textTheme.titleLarge),
                 Text(DateFormat.yMMMMEEEEd(locale).format(day)),
                 const SizedBox(height: 12),
-                if (d == null || !d.checkedIn)
-                  Text(l10n.notCheckedIn)
-                else ...[
+                if (d == null || !d.checkedIn) ...[
+                  Text(l10n.notCheckedIn),
+                  // Poke (2026-12-20): today, not in, no absence reported.
+                  if (attendanceDay(day) == attendanceDay(DateTime.now()) && absence == null && me != null && me.id != person.id) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: PokeButton(uid: person.id, name: person.name),
+                    ),
+                    Text(l10n.pokeNoteLate, style: Theme.of(sheet).textTheme.bodySmall),
+                  ],
+                ] else ...[
                   Text(l10n.checkedInSince(time.format(d.checkInAt!), sites[d.siteId] ?? '')),
                   if (d.checkInEventAt != null) Text(l10n.arrivedByGps(time.format(d.checkInEventAt!))),
                   if (d.closed)

@@ -1,12 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Poke (2026-12-20): vibrates while the app is open (MainActivity.pokeRing). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Live tracking: location in a foreground service, all day, restarted after reboot -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -67,6 +70,20 @@
         </receiver>
         <service android:name="com.chunkytofustudios.native_geofence.NativeGeofenceForegroundService"
             android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
+        <!-- Poke ringing: a media-playback foreground service, else Android 17 mutes the sound in the background (short services don't count). -->
+        <service
+            android:name=".PokeAlarmService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <!-- Poke (2026-12-20): rings on the alarm volume when an FCM poke arrives (PokeAlarm.kt). -->
+        <receiver
+            android:name=".PokeAlarmReceiver"
+            android:exported="true"
+            android:permission="com.google.android.c2dm.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.c2dm.intent.RECEIVE" />
+            </intent-filter>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

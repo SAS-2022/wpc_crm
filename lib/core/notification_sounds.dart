@@ -13,7 +13,7 @@ Future<void> installNotificationSounds() async {
   try {
     final dir = Directory('${(await getLibraryDirectory()).path}/Sounds');
     // Visit comments (2026-11-05) have their own sound too: comment_alert.caf.
-    for (final name in ['overtime_alert.caf', 'comment_alert.caf']) {
+    for (final name in ['overtime_alert.caf', 'comment_alert.caf', 'poke_alert.caf']) {
       final file = File('${dir.path}/$name');
       if (await file.exists()) continue;
       await dir.create(recursive: true);

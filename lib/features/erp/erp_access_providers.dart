@@ -56,7 +56,8 @@ Query<Map<String, dynamic>>? erpQuery(Ref ref, String collection,
 bool erpCanRead(Ref ref, String collection) => erpLevelFor(ref.watch(erpAccessProvider), collection) != ErpLevel.none;
 
 /// Settings → ERP access: the sales manager / GM (and the developer).
-bool canSetErpAccess(AppUser? me) => me != null && me.active && (me.can.isAdmin || isDeveloper(me));
+bool canSetErpAccess(AppUser? me) =>
+    me != null && me.active && (isDeveloper(me) || (erpForEveryone && me.can.isAdmin));
 
 /// Which ERP page [location] is and whether [a] / [me] may open it; null =
 /// not an ERP page. Same areas as the workspaces in app_shell.dart.

@@ -164,6 +164,7 @@ const TEXTS = {
       ? `${n} added ${c} task${c === 1 ? '' : 's'} to your meeting of ${d}`
       : `${n} set a meeting with you on ${d}${c > 0 ? ` with ${c} task${c === 1 ? '' : 's'}` : ''}`,
     kamTaskDone: (n, c, d, o, x) => `${n} finished “${x.client}”: “${x.note}”`,
+    kamTaskByKam: (n, c, d, o, x) => x.reopened ? `${n} opened “${x.client}” again` : `${n} added a task: “${x.client}”`,
     hrActionIssued: (n, c, d, o, x) => `HR sent you ${x.hrKind}: “${x.note}” – open the app to read and accept it`,
     hrActionAccepted: (n, c, d, o, x) => `${o} accepted ${x.hrKind}: “${x.note}”`,
     hrKind: { warning: 'a warning', deduction: 'a deduction', reward: 'a reward', note: 'a note' },
@@ -226,6 +227,9 @@ const TEXTS = {
     teamAlert: (n, c, d, o, x) => (x.first
       ? `${o} hasn't checked in yet – their work day started at ${x.time}. Tap to record the action taken.`
       : `No action yet (${c} min): ${o} ${x.alertWhat}. ${n} was told first. Tap to take action.`),
+    // Poke (2026-12-20): a manager's loud nudge to someone late, and the reply.
+    poke: (n) => `${n} is waiting for you – please check in now.`,
+    pokeReply: (n) => `${n} is on the way.`,
     alertWhat: {
       late: (x) => `hasn't checked in (work day started at ${x.time})`,
       break: () => 'asked for a break',
@@ -265,6 +269,7 @@ const TEXTS = {
       ? `أضاف ${n} ${c} مهمة إلى اجتماعك بتاريخ ${d}`
       : `حدد ${n} اجتماعًا معك بتاريخ ${d}${c > 0 ? ` مع ${c} مهمة` : ''}`,
     kamTaskDone: (n, c, d, o, x) => `أنهى ${n} «${x.client}»: «${x.note}»`,
+    kamTaskByKam: (n, c, d, o, x) => x.reopened ? `أعاد ${n} فتح «${x.client}»` : `أضاف ${n} مهمة: «${x.client}»`,
     hrActionIssued: (n, c, d, o, x) => `أرسلت لك الموارد البشرية ${x.hrKind}: «${x.note}» – افتح التطبيق لقراءته وقبوله`,
     hrActionAccepted: (n, c, d, o, x) => `قبل ${o} ${x.hrKind}: «${x.note}»`,
     hrKind: { warning: 'إنذارًا', deduction: 'خصمًا', reward: 'مكافأة', note: 'ملاحظة' },
@@ -326,6 +331,8 @@ const TEXTS = {
     teamAlert: (n, c, d, o, x) => (x.first
       ? `لم يسجّل ${o} حضوره بعد – بدأ يوم عمله الساعة ${x.time}. اضغط لتسجيل الإجراء المتخذ.`
       : `لم يُتخذ إجراء بعد (${c} دقيقة): ${o} ${x.alertWhat}. أُبلغ ${n} أولاً. اضغط لاتخاذ إجراء.`),
+    poke: (n) => `${n} بانتظارك – يرجى تسجيل الحضور الآن.`,
+    pokeReply: (n) => `${n} في الطريق.`,
     alertWhat: {
       late: (x) => `لم يسجّل حضوره (بدأ يوم العمل الساعة ${x.time})`,
       break: () => 'طلب استراحة',
@@ -397,6 +404,25 @@ const OVERTIME_PUSH = {
   apns: { headers: { 'apns-priority': '10' }, payload: { aps: { sound: 'overtime_alert.caf' } } },
 };
 
+/**
+ * Poke (2026-12-20): Android gets a DATA-only message; the app's
+ * PokeAlarmReceiver (PokeAlarm.kt) posts the notice (channel 'poke_alarm':
+ * vibrates, no sound, "Stop ringing" button) and plays res/raw/poke_alert
+ * itself on the ALARM volume (rings on silent) in a foreground service —
+ * Android plays channel sounds as notifications even with USAGE_ALARM. iOS plays Library/Sounds/poke_alert.caf as a time-sensitive
+ * alert (gets through Focus; iOS has no alarm volume for apps).
+ */
+const pokePush = (title, body) => ({
+  // Android: DATA only — the app posts the notice itself (title / body below)
+  // (title / body in the message data) with a "Stop ringing" button while
+  // PokeAlarmService rings.
+  android: { priority: 'high', ttl: 15 * 60 * 1000 },
+  apns: {
+    headers: { 'apns-priority': '10', 'apns-push-type': 'alert' },
+    payload: { aps: { alert: { title, body }, sound: 'poke_alert.caf', 'interruption-level': 'time-sensitive' } },
+  },
+});
+
 exports.sendPush = onDocumentCreated({ document: 'notifications/{id}', maxInstances: 5 }, async (event) => {
   const n = event.data?.data();
   if (!n?.toId) return;
@@ -435,6 +461,7 @@ exports.sendPush = onDocumentCreated({ document: 'notifications/{id}', maxInstan
       reply: n.issue === 'reply',
       hrCancelled: n.type === 'leaveChanged' && n.issue === 'cancelled',
       kamTasks: n.type === 'kamMeeting' && n.issue === 'tasks',
+      reopened: n.issue === 'reopened',
       call: n.issue === 'call',
       hrKind: t.hrKind[n.issue] || t.hrKind.note,
       loanKind: t.loanKind[n.issue] || t.loanKind.other,
@@ -447,7 +474,8 @@ exports.sendPush = onDocumentCreated({ document: 'notifications/{id}', maxInstan
     if (LEAVE_NOTE_TYPES.includes(n.type) && n.note) body += lang === 'ar' ? ` – «${n.note}»` : ` – “${n.note}”`;
     const res = await admin.messaging().sendEachForMulticast({
       tokens,
-      notification: { title: t.title, body },
+      // Poke: no notification block (Android gets data only, iOS the alert in aps).
+      ...(n.type === 'poke' ? {} : { notification: { title: t.title, body } }),
       data: {
         route: n.type === 'registrationRequested' ? `/users/${n.ownerId}`
           : n.type.startsWith('absence') && n.ref ? `/absence/${n.ref}`
@@ -455,7 +483,8 @@ exports.sendPush = onDocumentCreated({ document: 'notifications/{id}', maxInstan
           : n.type.startsWith('earlyCheckout') || n.type.startsWith('break') || n.type === 'overtimeDayAllowed' ? '/'
           // Managers too: Home has their "Overtime to approve" card on top (2026-11-03).
           : n.type === 'overtimeStarted' ? '/'
-          : n.type === 'overtimeAsk' || n.type === 'attendanceAtSite' ? '/'
+          : n.type === 'overtimeAsk' || n.type === 'attendanceAtSite' || n.type === 'poke' ? '/'
+          : n.type === 'pokeReply' && n.ref ? `/team-alerts/${n.ref}`
           : n.type === 'visitComment' && n.ref ? `/visits/${n.ref}`
           : n.type === 'clientVisitedByOther' && n.ref ? `/visits/${n.ref}`
           : n.type === 'clientVisitAssigned' && n.ref ? `/clients/${n.ref}`
@@ -464,6 +493,7 @@ exports.sendPush = onDocumentCreated({ document: 'notifications/{id}', maxInstan
           : n.type === 'hrActionIssued' ? '/'
           : n.type === 'hrActionAccepted' && n.ref ? `/hr/action/${n.ref}`
           : n.type.startsWith('loan') && n.ref ? `/hr/loan/${n.ref}`
+          : n.type.startsWith('kam') && n.ref ? `/kam-meetings/${n.ref}`
           : !n.ref ? '/notifications'
           : n.type.startsWith('leave') ? `/leave/${n.ref}`
           : n.type.startsWith('clientStatus') ? `/clients/${n.ref}`
@@ -472,8 +502,9 @@ exports.sendPush = onDocumentCreated({ document: 'notifications/{id}', maxInstan
           : n.type === 'idExpiry' ? `/hr/employee/${n.ref}`
           : '/notifications',
         notificationId: event.params.id,
+        ...(n.type === 'poke' ? { type: 'poke', title: t.title, body } : {}),
       },
-      ...(overtimeAlert ? OVERTIME_PUSH : n.type === 'visitComment' ? COMMENT_PUSH : { android: { priority: 'high' }, apns: { payload: { aps: { sound: 'default' } } } }),
+      ...(n.type === 'poke' ? pokePush(t.title, body) : overtimeAlert ? OVERTIME_PUSH : n.type === 'visitComment' ? COMMENT_PUSH : { android: { priority: 'high' }, apns: { payload: { aps: { sound: 'default' } } } }),
     });
     res.responses.forEach((r, i) => {
       const code = r.error?.code;
@@ -2813,6 +2844,91 @@ async function closeTeamAlert(id, action) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Poke (2026-12-20, logic poke.js): a manager's loud nudge to someone late.
+// Rate limit + history in `pokes/{uid}_{saudiDay}` (functions only). The
+// employee answers "I'm on my way" → `pokeReply` to everyone who poked.
+const poke = require('./poke');
+
+exports.pokeEmployee = onCall({ maxInstances: 5 }, async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first');
+  const db = admin.firestore();
+  const callerId = req.auth.uid;
+  const targetId = String(req.data?.uid || '');
+  const alertId = String(req.data?.alertId || '');
+  const [usersSnap, alertSnap] = await Promise.all([
+    db.collection('users').get(),
+    alertId ? db.doc(`team_alerts/${alertId}`).get() : null,
+  ]);
+  const users = usersSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const caller = users.find((u) => u.id === callerId);
+  const target = users.find((u) => u.id === targetId);
+  if (!caller || caller.active !== true) throw new HttpsError('permission-denied', 'Your account is not active');
+  if (!target || target.active !== true) throw new HttpsError('not-found', 'Person not found');
+  const managerIds = [...new Set([
+    ...directManagers(target, targetId, users), ...departmentHeads(target, targetId, users),
+    ...(target.supervisorId ? [target.supervisorId] : []),
+  ])];
+  const alert = alertSnap?.exists ? alertSnap.data() : null;
+  if (!poke.mayPoke({ callerId, callerRoles: rolesOf(caller), targetId, managerIds, alert })) {
+    throw new HttpsError('permission-denied', 'You can poke only the people you manage');
+  }
+  const delayMin = alert?.status === 'open' ? await alertDelayMin() : 0;
+  const now = Date.now();
+  const date = saudiDay(now);
+  const ref = db.doc(`pokes/${targetId}_${date}`);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const wait = poke.pokeWait(snap.get('lastAt')?.toMillis?.() ?? null, now);
+    if (wait > 0) {
+      throw new HttpsError('resource-exhausted', 'wait', { waitSec: Math.ceil(wait / 1000) });
+    }
+    const at = admin.firestore.Timestamp.fromMillis(now);
+    tx.set(ref, {
+      uid: targetId, date, lastAt: at, lastById: callerId,
+      pokes: admin.firestore.FieldValue.arrayUnion({ byId: callerId, at: now, alertId: alertId || null }),
+    }, { merge: true });
+    tx.set(db.collection('notifications').doc(), {
+      toId: targetId, fromId: callerId, ownerId: targetId, type: 'poke', date, count: 0,
+      ref: alertId || '', read: false, createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    if (alert && alert.status === 'open') {
+      // A poke is an action: the people above wait another round before being told.
+      tx.update(alertSnap.ref, {
+        pokes: admin.firestore.FieldValue.arrayUnion({ byId: callerId, at: at }),
+        nextAt: admin.firestore.Timestamp.fromMillis(now + delayMin * 60 * 1000),
+      });
+    }
+  });
+  return { ok: true };
+});
+
+/** The poked employee: "I'm on my way" to everyone who poked them today. */
+exports.pokeReply = onCall({ maxInstances: 5 }, async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first');
+  const db = admin.firestore();
+  const uid = req.auth.uid;
+  const date = saudiDay(Date.now());
+  const ref = db.doc(`pokes/${uid}_${date}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Nobody poked you today');
+  const pokers = poke.pokersOf(snap.get('pokes'));
+  const alertOf = new Map((snap.get('pokes') || []).filter((p) => p.alertId).map((p) => [p.byId, p.alertId]));
+  const batch = db.batch();
+  for (const toId of pokers) {
+    batch.set(db.collection('notifications').doc(), {
+      toId, fromId: uid, ownerId: uid, type: 'pokeReply', date, count: 0, ref: alertOf.get(toId) || '',
+      read: false, createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+  }
+  batch.set(ref, { repliedAt: admin.firestore.Timestamp.now() }, { merge: true });
+  // The poke notices are answered: mark them read.
+  const notes = await db.collection('notifications').where('toId', '==', uid).where('type', '==', 'poke').get();
+  for (const d of notes.docs) if (d.get('date') === date && d.get('read') !== true) batch.update(d.ref, { read: true, replied: true });
+  await batch.commit();
+  return { told: pokers.length };
+});
+
 /** Break / leaving-early request written: opens its follow-up when sent, closes it when decided or taken back. */
 async function followRequest(kind, event, specOf) {
   const before = event.data?.before?.exists ? event.data.before.data() : null;
@@ -2907,6 +3023,14 @@ const ODOO_LOGIN = defineSecret('ODOO_LOGIN');
 const ODOO_API_KEY = defineSecret('ODOO_API_KEY');
 // Same list as `isDeveloper` in app_user.dart / firestore.rules.
 const ODOO_VIEWERS = ['wissam.b@woodpanelsco.com'];
+
+/**
+ * ERP / Odoo for everyone (2026-12-20, user: "I don't want the Odoo part to be
+ * available for anyone except my account for now"). While false, only
+ * ODOO_VIEWERS reach any ERP callable or Odoo command, whatever erpAccess
+ * says. Keep in step with `erpForEveryone` in lib/core/erp_access.dart.
+ */
+const ERP_FOR_EVERYONE = false;
 const ODOO_ROWS_PER_DOC = 400;
 
 exports.odooMatchReport = onCall(
@@ -2997,6 +3121,7 @@ async function erpCaller(req) {
   const me = await admin.firestore().doc(`users/${req.auth.uid}`).get();
   if (!me.exists || me.get('active') !== true) throw new HttpsError('permission-denied', 'Not allowed');
   const developer = ODOO_VIEWERS.includes(email);
+  if (!developer && !ERP_FOR_EVERYONE) throw new HttpsError('permission-denied', 'Not allowed');
   const access = me.get('erpAccess') || {};
   return {
     uid: req.auth.uid,
@@ -5520,6 +5645,14 @@ exports.odooCommandCreated = onDocumentCreated(
     const ref = event.data.ref;
     const cmd = event.data.data();
     if (cmd.status !== 'queued') return;
+    if (!ERP_FOR_EVERYONE) {
+      // Developer only for now (ERP_FOR_EVERYONE).
+      const who = cmd.byId ? await admin.auth().getUser(cmd.byId).catch(() => null) : null;
+      if (!ODOO_VIEWERS.includes(String(who?.email || '').toLowerCase())) {
+        await ref.update({ status: 'failed', error: 'Not allowed', doneAt: admin.firestore.FieldValue.serverTimestamp() });
+        return;
+      }
+    }
     await ref.update({ status: 'running', startedAt: admin.firestore.FieldValue.serverTimestamp() });
     const snaps = await logBefore(cmd).catch((e) => (console.warn('change log before', e && e.message), null));
     const writeLog = (status, result, error) => logAfter(event.params.id, cmd, status, result, error, snaps)
@@ -5650,3 +5783,212 @@ exports.waWebhook = onRequest(
     res.status(200).send('OK');
   },
 );
+
+// Sending from WPC (2026-12-20): free text inside the 24-hour window after the
+// customer's last message (templates outside it come later). Developer only
+// while built (same account as the Odoo pages).
+const WA_TOKEN = defineSecret('WA_TOKEN');
+const WA_GRAPH = 'https://graph.facebook.com/v27.0';
+const WA_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function requireWaUser(req) {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first');
+  if (!ODOO_VIEWERS.includes(String(req.auth.token.email || '').toLowerCase())) {
+    throw new HttpsError('permission-denied', 'WhatsApp is not open to you yet');
+  }
+}
+
+async function waGraph(path, body, token) {
+  const res = await fetch(`${WA_GRAPH}/${path}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token || WA_TOKEN.value()}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) {
+    const e = data.error || {};
+    console.error('waGraph', path, res.status, JSON.stringify(e));
+    throw new HttpsError('failed-precondition', e.error_user_msg || e.message || `WhatsApp refused (${res.status})`, { code: e.code ?? null });
+  }
+  return data;
+}
+
+exports.waSend = onCall({ maxInstances: 5, secrets: [WA_TOKEN] }, async (req) => {
+  requireWaUser(req);
+  const chatId = String(req.data?.chatId || '');
+  const text = String(req.data?.text || '').trim();
+  if (!text) throw new HttpsError('invalid-argument', 'Write a message first');
+  if (text.length > 4096) throw new HttpsError('invalid-argument', 'The message is too long (4,096 characters at most)');
+  const db = admin.firestore();
+  const chatRef = db.doc(`wa_chats/${chatId}`);
+  const chat = await chatRef.get();
+  if (!chat.exists) throw new HttpsError('not-found', 'Chat not found');
+  const lastIn = chat.get('lastInAt')?.toMillis?.() ?? 0;
+  if (Date.now() - lastIn > WA_WINDOW_MS) {
+    throw new HttpsError('failed-precondition', 'window', { window: true });
+  }
+  const sent = await waGraph(`${chat.get('phoneNumberId')}/messages`, {
+    messaging_product: 'whatsapp', recipient_type: 'individual', to: chat.get('waId'),
+    type: 'text', text: { body: text, preview_url: true },
+  }, await waTokenFor(chat.get('phoneNumberId')));
+  const wamid = sent.messages?.[0]?.id;
+  if (!wamid) throw new HttpsError('internal', 'WhatsApp gave no message id');
+  const now = admin.firestore.Timestamp.now();
+  const msgRef = chatRef.collection('messages').doc(waMsgId(wamid));
+  // A status from the webhook may already have arrived: never put it back to "accepted".
+  const before = await msgRef.get();
+  await msgRef.set({
+    wamid, dir: 'out', via: 'crm', type: 'text', text, at: now, receivedAt: now, byId: req.auth.uid,
+    ...(before.get('status') ? {} : { status: 'accepted' }),
+    stub: admin.firestore.FieldValue.delete(),
+  }, { merge: true });
+  await chatRef.set({
+    lastAt: now, lastText: wa.previewOf({ type: 'text', text }), lastDir: 'out', lastVia: 'crm',
+    messageCount: admin.firestore.FieldValue.increment(1), updatedAt: now,
+  }, { merge: true });
+  return { wamid };
+});
+
+/**
+ * The token to use for a number: the business token saved when it was
+ * connected through Embedded Signup (wa_tokens/{wabaId}), else null = the
+ * system user's WA_TOKEN (the test number and numbers assigned by hand).
+ */
+async function waTokenFor(phoneNumberId) {
+  const db = admin.firestore();
+  const wabaId = (await db.doc(`wa_numbers/${phoneNumberId}`).get()).get('wabaId');
+  if (!wabaId) return null;
+  return (await db.doc(`wa_tokens/${wabaId}`).get()).get('token') || null;
+}
+
+// ---------------------------------------------------------------------------
+// Connect WhatsApp (Embedded Signup, 2026-12-20; developer only while built).
+// Logic + tests in waConnect.js. The pop-up runs in the browser (web/wa_signup.js);
+// the configuration id lives in wa_settings/signup (not secret; set from the app).
+const WA_APP_ID = defineSecret('WA_APP_ID');
+const waConnect = require('./waConnect');
+
+/** GET on the Graph API; throws an HttpsError with Meta's words. */
+async function waGraphGet(path, query) {
+  const url = new URL(`${WA_GRAPH}/${path}`);
+  for (const [k, v] of Object.entries(query || {})) url.searchParams.set(k, String(v));
+  const res = await fetch(url);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) {
+    console.error('waGraphGet', path, res.status, JSON.stringify(data.error || {}));
+    throw new HttpsError('failed-precondition', waConnect.graphError(data, res.status));
+  }
+  return data;
+}
+
+/** {appId, configId} for the browser's pop-up; a developer may save a new configId. */
+exports.waSignupConfig = onCall({ maxInstances: 2, secrets: [WA_APP_ID] }, async (req) => {
+  requireWaUser(req);
+  const ref = admin.firestore().doc('wa_settings/signup');
+  const configId = req.data?.configId == null ? null : String(req.data.configId).trim();
+  if (configId !== null) {
+    if (!/^\d{5,25}$/.test(configId)) throw new HttpsError('invalid-argument', 'The configuration ID is a number');
+    await ref.set({ configId, updatedBy: req.auth.uid, updatedAt: admin.firestore.Timestamp.now() }, { merge: true });
+  }
+  const saved = (await ref.get()).get('configId') || '';
+  return { appId: WA_APP_ID.value(), configId: saved, graphVersion: WA_GRAPH.split('/').pop() };
+});
+
+/** Finishes Embedded Signup: see waConnect.js for the steps. */
+exports.waConnect = onCall(
+  { maxInstances: 2, timeoutSeconds: 120, secrets: [WA_APP_ID, WA_APP_SECRET] },
+  async (req) => {
+    requireWaUser(req);
+    const d = req.data || {};
+    const code = String(d.code || '');
+    if (!code) throw new HttpsError('invalid-argument', 'The sign-up gave no code. Please try again.');
+    const coexistence = d.coexistence !== false;
+    const appId = WA_APP_ID.value();
+    const appSecret = WA_APP_SECRET.value();
+    const db = admin.firestore();
+
+    // 1. Code → business token (the code works once and only for a few minutes).
+    const tok = await waGraphGet('oauth/access_token', { client_id: appId, client_secret: appSecret, code });
+    const token = tok.access_token;
+    if (!token) throw new HttpsError('internal', 'Meta gave no token');
+
+    // 2. Which accounts the token really covers.
+    const dbg = await waGraphGet('debug_token', { input_token: token, access_token: `${appId}|${appSecret}` });
+    const granted = waConnect.wabaIdsOf(dbg.data?.granular_scopes);
+    const w = waConnect.pickWaba(d.wabaId, granted);
+    if (w.error) throw new HttpsError('failed-precondition', w.error);
+    const wabaId = w.wabaId;
+
+    // 3. The number must be in that account.
+    const nums = await waGraphGet(`${wabaId}/phone_numbers`, {
+      fields: 'id,display_phone_number,verified_name,quality_rating,platform_type,code_verification_status',
+      access_token: token,
+    });
+    const n = waConnect.pickNumber(d.phoneNumberId, nums.data);
+    if (n.error) throw new HttpsError('failed-precondition', n.error);
+    const phoneNumberId = n.phoneNumberId;
+    const now = admin.firestore.Timestamp.now();
+
+    // The token first: later steps may fail, and it's needed to try them again.
+    await db.doc(`wa_tokens/${wabaId}`).set({
+      token, wabaId, businessId: String(d.businessId || '') || null, at: now, byId: req.auth.uid,
+      expiresIn: tok.expires_in ?? null,
+    });
+
+    // 4–5. Webhooks, then history / registration. A failed step is reported, not fatal.
+    const steps = [];
+    let pin = null;
+    for (const step of waConnect.connectSteps(coexistence)) {
+      try {
+        if (step === 'subscribe') await waGraph(`${wabaId}/subscribed_apps`, {}, token);
+        if (step === 'syncContacts') {
+          await waGraph(`${phoneNumberId}/smb_app_data`, { messaging_product: 'whatsapp', sync_type: 'smb_app_state_sync' }, token);
+        }
+        if (step === 'syncHistory') {
+          await waGraph(`${phoneNumberId}/smb_app_data`, { messaging_product: 'whatsapp', sync_type: 'history' }, token);
+        }
+        if (step === 'register') {
+          pin = waConnect.newPin();
+          await waGraph(`${phoneNumberId}/register`, { messaging_product: 'whatsapp', pin }, token);
+        }
+        steps.push({ step, ok: true });
+      } catch (e) {
+        steps.push({ step, ok: false, error: String(e?.message || e) });
+        if (step === 'register') pin = null;
+      }
+    }
+    if (pin) await db.doc(`wa_tokens/${wabaId}`).set({ pins: { [phoneNumberId]: pin } }, { merge: true });
+
+    const info = (nums.data || []).find((x) => String(x.id) === phoneNumberId) || {};
+    const ownerId = String(d.ownerId || req.auth.uid);
+    const fields = waConnect.numberFields(info);
+    await db.doc(`wa_numbers/${phoneNumberId}`).set({
+      ...fields, wabaId, businessId: String(d.businessId || '') || null, coexistence,
+      ownerId, connectedBy: req.auth.uid, connectedAt: now, connectSteps: steps,
+      ...(coexistence ? { historyRequestedAt: now } : {}),
+    }, { merge: true });
+    return { phoneNumberId, wabaId, display: fields.displayText || fields.display || '', verifiedName: fields.verifiedName || '', steps };
+  },
+);
+
+/** Who uses a connected number (their chats are theirs). */
+exports.waSetNumberOwner = onCall({ maxInstances: 2 }, async (req) => {
+  requireWaUser(req);
+  const id = String(req.data?.phoneNumberId || '');
+  const ownerId = String(req.data?.ownerId || '');
+  const ref = admin.firestore().doc(`wa_numbers/${id}`);
+  if (!id || !(await ref.get()).exists) throw new HttpsError('not-found', 'Number not found');
+  if (ownerId && !(await admin.firestore().doc(`users/${ownerId}`).get()).exists) {
+    throw new HttpsError('not-found', 'Person not found');
+  }
+  await ref.update({ ownerId: ownerId || null, ownerSetBy: req.auth.uid, ownerSetAt: admin.firestore.Timestamp.now() });
+  return { ok: true };
+});
+
+/** Opening a chat in WPC clears its unread count (no read receipt to the customer yet). */
+exports.waMarkRead = onCall({ maxInstances: 5 }, async (req) => {
+  requireWaUser(req);
+  const ref = admin.firestore().doc(`wa_chats/${String(req.data?.chatId || '')}`);
+  if ((await ref.get()).get('unread')) await ref.update({ unread: 0 });
+  return { ok: true };
+});

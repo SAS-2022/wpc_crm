@@ -11,7 +11,8 @@ import 'kam_meeting_widgets.dart';
 import 'kam_meetings_repository.dart';
 
 /// `/kam-meetings/:id`: the meeting's time, KAM, conclusion and tasks. SM /
-/// GM edit or delete it; the KAM marks tasks done with a comment.
+/// GM edit or delete it; the KAM marks tasks done with a comment, opens
+/// them again and adds tasks.
 class KamMeetingScreen extends ConsumerWidget {
   const KamMeetingScreen({super.key, required this.id});
 
@@ -105,9 +106,21 @@ class KamMeetingScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              Text(
-                tasks.isEmpty ? l10n.kamTasksTab : '${l10n.kamTasksTab} · ${l10n.kamTasksDoneOf(done, tasks.length)}',
-                style: theme.textTheme.titleMedium,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      tasks.isEmpty ? l10n.kamTasksTab : '${l10n.kamTasksTab} · ${l10n.kamTasksDoneOf(done, tasks.length)}',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  if (me != null && me.id == meeting.kamId && me.active)
+                    TextButton.icon(
+                      icon: const Icon(Icons.add_task),
+                      label: Text(l10n.kamAddTask),
+                      onPressed: () => showAddKamTaskDialog(context, ref, meeting: meeting),
+                    ),
+                ],
               ),
               const SizedBox(height: 4),
               if (tasks.isEmpty)

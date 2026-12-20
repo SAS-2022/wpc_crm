@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../announcements/announcement.dart' show canSendAnnouncements;
 import '../attendance/at_site_prompt.dart';
 import '../attendance/overtime_widgets.dart' show OvertimePromptGate;
+import '../attendance/poke.dart' show PokePromptGate;
 import '../settings/page_access.dart';
 import '../users/users_repository.dart';
 import 'bottom_tabs.dart';
@@ -56,7 +57,7 @@ class AppShell extends ConsumerWidget {
     return Scaffold(
       // "Start overtime?" / "Overtime started" pop-ups (2026-10-25); "You're
       // at the work site – check in" (2026-10-28).
-      body: AtSitePromptGate(child: OvertimePromptGate(child: shell)),
+      body: PokePromptGate(child: AtSitePromptGate(child: OvertimePromptGate(child: shell))),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tabIndexFor(location, paths),
         onDestinationSelected: (i) {
@@ -214,6 +215,24 @@ List<Workspace> webWorkspaces(WidgetRef ref, AppUser me, AppLocalizations l10n) 
           MenuPage(path: '/documents', icon: Icons.folder_copy_outlined, selected: Icons.folder_copy, label: l10n.companyDocs),
         if (canSendAnnouncements(me))
           MenuPage(path: '/announcements', icon: Icons.campaign_outlined, selected: Icons.campaign, label: l10n.announcements),
+      ],
+    ),
+    // WhatsApp chats (phase 3, 2026-12-20; developer only while built).
+    Workspace(
+      id: 'messages',
+      icon: Icons.chat_outlined,
+      selected: Icons.chat,
+      label: l10n.waTitle,
+      pages: [
+        if (isDeveloper(me))
+          MenuPage(path: '/whatsapp', icon: Icons.chat_outlined, selected: Icons.chat, label: l10n.waTitle),
+        if (isDeveloper(me))
+          MenuPage(
+            path: '/whatsapp/numbers',
+            icon: Icons.phone_android_outlined,
+            selected: Icons.phone_android,
+            label: l10n.waNumbersTitle,
+          ),
       ],
     ),
     // Odoo products (ERP plan step 4).

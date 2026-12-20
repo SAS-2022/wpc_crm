@@ -27,6 +27,7 @@ import 'dashboard_cards.dart';
 import 'progress_charts.dart';
 import 'stats.dart';
 import 'stats_widgets.dart';
+import '../attendance/poke.dart';
 import '../attendance/absence_screen.dart' show PendingAbsencesCard;
 import '../attendance/overtime_widgets.dart' show OvertimeApprovalsCard;
 import '../attendance/team_alerts_screen.dart' show TeamAlertsCard;
@@ -157,6 +158,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           // Overtime away from the site needs their home (2026-11-21).
           SetHomeLocationCard(me: me),
           const TrackingCard(),
+          // A manager poked them (late): "I'm on my way" (hidden when none).
+          const PokeBanner(),
           // Assigned to a work site: today's check-in / check-out.
           AttendanceCard(me: me),
           // Team follow-ups waiting for this person's action (hidden when none).
@@ -453,6 +456,8 @@ class _BackOfficeHome extends ConsumerWidget {
           SetHomeLocationCard(me: me),
           // Drivers share their location like the sales team: permissions / phone health.
           if (me.locationTracked) const TrackingCard(),
+          // A manager poked them (late): "I'm on my way" (hidden when none).
+          const PokeBanner(),
           // Today's check-in (big Check in / Check out button) and the month calendar.
           AttendanceCard(me: me, prominent: true),
           if (me.checksAttendance) MyAttendanceCalendar(me: me),

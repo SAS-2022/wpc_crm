@@ -13524,4 +13524,278 @@ class AppLocalizationsAr extends AppLocalizations {
   String invPdfFailed(int n) {
     return 'تعذّرت قراءة $n من Odoo (حاول مرة أخرى):';
   }
+
+  @override
+  String notifKamTaskAdded(String name, String task) {
+    return 'أضاف $name مهمة: «$task»';
+  }
+
+  @override
+  String notifKamTaskReopened(String name, String task) {
+    return 'أعاد $name فتح «$task»';
+  }
+
+  @override
+  String get kamTaskAddedByKam => 'أضافها مدير الحسابات';
+
+  @override
+  String kamTaskAddedBy(String name) {
+    return 'أضافها $name';
+  }
+
+  @override
+  String get kamTaskNew => 'مهمة جديدة';
+
+  @override
+  String get kamTaskMeetingLabel => 'الاجتماع';
+
+  @override
+  String get kamTaskTextLabel => 'المهمة';
+
+  @override
+  String get kamTaskAddedSaved => 'تمت إضافة المهمة';
+
+  @override
+  String get kamTaskReopenedSaved => 'أعيد فتح المهمة';
+
+  @override
+  String get kamTaskDeleteConfirm => 'حذف هذه المهمة؟';
+
+  @override
+  String get kamTaskOpenMeeting => 'فتح الاجتماع';
+
+  @override
+  String get kamTaskStatusOpen => 'مفتوحة';
+
+  @override
+  String get kamTaskStatusDone => 'منجزة';
+
+  @override
+  String get kamTaskNoMeeting => 'بدون اجتماع – مهمة خاصة بي';
+
+  @override
+  String get kamTaskEdit => 'تعديل المهمة';
+
+  @override
+  String get kamTaskSaved => 'تم حفظ المهمة';
+
+  @override
+  String get waTitle => 'واتساب';
+
+  @override
+  String get waNoChats =>
+      'لا توجد محادثات بعد. تظهر هنا الرسائل المرسلة إلى أرقام واتساب المتصلة.';
+
+  @override
+  String get waPickChat => 'اختر محادثة من القائمة.';
+
+  @override
+  String get waSearch => 'ابحث بالاسم أو الرقم أو العميل';
+
+  @override
+  String get waTypeMessage => 'اكتب رسالة';
+
+  @override
+  String get waSend => 'إرسال';
+
+  @override
+  String get waWindowClosed =>
+      'آخر رسالة من العميل كانت قبل أكثر من 24 ساعة. يسمح واتساب الآن برسالة قالب معتمدة فقط (في خطوة لاحقة).';
+
+  @override
+  String waWindowOpen(String time) {
+    return 'يمكنك الرد بحرية حتى $time';
+  }
+
+  @override
+  String get waFromPhone => 'أُرسلت من الهاتف';
+
+  @override
+  String get waFromHistory => 'سجل المحادثة';
+
+  @override
+  String get waOpenClient => 'فتح العميل';
+
+  @override
+  String get waNotAClient => 'لا يوجد عميل بهذا الرقم';
+
+  @override
+  String waSeveralClients(int n) {
+    return '$n عملاء لديهم هذا الرقم';
+  }
+
+  @override
+  String waSendFailed(String error) {
+    return 'لم تُرسل: $error';
+  }
+
+  @override
+  String waAttachment(String type) {
+    return '$type (يُعرض في خطوة لاحقة)';
+  }
+
+  @override
+  String get waToday => 'اليوم';
+
+  @override
+  String get waYesterday => 'أمس';
+
+  @override
+  String get waNumbersTitle => 'أرقام واتساب';
+
+  @override
+  String get waConnect => 'ربط واتساب';
+
+  @override
+  String get waConnecting => 'جارٍ الربط…';
+
+  @override
+  String get waConnectWebOnly => 'تُربط الأرقام من لوحة التحكم على الويب.';
+
+  @override
+  String get waLoadingSignup => 'جارٍ تحميل تسجيل Meta…';
+
+  @override
+  String get waNoNumbers => 'لم يُربط أي رقم واتساب بعد.';
+
+  @override
+  String get waChangeConfigId => 'تغيير معرّف إعداد التسجيل المضمّن';
+
+  @override
+  String get waConfigMissingTitle => 'لم يُجهّز التسجيل المضمّن بعد';
+
+  @override
+  String get waConfigMissingHelp =>
+      'في تطبيق Meta: Facebook Login for Business ← Configurations ← Create configuration، واختر \"WhatsApp Embedded Signup\". الصق معرّف الإعداد هنا.';
+
+  @override
+  String get waConfigIdLabel => 'معرّف الإعداد';
+
+  @override
+  String get waConfigIdHint => 'مثال: 1234567890123456';
+
+  @override
+  String get waConnectIntro =>
+      'تفتح نافذة تسجيل Meta. سجّل الدخول بحساب فيسبوك الذي يدير واتساب الشركة، واختر حساب الأعمال والرقم، وأكمل جميع الخطوات.';
+
+  @override
+  String get waModeCoexistence =>
+      'الاستمرار في استخدام تطبيق واتساب للأعمال على الهاتف';
+
+  @override
+  String get waModeCoexistenceHelp =>
+      'موصى به. يستمر المندوب في المحادثة من الهاتف، وتصل كل رسالة أيضًا إلى النظام مع محادثات آخر 6 أشهر.';
+
+  @override
+  String get waModeApiOnly => 'النظام فقط (رقم جديد)';
+
+  @override
+  String get waModeApiOnlyHelp =>
+      'لرقم غير مسجّل في واتساب بعد. يُستخدم بعدها من النظام فقط، وليس من تطبيق واتساب.';
+
+  @override
+  String get waNumberUsedBy => 'يستخدمه';
+
+  @override
+  String get waNobody => 'لا أحد';
+
+  @override
+  String get waConnectPopupNote =>
+      'اسمح بالنوافذ المنبثقة لهذا الموقع إذا طلب المتصفح ذلك.';
+
+  @override
+  String get waContinueWithMeta => 'المتابعة مع Meta';
+
+  @override
+  String get waConnectCancelled => 'أُغلق التسجيل قبل اكتماله. لم يُربط شيء.';
+
+  @override
+  String waConnectMetaError(String error) {
+    return 'أوقفت Meta التسجيل: $error';
+  }
+
+  @override
+  String get waConnectFailed => 'لم يتم الربط';
+
+  @override
+  String get waConnectedTitle => 'تم ربط الرقم';
+
+  @override
+  String get waConnectedWithProblems => 'تم الربط، لكن بعض الخطوات فشلت';
+
+  @override
+  String get waConnectedByHand => 'مربوط يدويًا في Meta (مثل رقم الاختبار)';
+
+  @override
+  String waConnectedOn(String time) {
+    return 'رُبط $time';
+  }
+
+  @override
+  String waLastMessageAt(String time) {
+    return 'آخر حدث رسائل $time';
+  }
+
+  @override
+  String get waStepSubscribe => 'الرسائل تصل إلى النظام';
+
+  @override
+  String get waStepContacts => 'تمت مشاركة جهات الاتصال';
+
+  @override
+  String get waStepHistory => 'طُلب سجل المحادثات';
+
+  @override
+  String get waStepRegister => 'تم تسجيل الرقم';
+
+  @override
+  String get poke => 'تنبيه';
+
+  @override
+  String pokeTooltip(String name) {
+    return 'تنبيه $name: تنبيه عالٍ على هاتفه';
+  }
+
+  @override
+  String pokeSent(String name) {
+    return 'تم تنبيه $name – يرنّ هاتفه بصوت عالٍ الآن.';
+  }
+
+  @override
+  String pokeTooSoon(int min) {
+    return 'تم التنبيه قبل قليل. يمكنك التنبيه مجددًا بعد $min دقيقة.';
+  }
+
+  @override
+  String pokeBanner(String names) {
+    return '$names بانتظارك – يرجى تسجيل الحضور.';
+  }
+
+  @override
+  String get pokeYourManager => 'مديرك';
+
+  @override
+  String get pokeOnMyWay => 'أنا في الطريق';
+
+  @override
+  String notifPoke(String name) {
+    return '$name بانتظارك – يرجى تسجيل الحضور الآن.';
+  }
+
+  @override
+  String notifPokeReply(String name) {
+    return '$name في الطريق.';
+  }
+
+  @override
+  String pokedBy(String name, String time) {
+    return 'نبّهه $name الساعة $time';
+  }
+
+  @override
+  String get pokeNoteLate =>
+      'التنبيه يرنّ هاتفه بصوت عالٍ (بصوت المنبه على أندرويد)، مرة كل 5 دقائق.';
+
+  @override
+  String get pokeTitle => 'مديرك ينبهك';
 }

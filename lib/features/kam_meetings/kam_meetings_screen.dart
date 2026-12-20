@@ -111,7 +111,11 @@ class _KamMeetingsScreenState extends ConsumerState<KamMeetingsScreen> {
                 icon: const Icon(Icons.add),
                 label: Text(l10n.kamNewMeeting),
               )
-            : null,
+            : FloatingActionButton.extended(
+                onPressed: () => showAddKamTaskDialog(context, ref),
+                icon: const Icon(Icons.add_task),
+                label: Text(l10n.kamAddTask),
+              ),
         body: Column(
           children: [
             if (manages && kams.isNotEmpty)

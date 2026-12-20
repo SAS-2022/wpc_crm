@@ -21804,6 +21804,468 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} couldn\'t be read from Odoo (try again):'**
   String invPdfFailed(int n);
+
+  /// No description provided for @notifKamTaskAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added a task: “{task}”'**
+  String notifKamTaskAdded(String name, String task);
+
+  /// No description provided for @notifKamTaskReopened.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} opened “{task}” again'**
+  String notifKamTaskReopened(String name, String task);
+
+  /// No description provided for @kamTaskAddedByKam.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by the KAM'**
+  String get kamTaskAddedByKam;
+
+  /// No description provided for @kamTaskAddedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by {name}'**
+  String kamTaskAddedBy(String name);
+
+  /// No description provided for @kamTaskNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New task'**
+  String get kamTaskNew;
+
+  /// No description provided for @kamTaskMeetingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting'**
+  String get kamTaskMeetingLabel;
+
+  /// No description provided for @kamTaskTextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get kamTaskTextLabel;
+
+  /// No description provided for @kamTaskAddedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Task added'**
+  String get kamTaskAddedSaved;
+
+  /// No description provided for @kamTaskReopenedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Task opened again'**
+  String get kamTaskReopenedSaved;
+
+  /// No description provided for @kamTaskDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this task?'**
+  String get kamTaskDeleteConfirm;
+
+  /// No description provided for @kamTaskOpenMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Open meeting'**
+  String get kamTaskOpenMeeting;
+
+  /// No description provided for @kamTaskStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get kamTaskStatusOpen;
+
+  /// No description provided for @kamTaskStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get kamTaskStatusDone;
+
+  /// No description provided for @kamTaskNoMeeting.
+  ///
+  /// In en, this message translates to:
+  /// **'No meeting – my own task'**
+  String get kamTaskNoMeeting;
+
+  /// No description provided for @kamTaskEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit task'**
+  String get kamTaskEdit;
+
+  /// No description provided for @kamTaskSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Task saved'**
+  String get kamTaskSaved;
+
+  /// No description provided for @waTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get waTitle;
+
+  /// No description provided for @waNoChats.
+  ///
+  /// In en, this message translates to:
+  /// **'No chats yet. Messages sent to the connected WhatsApp numbers appear here.'**
+  String get waNoChats;
+
+  /// No description provided for @waPickChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a chat on the left.'**
+  String get waPickChat;
+
+  /// No description provided for @waSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search name, number or client'**
+  String get waSearch;
+
+  /// No description provided for @waTypeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a message'**
+  String get waTypeMessage;
+
+  /// No description provided for @waSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get waSend;
+
+  /// No description provided for @waWindowClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer\'s last message was more than 24 hours ago. WhatsApp now allows only an approved template message (coming in a later step).'**
+  String get waWindowClosed;
+
+  /// No description provided for @waWindowOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'You can reply freely until {time}'**
+  String waWindowOpen(String time);
+
+  /// No description provided for @waFromPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'sent from the phone'**
+  String get waFromPhone;
+
+  /// No description provided for @waFromHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'chat history'**
+  String get waFromHistory;
+
+  /// No description provided for @waOpenClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Open client'**
+  String get waOpenClient;
+
+  /// No description provided for @waNotAClient.
+  ///
+  /// In en, this message translates to:
+  /// **'No client with this number'**
+  String get waNotAClient;
+
+  /// No description provided for @waSeveralClients.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} clients have this number'**
+  String waSeveralClients(int n);
+
+  /// No description provided for @waSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: {error}'**
+  String waSendFailed(String error);
+
+  /// No description provided for @waAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} (shown in a later step)'**
+  String waAttachment(String type);
+
+  /// No description provided for @waToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get waToday;
+
+  /// No description provided for @waYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get waYesterday;
+
+  /// No description provided for @waNumbersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp numbers'**
+  String get waNumbersTitle;
+
+  /// No description provided for @waConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect WhatsApp'**
+  String get waConnect;
+
+  /// No description provided for @waConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get waConnecting;
+
+  /// No description provided for @waConnectWebOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers are connected from the web dashboard.'**
+  String get waConnectWebOnly;
+
+  /// No description provided for @waLoadingSignup.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading Meta\'s sign-up…'**
+  String get waLoadingSignup;
+
+  /// No description provided for @waNoNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'No WhatsApp number is connected yet.'**
+  String get waNoNumbers;
+
+  /// No description provided for @waChangeConfigId.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the Embedded Signup configuration ID'**
+  String get waChangeConfigId;
+
+  /// No description provided for @waConfigMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Embedded Signup isn\'t set up yet'**
+  String get waConfigMissingTitle;
+
+  /// No description provided for @waConfigMissingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'In the Meta app: Facebook Login for Business → Configurations → Create configuration, login variation \"WhatsApp Embedded Signup\". Paste its configuration ID here.'**
+  String get waConfigMissingHelp;
+
+  /// No description provided for @waConfigIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration ID'**
+  String get waConfigIdLabel;
+
+  /// No description provided for @waConfigIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 1234567890123456'**
+  String get waConfigIdHint;
+
+  /// No description provided for @waConnectIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Meta\'s sign-up opens in a pop-up. Sign in with the Facebook account that manages the company\'s WhatsApp, pick the business portfolio and the number, and finish every step.'**
+  String get waConnectIntro;
+
+  /// No description provided for @waModeCoexistence.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep using the WhatsApp Business app on the phone'**
+  String get waModeCoexistence;
+
+  /// No description provided for @waModeCoexistenceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended. The salesperson keeps chatting on the phone; every message also comes to WPC, with the last 6 months of chats.'**
+  String get waModeCoexistenceHelp;
+
+  /// No description provided for @waModeApiOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'WPC only (new number)'**
+  String get waModeApiOnly;
+
+  /// No description provided for @waModeApiOnlyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For a number that isn\'t on WhatsApp yet. It can then be used only from WPC, not from a WhatsApp app.'**
+  String get waModeApiOnlyHelp;
+
+  /// No description provided for @waNumberUsedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by'**
+  String get waNumberUsedBy;
+
+  /// No description provided for @waNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get waNobody;
+
+  /// No description provided for @waConnectPopupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow pop-ups for this site if the browser asks.'**
+  String get waConnectPopupNote;
+
+  /// No description provided for @waContinueWithMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Meta'**
+  String get waContinueWithMeta;
+
+  /// No description provided for @waConnectCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-up was closed before it finished. Nothing was connected.'**
+  String get waConnectCancelled;
+
+  /// No description provided for @waConnectMetaError.
+  ///
+  /// In en, this message translates to:
+  /// **'Meta stopped the sign-up: {error}'**
+  String waConnectMetaError(String error);
+
+  /// No description provided for @waConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get waConnectFailed;
+
+  /// No description provided for @waConnectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Number connected'**
+  String get waConnectedTitle;
+
+  /// No description provided for @waConnectedWithProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, but some steps failed'**
+  String get waConnectedWithProblems;
+
+  /// No description provided for @waConnectedByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected by hand in Meta (e.g. the test number)'**
+  String get waConnectedByHand;
+
+  /// No description provided for @waConnectedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected {time}'**
+  String waConnectedOn(String time);
+
+  /// No description provided for @waLastMessageAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last message event {time}'**
+  String waLastMessageAt(String time);
+
+  /// No description provided for @waStepSubscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages come to WPC'**
+  String get waStepSubscribe;
+
+  /// No description provided for @waStepContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts shared'**
+  String get waStepContacts;
+
+  /// No description provided for @waStepHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat history requested'**
+  String get waStepHistory;
+
+  /// No description provided for @waStepRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Number registered'**
+  String get waStepRegister;
+
+  /// No description provided for @poke.
+  ///
+  /// In en, this message translates to:
+  /// **'Poke'**
+  String get poke;
+
+  /// No description provided for @pokeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Poke {name}: a loud alert on their phone'**
+  String pokeTooltip(String name);
+
+  /// No description provided for @pokeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was poked – their phone rings loudly now.'**
+  String pokeSent(String name);
+
+  /// No description provided for @pokeTooSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Poked a moment ago. You can poke again in {min} min.'**
+  String pokeTooSoon(int min);
+
+  /// No description provided for @pokeBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} is waiting for you – please check in.'**
+  String pokeBanner(String names);
+
+  /// No description provided for @pokeYourManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Your manager'**
+  String get pokeYourManager;
+
+  /// No description provided for @pokeOnMyWay.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m on my way'**
+  String get pokeOnMyWay;
+
+  /// No description provided for @notifPoke.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is waiting for you – please check in now.'**
+  String notifPoke(String name);
+
+  /// No description provided for @notifPokeReply.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on the way.'**
+  String notifPokeReply(String name);
+
+  /// No description provided for @pokedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Poked by {name} at {time}'**
+  String pokedBy(String name, String time);
+
+  /// No description provided for @pokeNoteLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Poke rings their phone loudly (alarm volume on Android), once every 5 minutes.'**
+  String get pokeNoteLate;
+
+  /// No description provided for @pokeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your manager poked you'**
+  String get pokeTitle;
 }
 
 class _AppLocalizationsDelegate

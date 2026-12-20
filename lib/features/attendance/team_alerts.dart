@@ -112,6 +112,7 @@ class TeamAlert {
     this.createdAt,
     this.topReached = false,
     this.dayOver = false,
+    this.pokes = const [],
   });
 
   final String id;
@@ -144,6 +145,9 @@ class TeamAlert {
   final DateTime? createdAt;
   final bool topReached;
   final bool dayOver;
+
+  /// Pokes sent from this follow-up (2026-12-20, poke.dart), oldest first.
+  final List<({String byId, DateTime at})> pokes;
 
   bool get escalated => level > 0;
 
@@ -188,6 +192,12 @@ class TeamAlert {
           : null,
       nextAt: time(d['nextAt']),
       createdAt: time(d['createdAt']),
+      pokes: [
+        if (d['pokes'] case final List l)
+          for (final p in l)
+            if (p is Map && p['byId'] is String && p['at'] is Timestamp)
+              (byId: p['byId'] as String, at: (p['at'] as Timestamp).toDate()),
+      ]..sort((a, b) => a.at.compareTo(b.at)),
       topReached: d['topReached'] == true,
       dayOver: d['dayOver'] == true,
     );

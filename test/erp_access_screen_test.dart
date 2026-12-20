@@ -14,7 +14,10 @@ import 'package:wpc_crm/l10n/app_localizations.dart';
 // while the people scroll under it.
 void main() {
   AppUser person(int i, UserRole role) => AppUser(
-        id: 'u$i', name: 'Person $i', email: 'p$i@x.com', phone: '', role: role, kamId: null, active: true);
+        id: 'u$i', name: 'Person $i',
+        // The page is the developer's only for now (erpForEveryone false).
+        email: i == 0 ? 'wissam.b@woodpanelsco.com' : 'p$i@x.com',
+        phone: '', role: role, kamId: null, active: true);
   final people = [for (var i = 0; i < 30; i++) person(i, i == 0 ? UserRole.gm : UserRole.salesExec)];
 
   for (final (w, lang) in [(1400.0, 'en'), (420.0, 'ar')]) {

@@ -97,6 +97,8 @@ class NotificationsScreen extends ConsumerWidget {
         NotificationType.attendanceCheckedIn => _checkIn(context, l10n, n, from, meId),
         NotificationType.attendanceLate => l10n.notifAttendanceLate(_clock(context, n.time)),
         NotificationType.teamAlert => _teamAlert(context, l10n, n, from, owner),
+        NotificationType.poke => l10n.notifPoke(from),
+        NotificationType.pokeReply => l10n.notifPokeReply(from),
         NotificationType.attendanceAtSite => l10n.notifAtSite(n.siteName, _clock(context, n.time)),
         NotificationType.overtimeStarted => switch (n.issue) {
             'driving' => n.ownerId == meId
@@ -167,6 +169,9 @@ class NotificationsScreen extends ConsumerWidget {
             ? l10n.notifKamTasksAdded(from, n.count, day)
             : l10n.notifKamMeeting(from, day, n.count),
         NotificationType.kamTaskDone => l10n.notifKamTaskDone(from, n.clientName, n.note),
+        NotificationType.kamTaskByKam => n.issue == 'reopened'
+            ? l10n.notifKamTaskReopened(from, n.clientName)
+            : l10n.notifKamTaskAdded(from, n.clientName),
         NotificationType.hrActionIssued => l10n.notifHrActionIssued(_hrKind(l10n, n.issue), n.note),
         NotificationType.hrActionAccepted => l10n.notifHrActionAccepted(owner, _hrKind(l10n, n.issue), n.note),
         NotificationType.loanRequested => l10n.notifLoanRequested(from, _loanKind(l10n, n.issue), '${n.count}', owner),
@@ -269,6 +274,7 @@ class NotificationsScreen extends ConsumerWidget {
                     NotificationType.clientVisitedByOther => Icons.storefront,
                     NotificationType.kamMeeting => Icons.handshake_outlined,
                     NotificationType.kamTaskDone => Icons.task_alt,
+                    NotificationType.kamTaskByKam => n.issue == 'reopened' ? Icons.undo : Icons.add_task,
                     NotificationType.hrActionIssued => Icons.gavel,
                     NotificationType.hrActionAccepted => Icons.verified_outlined,
                     NotificationType.loanRequested => Icons.request_quote_outlined,
@@ -290,6 +296,8 @@ class NotificationsScreen extends ConsumerWidget {
                     NotificationType.attendanceCheckedIn => Icons.how_to_reg,
                     NotificationType.attendanceLate => Icons.alarm,
                     NotificationType.teamAlert => Icons.assignment_late_outlined,
+                    NotificationType.poke => Icons.notifications_active,
+                    NotificationType.pokeReply => Icons.directions_run,
                     NotificationType.attendanceAtSite => Icons.warning_amber_rounded,
                     NotificationType.overtimeStarted || NotificationType.overtimeAsk => Icons.more_time,
                     NotificationType.absenceReported => absenceReasonIcon(AbsenceReason.fromKey(n.issue)),
@@ -375,7 +383,7 @@ class NotificationsScreen extends ConsumerWidget {
                       // The gate shows it until accepted.
                       case NotificationType.hrActionIssued:
                         context.go('/');
-                      case NotificationType.kamMeeting || NotificationType.kamTaskDone:
+                      case NotificationType.kamMeeting || NotificationType.kamTaskDone || NotificationType.kamTaskByKam:
                         context.push(n.ref.isEmpty ? '/kam-meetings' : '/kam-meetings/${n.ref}');
                       case NotificationType.hrActionAccepted:
                         if (n.ref.isNotEmpty) context.push('/hr/action/${n.ref}');
@@ -383,6 +391,10 @@ class NotificationsScreen extends ConsumerWidget {
                         context.push(n.ref.isEmpty ? '/hr' : '/hr/loan/${n.ref}');
                       case NotificationType.teamAlert:
                         context.push(n.ref.isEmpty ? '/team-alerts' : '/team-alerts/${n.ref}');
+                      case NotificationType.poke:
+                        context.go('/');
+                      case NotificationType.pokeReply:
+                        if (n.ref.isNotEmpty) context.push('/team-alerts/${n.ref}');
                       case NotificationType.registrationRequested:
                         context.push('/users/${n.ownerId}');
                       default:

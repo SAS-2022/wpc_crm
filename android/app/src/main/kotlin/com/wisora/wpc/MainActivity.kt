@@ -36,6 +36,7 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         createOvertimeChannel()
         createCommentChannel()
+        createPokeChannel()
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wpc/device").setMethodCallHandler { call, result ->
             when (call.method) {
                 "info" -> result.success(info())
@@ -43,6 +44,13 @@ class MainActivity : FlutterFragmentActivity() {
                 "openBatterySettings" -> result.success(openBatterySettings())
                 "scheduleWatchdog" -> {
                     TrackingWatchdogWorker.schedule(applicationContext)
+                    result.success(true)
+                }
+                // A poke while the app is open (FCM shows nothing then): ring + vibrate here.
+                "pokeRing" -> result.success(pokeRing())
+                // The app was opened: stop the poke alarm (poke.dart).
+                "pokeStop" -> {
+                    PokeAlarmService.stopFromApp(this)
                     result.success(true)
                 }
                 "cancelWatchdog" -> {
@@ -110,6 +118,39 @@ class MainActivity : FlutterFragmentActivity() {
             enableVibration(true)
         }
         manager.createNotificationChannel(channel)
+    }
+
+    /**
+     * Poke (2026-12-20): channel "poke_alarm" only vibrates and shows the
+     * text; the sound is played by the app itself on the ALARM stream
+     * (PokeAlarm.kt), because Android plays channel sounds as notifications.
+     * The first test channel "poke" (sound on the channel) is removed.
+     */
+    private fun createPokeChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (manager.getNotificationChannel("poke") != null) manager.deleteNotificationChannel("poke")
+        if (manager.getNotificationChannel("poke_ringing") != null) manager.deleteNotificationChannel("poke_ringing")
+        if (manager.getNotificationChannel("poke_alarm") != null) return
+        val arabic = Locale.getDefault().language == "ar"
+        val channel = NotificationChannel(
+            "poke_alarm",
+            if (arabic) "تنبيه المدير" else "Poke from your manager",
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = if (arabic) "تنبيه عالٍ من مديرك عند التأخر" else "A loud reminder from your manager when you are late"
+            setSound(null, null)
+            enableVibration(true)
+            vibrationPattern = PokeAlarm.VIBRATION
+            setBypassDnd(true)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+        manager.createNotificationChannel(channel)
+    }
+
+    private fun pokeRing(): Boolean {
+        PokeAlarm.play(this)
+        return true
     }
 
     private fun info(): Map<String, Any?> {
@@ -251,4 +292,5 @@ class MainActivity : FlutterFragmentActivity() {
         )
         return false
     }
+
 }

@@ -59,7 +59,39 @@ test('the KAM marks a task done only with a comment', async () => {
   await assertFails(updateDoc(doc(fs('kam'), 'kam_tasks/t1'), { status: 'done', comment: 'ok', doneAt: serverTimestamp(), text: 'other' }));
   await assertFails(updateDoc(doc(fs('kam2'), 'kam_tasks/t1'), { status: 'done', comment: 'ok', doneAt: serverTimestamp() }));
   await assertSucceeds(updateDoc(doc(fs('kam'), 'kam_tasks/t1'), { status: 'done', comment: 'Called, order next week', doneAt: serverTimestamp() }));
-  // Done: the KAM can't change it again; the SM reopens.
-  await assertFails(updateDoc(doc(fs('kam'), 'kam_tasks/t1'), { status: 'open' }));
+  // Done: the KAM may only open it again (comment kept), the SM too.
+  await assertFails(updateDoc(doc(fs('kam'), 'kam_tasks/t1'), { status: 'open', doneAt: null, text: 'other' }));
+  await assertFails(updateDoc(doc(fs('kam2'), 'kam_tasks/t1'), { status: 'open', doneAt: null }));
+  await assertSucceeds(updateDoc(doc(fs('kam'), 'kam_tasks/t1'), { status: 'open', doneAt: null }));
+  await assertSucceeds(updateDoc(doc(fs('kam'), 'kam_tasks/t1'), { status: 'done', comment: 'Done now', doneAt: serverTimestamp() }));
   await assertSucceeds(updateDoc(doc(fs('sm'), 'kam_tasks/t1'), { status: 'open', doneAt: null }));
+});
+
+test('the KAM adds tasks to their own meetings and deletes only those', async () => {
+  const task = (over = {}) => ({
+    meetingId: 'm1', kamId: 'kam', text: 'Visit Y', due: null, status: 'open', comment: '',
+    createdBy: 'kam', createdAt: serverTimestamp(), ...over,
+  });
+  await assertSucceeds(setDoc(doc(fs('kam'), 'kam_tasks/k1'), task()));
+  await assertSucceeds(setDoc(doc(fs('kam'), 'kam_tasks/k2'), task({ due: '2026-12-31' })));
+  await assertFails(setDoc(doc(fs('kam'), 'kam_tasks/k3'), task({ text: '  ' })));
+  await assertFails(setDoc(doc(fs('kam'), 'kam_tasks/k3'), task({ status: 'done' })));
+  await assertFails(setDoc(doc(fs('kam'), 'kam_tasks/k3'), task({ createdBy: 'sm' })));
+  await assertFails(setDoc(doc(fs('kam'), 'kam_tasks/k3'), task({ extra: 1 })));
+  // Someone else's meeting / for someone else.
+  await assertFails(setDoc(doc(fs('kam2'), 'kam_tasks/k3'), task({ kamId: 'kam2', createdBy: 'kam2' })));
+  await assertFails(setDoc(doc(fs('kam'), 'kam_tasks/k3'), task({ kamId: 'kam2' })));
+  await assertFails(setDoc(doc(fs('exec'), 'kam_tasks/k3'), task({ kamId: 'exec', createdBy: 'exec' })));
+  // Without a meeting; edits only text / due of their own.
+  await assertSucceeds(setDoc(doc(fs('kam'), 'kam_tasks/k4'), task({ meetingId: '' })));
+  await assertFails(setDoc(doc(fs('kam'), 'kam_tasks/k5'), task({ meetingId: 'nope' })));
+  await assertSucceeds(updateDoc(doc(fs('kam'), 'kam_tasks/k4'), { text: 'Visit Z', due: '2027-01-05' }));
+  await assertFails(updateDoc(doc(fs('kam'), 'kam_tasks/k4'), { text: ' ' }));
+  await assertFails(updateDoc(doc(fs('kam'), 'kam_tasks/k4'), { text: 'a', kamId: 'kam2' }));
+  await assertFails(updateDoc(doc(fs('kam2'), 'kam_tasks/k4'), { text: 'b' }));
+  await assertFails(updateDoc(doc(fs('kam'), 'kam_tasks/t1'), { text: 'SM task changed' }));
+  // Deletes their own, never the SM's.
+  await assertFails(deleteDoc(doc(fs('kam2'), 'kam_tasks/k1')));
+  await assertSucceeds(deleteDoc(doc(fs('kam'), 'kam_tasks/k1')));
+  await assertFails(deleteDoc(doc(fs('kam'), 'kam_tasks/t1')));
 });

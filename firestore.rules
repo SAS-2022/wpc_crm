@@ -325,9 +325,26 @@ service cloud.firestore {
       allow read: if isAdmin() || (active() && resource.data.kamId == request.auth.uid);
       allow write: if isAdmin();
     }
+    // The KAM (2026-12-20, user): marks a task done (comment required),
+    // opens a done one again, adds tasks for themselves (meetingId '' = no
+    // meeting, else one of their own meetings), edits the text / due day of
+    // and deletes the tasks they added themselves — no approval.
     match /kam_tasks/{taskId} {
       allow read: if isAdmin() || (active() && resource.data.kamId == request.auth.uid);
-      allow create, delete: if isAdmin();
+      allow create: if isAdmin()
+        || (active() && request.resource.data.kamId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['meetingId', 'kamId', 'text', 'due', 'status', 'comment', 'createdBy', 'createdAt'])
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.status == 'open'
+          && request.resource.data.comment == ''
+          && request.resource.data.text is string && request.resource.data.text.trim().size() > 0
+          && (request.resource.data.get('due', null) == null || request.resource.data.due is string)
+          && request.resource.data.meetingId is string
+          && (request.resource.data.meetingId == ''
+            || get(/databases/$(database)/documents/kam_meetings/$(request.resource.data.meetingId)).data.kamId == request.auth.uid));
+      allow delete: if isAdmin()
+        || (active() && resource.data.kamId == request.auth.uid && resource.data.get('createdBy', '') == request.auth.uid);
       allow update: if isAdmin()
         || (active() && resource.data.kamId == request.auth.uid
           && resource.data.status == 'open'
@@ -335,7 +352,17 @@ service cloud.firestore {
           && request.resource.data.comment is string
           && request.resource.data.comment.trim().size() > 0
           && request.resource.data.doneAt == request.time
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'comment', 'doneAt']));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'comment', 'doneAt']))
+        || (active() && resource.data.kamId == request.auth.uid
+          && resource.data.status == 'done'
+          && request.resource.data.status == 'open'
+          && request.resource.data.doneAt == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt']))
+        || (active() && resource.data.kamId == request.auth.uid
+          && resource.data.get('createdBy', '') == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.trim().size() > 0
+          && (request.resource.data.get('due', null) == null || request.resource.data.due is string)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'due']));
     }
 
     // Projects (2026-11-17): the sales team, SM and GM add, view and edit
@@ -944,6 +971,20 @@ service cloud.firestore {
     }
     // CRM client → Odoo customer on the TEST copy (2026-12-18): the link /
     // sync state per client, written by functions only.
+    // WhatsApp (phase 3, 2026-12-20): chats of the connected numbers, written by
+    // functions only (waWebhook / waSend); developer only while built.
+    match /wa_chats/{id} {
+      allow read: if isDeveloper();
+      allow write: if false;
+      match /messages/{m} {
+        allow read: if isDeveloper();
+        allow write: if false;
+      }
+    }
+    match /wa_numbers/{id} {
+      allow read: if isDeveloper();
+      allow write: if false;
+    }
     match /odoo_test_links/{id} {
       // + whoever added the client (snackbar "added to Odoo").
       allow read: if erpLevel('sales') != 'none'

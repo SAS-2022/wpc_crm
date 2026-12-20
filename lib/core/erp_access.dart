@@ -249,9 +249,17 @@ class ErpAccess {
   static ErpAccess defaultsFor(AppUser u) => u.roles.map(roleDefault).fold(none, (s, x) => s.merge(x));
 }
 
+/// ERP / Odoo for everyone (2026-12-20, user: "I don't want the Odoo part to
+/// be available for anyone except my account for now"). While false, only the
+/// developer account sees anything ERP / Odoo, whatever /erp/access says (the
+/// settings are kept for later). Keep in step with ERP_FOR_EVERYONE in
+/// functions/index.js.
+const erpForEveryone = false;
+
 /// What [me] may see: the developer account everything, inactive nothing.
 ErpAccess erpAccessOf(AppUser? me) {
   if (me == null || !me.active) return ErpAccess.none;
   if (isDeveloper(me)) return ErpAccess.full;
+  if (!erpForEveryone) return ErpAccess.none;
   return me.erpAccess;
 }

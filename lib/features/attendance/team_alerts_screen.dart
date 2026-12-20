@@ -9,6 +9,8 @@ import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../users/users_repository.dart';
 import 'team_alerts.dart';
+import 'attendance_repository.dart';
+import 'poke.dart';
 
 /// "08:15" → "8:15 AM" in the reader's language.
 String _clock(BuildContext context, String hhmm) {
@@ -334,6 +336,15 @@ class _TeamAlertScreenState extends ConsumerState<TeamAlertScreen> {
                             onPressed: () => requestPath == '/' ? context.go('/') : context.push(requestPath),
                           ),
                         ),
+                      // Poke (2026-12-20): a loud alert on the late person's phone.
+                      for (final p in a.pokes)
+                        Text(l10n.pokedBy(users[p.byId]?.name ?? '', time.format(p.at)), style: theme.textTheme.bodySmall),
+                      if (a.kind == TeamAlertKind.late && a.canAct(me.id) && a.date == attendanceDay(DateTime.now())) ...[
+                        const SizedBox(height: 8),
+                        PokeButton(uid: a.uid, name: person?.name ?? '', alertId: a.id),
+                        const SizedBox(height: 4),
+                        Text(l10n.pokeNoteLate, style: theme.textTheme.bodySmall),
+                      ],
                     ],
                   ),
                 ),
