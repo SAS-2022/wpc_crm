@@ -224,15 +224,24 @@ List<Workspace> webWorkspaces(WidgetRef ref, AppUser me, AppLocalizations l10n) 
       selected: Icons.chat,
       label: l10n.waTitle,
       pages: [
-        if (isDeveloper(me))
+        if (seesOdoo(me))
           MenuPage(path: '/whatsapp', icon: Icons.chat_outlined, selected: Icons.chat, label: l10n.waTitle),
-        if (isDeveloper(me))
+        if (seesOdoo(me))
           MenuPage(
             path: '/whatsapp/numbers',
             icon: Icons.phone_android_outlined,
             selected: Icons.phone_android,
             label: l10n.waNumbersTitle,
           ),
+        if (seesOdoo(me))
+          MenuPage(
+            path: '/whatsapp/templates',
+            icon: Icons.description_outlined,
+            selected: Icons.description,
+            label: l10n.waTemplatesTitle,
+          ),
+        if (seesOdoo(me))
+          MenuPage(path: '/whatsapp/news', icon: Icons.campaign_outlined, selected: Icons.campaign, label: l10n.waNewsTitle),
       ],
     ),
     // Odoo products (ERP plan step 4).
@@ -272,7 +281,7 @@ List<Workspace> webWorkspaces(WidgetRef ref, AppUser me, AppLocalizations l10n) 
           MenuPage(path: '/erp/access', icon: Icons.admin_panel_settings_outlined, selected: Icons.admin_panel_settings, label: l10n.erpAccessTitle),
           MenuPage(path: '/erp/odoo-users', icon: Icons.manage_accounts_outlined, selected: Icons.manage_accounts, label: l10n.odooUsersTitle),
         ],
-        if (isDeveloper(me))
+        if (seesOdoo(me))
           MenuPage(path: '/odoo', icon: Icons.sync_alt, label: l10n.odooPage),
       ],
     ),

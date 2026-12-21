@@ -13,6 +13,7 @@ import '../erp/kit/erp_format.dart';
 import '../erp/kit/erp_record_page.dart';
 import '../erp/kit/erp_spec.dart';
 import '../erp/kit/erp_table.dart';
+import '../whatsapp/wa_send_doc.dart';
 import 'odoo_client_data.dart';
 import 'odoo_specs.dart';
 
@@ -92,7 +93,22 @@ class OdooOrderPage extends StatelessWidget {
         ErpTile(l10n.odooVat, erpMoney(context, o.tax, o.currency)),
         ErpTile(l10n.odooTotal, erpMoney(context, o.total, o.currency)),
       ],
-      actions: [if (showPdf) OdooOrderPdfButton(order: o, clientId: clientId, fetch: fetchPdf), ...extraActions],
+      actions: [
+        if (showPdf) OdooOrderPdfButton(order: o, clientId: clientId, fetch: fetchPdf),
+        // WhatsApp (2026-12-21): quotations with the quotation template.
+        if (showPdf && o.isQuotation)
+          WaSendDocButton(
+            request: () => WaSendDocRequest(
+              key: 'quotation',
+              clientId: clientId.isNotEmpty ? clientId : o.clientId,
+              customer: o.customer.isNotEmpty ? o.customer : clientName,
+              values: [o.name, waDay(o.validity)],
+              fileName: '${o.name}.pdf',
+              loadPdf: () async => (await (fetchPdf?.call() ?? fetchOdooOrderPdf(clientId, o.id)))?.$2,
+            ),
+          ),
+        ...extraActions,
+      ],
       tabs: [
         ErpRecordTab(l10n.erpTabLines, _Lines(order: o)),
         ErpRecordTab(

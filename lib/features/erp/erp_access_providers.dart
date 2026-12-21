@@ -57,7 +57,7 @@ bool erpCanRead(Ref ref, String collection) => erpLevelFor(ref.watch(erpAccessPr
 
 /// Settings → ERP access: the sales manager / GM (and the developer).
 bool canSetErpAccess(AppUser? me) =>
-    me != null && me.active && (isDeveloper(me) || (erpForEveryone && me.can.isAdmin));
+    me != null && me.active && (seesOdoo(me) || (erpForEveryone && me.can.isAdmin));
 
 /// Which ERP page [location] is and whether [a] / [me] may open it; null =
 /// not an ERP page. Same areas as the workspaces in app_shell.dart.
@@ -83,6 +83,6 @@ bool? erpAllowsLocation(AppUser me, ErpAccess a, String loc) {
   if (under('/erp/purchase/receipts')) return a.receipts;
   if (under('/erp/purchase')) return a.can(ErpArea.purchasing);
   if (loc == '/odoo/analytics') return a.salesAll;
-  if (under('/erp')) return isDeveloper(me);
+  if (under('/erp')) return seesOdoo(me);
   return null;
 }

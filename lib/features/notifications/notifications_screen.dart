@@ -97,7 +97,7 @@ class NotificationsScreen extends ConsumerWidget {
         NotificationType.attendanceCheckedIn => _checkIn(context, l10n, n, from, meId),
         NotificationType.attendanceLate => l10n.notifAttendanceLate(_clock(context, n.time)),
         NotificationType.teamAlert => _teamAlert(context, l10n, n, from, owner),
-        NotificationType.poke => l10n.notifPoke(from),
+        NotificationType.poke => n.issue == 'general' ? l10n.notifPokeGeneral(from) : l10n.notifPoke(from),
         NotificationType.pokeReply => l10n.notifPokeReply(from),
         NotificationType.attendanceAtSite => l10n.notifAtSite(n.siteName, _clock(context, n.time)),
         NotificationType.overtimeStarted => switch (n.issue) {

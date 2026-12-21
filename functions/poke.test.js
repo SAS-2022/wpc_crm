@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { POKE_GAP_MS, mayPoke, pokeWait, pokersOf } = require('./poke');
+const { POKE_GAP_MS, mayPoke, pokeWait, pokersOf, pokeIssue } = require('./poke');
 
 const base = { callerId: 'm1', callerRoles: ['logistics_manager'], targetId: 'w1', managerIds: [], alert: null };
 
@@ -31,4 +31,14 @@ test('one poke every 5 minutes', () => {
 test('replies go to each poker once, newest first', () => {
   assert.deepEqual(pokersOf([{ byId: 'a', at: 1 }, { byId: 'b', at: 3 }, { byId: 'a', at: 5 }, {}]), ['a', 'b']);
   assert.deepEqual(pokersOf(undefined), []);
+});
+
+test('a checked-in person or one without attendance gets the general text', () => {
+  const worker = { attendanceRequired: true, workSiteIds: ['s1'] };
+  assert.equal(pokeIssue({ target: worker, attendance: null, alert: null }), 'late');
+  assert.equal(pokeIssue({ target: worker, attendance: { events: [{ type: 'in' }] }, alert: null }), 'general');
+  assert.equal(pokeIssue({ target: worker, attendance: { checkInAt: 1 }, alert: null }), 'general');
+  assert.equal(pokeIssue({ target: { workSiteIds: [] }, attendance: null, alert: null }), 'general');
+  assert.equal(pokeIssue({ target: { attendanceRequired: false, workSiteIds: ['s1'] }, attendance: null, alert: null }), 'general');
+  assert.equal(pokeIssue({ target: {}, attendance: { checkInAt: 1 }, alert: { status: 'open', kind: 'late' } }), 'late');
 });

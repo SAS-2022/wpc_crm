@@ -259,7 +259,7 @@ const erpForEveryone = false;
 /// What [me] may see: the developer account everything, inactive nothing.
 ErpAccess erpAccessOf(AppUser? me) {
   if (me == null || !me.active) return ErpAccess.none;
-  if (isDeveloper(me)) return ErpAccess.full;
+  if (seesOdoo(me)) return ErpAccess.full;
   if (!erpForEveryone) return ErpAccess.none;
   return me.erpAccess;
 }

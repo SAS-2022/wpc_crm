@@ -21,6 +21,9 @@ service cloud.firestore {
     // The SM who also develops the app (2026-11-08): tests HR features on
     // their own record. Same list as `developerEmails` in app_user.dart.
     function isDeveloper() { return active() && request.auth.token.email == 'wissam.b@woodpanelsco.com'; }
+    // Odoo / ERP / WhatsApp: the developer account and every GM (2026-12-21,
+    // user: the GM sees what the SM sees). = odooViewerDoc in functions/index.js.
+    function odooViewer() { return isDeveloper() || (active() && hasRole(['gm'])); }
     function isHrArea() { return active() && hasRole(['hr', 'gm', 'sales_manager']); }
     // Managers (2026-10-23): manager roles, people marked "Is a manager" and
     // warehouse supervisors. They read attendance and reported absences;
@@ -837,7 +840,7 @@ service cloud.firestore {
     // written by the sync and kept up to date by erpOwners* functions.
     // The developer account always reads everything.
     function erpLevel(area) {
-      return isDeveloper() ? 'all' : (active() ? me().get('erpAccess', {}).get(area, 'none') : 'none');
+      return odooViewer() ? 'all' : (active() ? me().get('erpAccess', {}).get(area, 'none') : 'none');
     }
     function erpAny() {
       return erpLevel('products') != 'none' || erpLevel('sales') != 'none' || erpLevel('stock') != 'none'
@@ -855,7 +858,7 @@ service cloud.firestore {
       allow write: if false;
     }
     match /erp_product_costs/{id} {
-      allow read: if isDeveloper() || (active() && me().get('erpAccess', {}).get('costs', false) == true);
+      allow read: if odooViewer() || (active() && me().get('erpAccess', {}).get('costs', false) == true);
       allow write: if false;
     }
     // erp_meta/odooUsers is also read by the sales manager / GM who link
@@ -929,7 +932,7 @@ service cloud.firestore {
             && request.resource.data.kind in ['receipt.validate', 'receipt.return', 'receipt.photos']
             && request.resource.data.keys().hasOnly(['kind', 'target', 'byId', 'at', 'status', 'pickingId',
                  'baseWriteDate', 'lines', 'backorder', 'reason', 'reasonNote', 'photos'])));
-      allow read: if active() && (resource.data.byId == request.auth.uid || isDeveloper());
+      allow read: if active() && (resource.data.byId == request.auth.uid || odooViewer());
       allow update, delete: if false;
     }
     // Orders made from WPC on the test copy (read back by the function).
@@ -974,15 +977,15 @@ service cloud.firestore {
     // WhatsApp (phase 3, 2026-12-20): chats of the connected numbers, written by
     // functions only (waWebhook / waSend); developer only while built.
     match /wa_chats/{id} {
-      allow read: if isDeveloper();
+      allow read: if odooViewer();
       allow write: if false;
       match /messages/{m} {
-        allow read: if isDeveloper();
+        allow read: if odooViewer();
         allow write: if false;
       }
     }
     match /wa_numbers/{id} {
-      allow read: if isDeveloper();
+      allow read: if odooViewer();
       allow write: if false;
     }
     match /odoo_test_links/{id} {
@@ -1060,7 +1063,7 @@ service cloud.firestore {
     }
     match /erp_test_landed_values/{id} {
       allow read: if erpLevel('purchasing') == 'all'
-        && (isDeveloper() || me().get('erpAccess', {}).get('costs', false) == true);
+        && (odooViewer() || me().get('erpAccess', {}).get('costs', false) == true);
       allow write: if false;
     }
     match /erp_test_vendor_payments/{id} {

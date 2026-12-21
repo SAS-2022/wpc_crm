@@ -173,7 +173,7 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
         };
 
     Widget levelCell(AppUser p, ErpArea area) {
-      final dev = isDeveloper(p);
+      final dev = seesOdoo(p);
       final a = dev ? ErpAccess.full : p.erpAccess;
       final value = a.of(area);
       return DropdownButton<ErpLevel>(
@@ -195,7 +195,7 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
 
     Widget personCell(AppUser p) {
       final o = p.odooUserId == null ? null : odoo[p.odooUserId];
-      final dev = isDeveloper(p);
+      final dev = seesOdoo(p);
       return Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
         Text(
@@ -213,8 +213,8 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
     }
 
     Widget switchCell(AppUser p, bool on, bool Function() enabled, ErpAccess Function(bool v) change) => Switch(
-          value: isDeveloper(p) || on,
-          onChanged: isDeveloper(p) || _busy || !enabled() ? null : (v) => _save(p.id, change(v)),
+          value: seesOdoo(p) || on,
+          onChanged: seesOdoo(p) || _busy || !enabled() ? null : (v) => _save(p.id, change(v)),
         );
     Widget hinted(String label, String hint) => Tooltip(message: hint, child: Text(label));
 
@@ -249,11 +249,11 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
             alignment: AlignmentDirectional.centerStart,
             child: TextButton(
               // Only matters with Stock "all" (receiving / returns).
-              onPressed: isDeveloper(p) || _busy || p.erpAccess.of(ErpArea.stock) != ErpLevel.all || warehouses.isEmpty
+              onPressed: seesOdoo(p) || _busy || p.erpAccess.of(ErpArea.stock) != ErpLevel.all || warehouses.isEmpty
                   ? null
                   : () => _pickWarehouses(p, warehouses),
               child: Text(
-                isDeveloper(p) || p.erpAccess.warehouses.isEmpty
+                seesOdoo(p) || p.erpAccess.warehouses.isEmpty
                     ? l10n.erpAccessAllWarehouses
                     : [
                         for (final id in p.erpAccess.warehouses)
@@ -263,7 +263,7 @@ class _ErpAccessScreenState extends ConsumerState<ErpAccessScreen> {
               ),
             ),
           )),
-      _Col(const SizedBox.shrink(), 52, (p) => isDeveloper(p) || p.erpAccess == ErpAccess.defaultsFor(p)
+      _Col(const SizedBox.shrink(), 52, (p) => seesOdoo(p) || p.erpAccess == ErpAccess.defaultsFor(p)
           ? const SizedBox.shrink()
           : IconButton(
               tooltip: l10n.erpAccessUseDefault,

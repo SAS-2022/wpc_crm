@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../odoo/odoo_client_data.dart';
 import '../../odoo/odoo_order_page.dart' show sharePdf;
+import '../../whatsapp/wa_send_doc.dart';
 import '../kit/erp_format.dart';
 import '../kit/erp_list_view.dart';
 import '../kit/erp_record_page.dart';
@@ -556,6 +557,18 @@ class ErpInvoiceScreen extends ConsumerWidget {
           TestDocPdfButton(delivery: false, id: inv.id, enabled: inv.state == 'posted')
         else
           _InvoicePdfButton(invoice: inv),
+        // WhatsApp (2026-12-21): confirmed invoices with the invoice template.
+        if (!test && inv.isPosted && !inv.refund && inv.hasPdf)
+          WaSendDocButton(
+            request: () => WaSendDocRequest(
+              key: 'invoice',
+              clientId: inv.clientId,
+              customer: inv.customer,
+              values: [inv.name, waDay(inv.day), waMoney(inv.total, inv.currency)],
+              fileName: '${inv.name.replaceAll('/', '_')}.pdf',
+              loadPdf: () async => (await fetchOdooInvoicePdf(inv.id))?.$2,
+            ),
+          ),
         if (orderId != null)
           OutlinedButton.icon(
             onPressed: () => context.push(test ? '/erp/sales/test/$orderId' : '/erp/sales/orders/$orderId'),

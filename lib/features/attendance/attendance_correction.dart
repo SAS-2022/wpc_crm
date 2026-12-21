@@ -68,7 +68,7 @@ Future<void> showAttendanceDaySheet(
                 if (d == null || !d.checkedIn) ...[
                   Text(l10n.notCheckedIn),
                   // Poke (2026-12-20): today, not in, no absence reported.
-                  if (attendanceDay(day) == attendanceDay(DateTime.now()) && absence == null && me != null && me.id != person.id) ...[
+                  if (attendanceDay(day) == attendanceDay(DateTime.now()) && me != null && (absence == null || me.can.isAdmin) && me.id != person.id) ...[
                     const SizedBox(height: 8),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -78,6 +78,9 @@ Future<void> showAttendanceDaySheet(
                   ],
                 ] else ...[
                   Text(l10n.checkedInSince(time.format(d.checkInAt!), sites[d.siteId] ?? '')),
+                  // SM / GM poke anyone, checked in or not (2026-12-21, user).
+                  if (isToday && me != null && me.can.isAdmin && me.id != person.id)
+                    Align(alignment: AlignmentDirectional.centerStart, child: PokeButton(uid: person.id, name: person.name)),
                   if (d.checkInEventAt != null) Text(l10n.arrivedByGps(time.format(d.checkInEventAt!))),
                   if (d.closed)
                     Text('${l10n.checkedOutAt(time.format(d.checkOutAt!))} · ${checkOutTypeLabel(l10n, d.checkOutType)}'),

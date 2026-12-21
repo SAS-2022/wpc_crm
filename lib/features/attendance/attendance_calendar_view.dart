@@ -7,6 +7,8 @@ import '../../l10n/app_localizations.dart';
 import '../hr/leave_repository.dart';
 import '../hr/leave_rules.dart';
 import '../tracking/work_hours.dart';
+import 'package:go_router/go_router.dart';
+
 import 'absence.dart';
 import 'absence_sheet.dart' show absenceReasonLabel, absenceStatusText;
 import 'attendance_calendar.dart';
@@ -81,6 +83,19 @@ class _MyAttendanceCalendarState extends ConsumerState<MyAttendanceCalendar> {
               if ((d == null || !d.checkedIn) && absence != null) ...[
                 if (absence.note.isNotEmpty) Text(absence.note),
                 Text(absenceStatusText(l10n, absence)),
+                // The absence page: documents (e.g. the medical report) can
+                // still be attached while it waits (2026-12-21, user).
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      context.push('/absence/${absence.id}');
+                    },
+                    icon: Icon(absence.pending ? Icons.attach_file : Icons.open_in_new),
+                    label: Text(absence.pending ? l10n.attachDocument : l10n.openAbsence),
+                  ),
+                ),
               ],
             ],
           ),

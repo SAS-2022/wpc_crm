@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/app_user.dart';
 import '../../core/providers.dart';
+import '../../core/text_input_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../users/users_repository.dart';
 import 'wa_numbers.dart';
@@ -385,10 +386,27 @@ class _NumberCard extends StatelessWidget {
             const Icon(Icons.phone_android),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                [n.shownNumber, n.verifiedName].where((s) => s.isNotEmpty).join(' · '),
-                style: theme.textTheme.titleMedium,
-              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (n.label.isNotEmpty) Text(n.label, style: theme.textTheme.titleMedium),
+                Text(
+                  [n.shownNumber, n.verifiedName].where((s) => s.isNotEmpty).join(' · '),
+                  style: n.label.isNotEmpty ? theme.textTheme.bodyMedium : theme.textTheme.titleMedium,
+                ),
+              ]),
+            ),
+            IconButton(
+              tooltip: l10n.waNumberName,
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () async {
+                final v = await showTextInputDialog(
+                  context,
+                  title: l10n.waNumberName,
+                  initialText: n.label,
+                  hint: l10n.waNumberNameHint,
+                  maxLines: 1,
+                );
+                if (v != null) await setWaNumberLabel(n.id, v.trim());
+              },
             ),
             if (n.quality.isNotEmpty) Chip(label: Text(n.quality), visualDensity: VisualDensity.compact),
           ]),
@@ -400,6 +418,15 @@ class _NumberCard extends StatelessWidget {
             Text(l10n.waLastMessageAt(fmt.format(n.lastEventAt!)), style: theme.textTheme.bodySmall),
           for (final s in n.failedSteps) _StepRow(step: s),
           const SizedBox(height: 8),
+          // The one number that sends news (2026-12-21, user).
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            value: n.broadcast,
+            title: Text(l10n.waBroadcastNumber),
+            subtitle: Text(l10n.waBroadcastNumberHelp),
+            onChanged: (v) => setWaBroadcastNumber(n.id, v),
+          ),
           Row(children: [
             Text('${l10n.waNumberUsedBy}: '),
             PopupMenuButton<String>(

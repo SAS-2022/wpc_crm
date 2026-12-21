@@ -296,6 +296,12 @@ const hrUserFields = [
 const developerEmails = {'wissam.b@woodpanelsco.com'};
 bool isDeveloper(AppUser? u) => u != null && u.active && developerEmails.contains(u.email.toLowerCase());
 
+/// Odoo / ERP / WhatsApp while they're closed to everyone else: the developer
+/// account and, since 2026-12-21 (user: "the same option and visible classes
+/// for GM as SM"), every active GM (main or extra role). Same as
+/// `odooViewer()` in firestore.rules and `odooViewerDoc` in functions/index.js.
+bool seesOdoo(AppUser? u) => isDeveloper(u) || (u != null && u.active && u.hasRole(UserRole.gm));
+
 class AppUser {
   const AppUser({
     required this.id,

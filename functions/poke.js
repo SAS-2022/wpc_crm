@@ -44,4 +44,16 @@ function pokersOf(pokes) {
   return out;
 }
 
-module.exports = { POKE_GAP_MS, mayPoke, pokeWait, pokersOf };
+/**
+ * 'late' = "please check in" (not checked in today, checks attendance, or
+ * poked from a late follow-up); 'general' = "… is asking for you" (2026-12-21,
+ * user: SM / GM poke anyone, checked in or not).
+ */
+function pokeIssue({ target, attendance, alert }) {
+  if (alert && alert.status === 'open' && alert.kind === 'late') return 'late';
+  const checkedIn = !!attendance && (!!attendance.checkInAt || (attendance.events || []).length > 0);
+  const checksAttendance = target?.attendanceRequired !== false && (target?.workSiteIds || []).length > 0;
+  return checksAttendance && !checkedIn ? 'late' : 'general';
+}
+
+module.exports = { POKE_GAP_MS, mayPoke, pokeWait, pokersOf, pokeIssue };

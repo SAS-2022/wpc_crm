@@ -136,7 +136,7 @@ class _ProductImportScreenState extends ConsumerState<ProductImportScreen> {
           Text(l10n.productImportHelp, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 12),
           // The Odoo mirror replaces the export file (developer only for now).
-          if (isDeveloper(ref.watch(currentUserProvider).value)) ...[
+          if (seesOdoo(ref.watch(currentUserProvider).value)) ...[
             FilledButton.icon(
               onPressed: _reading || _committing ? null : _fromOdoo,
               icon: const Icon(Icons.sync),

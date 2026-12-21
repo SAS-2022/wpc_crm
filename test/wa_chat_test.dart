@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wpc_crm/features/clients/client.dart';
+import 'package:wpc_crm/features/whatsapp/wa_audio_state.dart';
 import 'package:wpc_crm/features/whatsapp/wa_chat.dart';
 
 Client _client(String id, {String phone = '', String mobile = '', List<ClientContact> contacts = const []}) =>
@@ -68,5 +69,43 @@ void main() {
   test('status values', () {
     expect(waStatusOf('read'), WaStatus.read);
     expect(waStatusOf(null), WaStatus.none);
+  });
+
+  test('media state: saved, saving, failed, not kept', () {
+    final now = DateTime(2026, 12, 21, 10);
+    WaMessage msg({String via = 'live', String path = '', String error = '', String id = 'm1', DateTime? at}) => WaMessage(
+          id: 'x', dir: 'in', via: via, type: 'image', mediaId: id, mediaPath: path, mediaError: error, at: at ?? now,
+        );
+    expect(msg(id: '').mediaState(now), WaMediaState.none);
+    expect(msg(path: 'wa_media/a/b.jpg').mediaState(now), WaMediaState.saved);
+    expect(msg().mediaState(now), WaMediaState.saving);
+    expect(msg(via: 'phone').mediaState(now), WaMediaState.saving);
+    expect(msg(at: now.subtract(const Duration(hours: 1))).mediaState(now), WaMediaState.notKept);
+    expect(msg(via: 'history').mediaState(now), WaMediaState.notKept);
+    expect(msg(error: 'tooBig').mediaState(now), WaMediaState.tooBig);
+    expect(msg(error: 'gone').mediaState(now), WaMediaState.failed);
+  });
+
+  test('voice notes play the M4A copy when there is one', () {
+    const ogg = WaMessage(id: 'x', dir: 'in', via: 'live', type: 'audio', mediaId: 'm', mediaPath: 'a.ogg');
+    expect(ogg.playPath, 'a.ogg');
+    const both = WaMessage(id: 'x', dir: 'in', via: 'live', type: 'audio', mediaId: 'm', mediaPath: 'a.ogg', m4aPath: 'a.m4a');
+    expect(both.playPath, 'a.m4a');
+  });
+
+  test('voice player: clock, speed, progress', () {
+    expect(waClock(const Duration(seconds: 7)), '0:07');
+    expect(waClock(const Duration(seconds: 65)), '1:05');
+    expect(waClock(const Duration(seconds: 3723)), '1:02:03');
+    expect(nextWaSpeed(1), 1.5);
+    expect(nextWaSpeed(1.5), 2);
+    expect(nextWaSpeed(2), 1);
+    const st = WaAudioState(key: 'm', position: Duration(seconds: 2));
+    expect(st.fraction(null), 0);
+    expect(st.fraction(const Duration(seconds: 8)), 0.25);
+    const loaded = WaAudioState(key: 'm', position: Duration(seconds: 3), duration: Duration(seconds: 6));
+    expect(loaded.fraction(const Duration(seconds: 100)), 0.5);
+    const msg = WaMessage(id: 'x', dir: 'in', via: 'live', type: 'audio', seconds: 2.8);
+    expect(msg.length, const Duration(milliseconds: 2800));
   });
 }

@@ -62,11 +62,14 @@ test('the developer reads the whole mirror, nobody writes it', async () => {
   }
 });
 
-test('no ERP access = nothing (GM without a level, HR, a driver)', async () => {
-  for (const uid of ['gm', 'hr', 'driver', 'other']) {
-    // erp_meta: the GM reads it anyway (see the last test).
-    for (const p of paths) if (!(uid === 'gm' && p.startsWith('erp_meta'))) await assertFails(read(uid, p));
+test('no ERP access = nothing (HR, a driver)', async () => {
+  for (const uid of ['hr', 'driver', 'other']) {
+    for (const p of paths) await assertFails(read(uid, p));
   }
+});
+
+test('the GM reads everything like the developer account (2026-12-21)', async () => {
+  for (const p of paths) await assertSucceeds(read('gm', p));
 });
 
 test('sales exec "own": their orders, lines, report rows, deliveries, invoices, payments, open items only', async () => {

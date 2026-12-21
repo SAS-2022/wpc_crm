@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/app_user.dart' show isDeveloper;
+import '../../core/app_user.dart' show seesOdoo;
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../attachments/attachments.dart';
@@ -262,7 +262,7 @@ class ClientDetailScreen extends ConsumerWidget {
         children: [
           ClientStatusBanners(client: client),
           // Odoo (2026-12-13): developer only until the user opens it to others.
-          if (isDeveloper(me))
+          if (seesOdoo(me))
             Card(
               margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
               child: ListTile(
@@ -452,7 +452,7 @@ class ClientDetailScreen extends ConsumerWidget {
           // Odoo customer on the TEST database (2026-12-19, user): at the
           // very bottom, the developer only while testing; the GM is to be
           // added once testing is done (only those two, never others).
-          if (isDeveloper(me)) OdooTestClientCard(clientId: client.id),
+          if (seesOdoo(me)) OdooTestClientCard(clientId: client.id),
         ],
       ),
     ),

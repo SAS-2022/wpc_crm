@@ -1,3 +1,5 @@
+import '../attendance/absence.dart';
+import '../attendance/absence_sheet.dart' show AbsenceNotice;
 import 'hr_people.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +23,8 @@ class MyLeaveScreen extends ConsumerWidget {
     if (me == null) return const SizedBox.shrink();
     final year = personLeaveYear(ref, me.id, DateTime.now());
     final requests = ref.watch(myLeaveRequestsProvider).value ?? const <LeaveRequest>[];
+    final absences = (ref.watch(myAbsencesProvider).value?.values.toList() ?? <Absence>[])
+      ..sort((a, b) => b.date.compareTo(a.date));
     return Scaffold(
       appBar: AppBar(title: Text(l10n.myLeave)),
       floatingActionButton: FloatingActionButton.extended(
@@ -38,6 +42,15 @@ class MyLeaveScreen extends ConsumerWidget {
           ),
           if (requests.isEmpty) ListTile(title: Text(l10n.noLeaveRequests)),
           for (final r in requests) LeaveRequestTile(request: r),
+          // Reported absences (2026-12-21, user): reachable after the day,
+          // e.g. to attach the medical report.
+          if (absences.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              child: Text(l10n.myReportedAbsences, style: Theme.of(context).textTheme.titleMedium),
+            ),
+            for (final a in absences) AbsenceNotice(absence: a, today: false),
+          ],
         ],
       ),
     );

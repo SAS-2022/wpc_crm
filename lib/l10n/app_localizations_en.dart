@@ -2161,6 +2161,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myRequests => 'My requests';
 
   @override
+  String get myReportedAbsences => 'Reported absences';
+
+  @override
+  String get openAbsence => 'Open absence';
+
+  @override
   String get newLeaveRequest => 'New request';
 
   @override
@@ -4372,9 +4378,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeCorrection => 'Remove correction';
-
-  @override
-  String get openAbsence => 'Open absence';
 
   @override
   String get openUser => 'Open user';
@@ -13597,6 +13600,434 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String waMediaSaving(String type) {
+    return 'Saving the $type…';
+  }
+
+  @override
+  String waMediaNotKept(String type) {
+    return '$type – file not kept';
+  }
+
+  @override
+  String waMediaFailed(String type) {
+    return '$type – couldn\'t be saved';
+  }
+
+  @override
+  String waMediaTooBig(String type) {
+    return '$type – too big to keep';
+  }
+
+  @override
+  String get waVoiceMessage => 'Voice message';
+
+  @override
+  String get waTypeImage => 'Photo';
+
+  @override
+  String get waTypeVideo => 'Video';
+
+  @override
+  String get waTypeAudio => 'Audio';
+
+  @override
+  String get waTypeSticker => 'Sticker';
+
+  @override
+  String get waTypeDocument => 'Document';
+
+  @override
+  String get waPlay => 'Play';
+
+  @override
+  String get waStop => 'Stop';
+
+  @override
+  String get waOpenFull => 'Open';
+
+  @override
+  String get waPause => 'Pause';
+
+  @override
+  String get waReply => 'Reply';
+
+  @override
+  String get waForward => 'Forward';
+
+  @override
+  String get waCopy => 'Copy';
+
+  @override
+  String get waDownload => 'Download';
+
+  @override
+  String get waDelete => 'Delete';
+
+  @override
+  String get waCopied => 'Copied';
+
+  @override
+  String get waYou => 'You';
+
+  @override
+  String get waSomeone => 'Someone';
+
+  @override
+  String get waForwarded => 'Forwarded';
+
+  @override
+  String get waQuoteMissing => 'Original message not shown';
+
+  @override
+  String get waDeletedShort => 'Deleted message';
+
+  @override
+  String waDeletedBy(String name, String time) {
+    return 'Deleted in WPC by $name · $time';
+  }
+
+  @override
+  String get waDeleteTitle => 'Delete this message?';
+
+  @override
+  String get waDeleteBody =>
+      'It is removed from WPC with its file, and a line \"deleted by you\" stays in the chat. The customer still has it on their phone: WhatsApp doesn\'t let businesses take back a message.';
+
+  @override
+  String waActionFailed(String error) {
+    return 'Didn\'t work: $error';
+  }
+
+  @override
+  String get waForwardTitle => 'Forward to';
+
+  @override
+  String get waSearchChats => 'Search chats';
+
+  @override
+  String get waForwardHint =>
+      'Only chats where the customer wrote in the last 24 hours can get it (WhatsApp\'s rule).';
+
+  @override
+  String get waForwardWindowClosed => '24 hours passed';
+
+  @override
+  String waForwardTo(int count) {
+    return 'Forward ($count)';
+  }
+
+  @override
+  String waForwardSent(int count) {
+    return 'Sent to $count chats';
+  }
+
+  @override
+  String waForwardClosed(int count) {
+    return '$count skipped: 24 hours passed';
+  }
+
+  @override
+  String waReplyingTo(String name) {
+    return 'Replying to $name';
+  }
+
+  @override
+  String get waZoomIn => 'Zoom in (+)';
+
+  @override
+  String get waZoomOut => 'Zoom out (−)';
+
+  @override
+  String get waSendOnWhatsapp => 'Send on WhatsApp';
+
+  @override
+  String get waSendDocTitle => 'Send on WhatsApp';
+
+  @override
+  String get waNoNumbersYet => 'No WhatsApp number is connected yet.';
+
+  @override
+  String get waSendTo => 'Send to';
+
+  @override
+  String get waOtherNumber => 'Other number';
+
+  @override
+  String get waPhoneNumber => 'WhatsApp number';
+
+  @override
+  String get waPhoneHint => '05… or with + and the country code';
+
+  @override
+  String get waPhoneBad => 'Not a WhatsApp number';
+
+  @override
+  String get waSendFrom => 'Send from';
+
+  @override
+  String get waGreetName => 'Customer name (in the greeting)';
+
+  @override
+  String get waGoesAsMessage =>
+      'The customer wrote in the last 24 hours: this goes as a normal message.';
+
+  @override
+  String get waGoesAsTemplate =>
+      'No message from the customer in the last 24 hours: this goes as the approved template.';
+
+  @override
+  String get waParamNumber => 'Number';
+
+  @override
+  String get waParamValidUntil => 'Valid until';
+
+  @override
+  String get waParamDate => 'Date';
+
+  @override
+  String get waParamAmount => 'Amount';
+
+  @override
+  String get waParamBalance => 'Balance';
+
+  @override
+  String get waParamMessage => 'Message';
+
+  @override
+  String get waTplNotCreated => 'Not created';
+
+  @override
+  String get waTplApproved => 'Approved';
+
+  @override
+  String get waTplPending => 'Waiting for Meta\'s review';
+
+  @override
+  String get waTplRejected => 'Rejected';
+
+  @override
+  String get waTemplateLabel => 'Template';
+
+  @override
+  String get waSentAsTemplate => 'Sent as a template';
+
+  @override
+  String get waSentAsMessage => 'Sent';
+
+  @override
+  String get waOpenChat => 'Open chat';
+
+  @override
+  String get waTemplateNotApprovedYet =>
+      'Meta hasn\'t approved this template yet, and the customer hasn\'t written in the last 24 hours.';
+
+  @override
+  String get waRefresh => 'Refresh';
+
+  @override
+  String get waTemplatesTitle => 'Message templates';
+
+  @override
+  String get waTemplatesIntro =>
+      'Templates let you send quotations, invoices, statements and news to customers who haven\'t written in the last 24 hours. Meta reviews each template (minutes to a day). Quotation, invoice and statement are utility messages; news is marketing: it costs more and goes only to customers who haven\'t pressed \"Stop updates\".';
+
+  @override
+  String get waCreateTemplates => 'Create in Meta';
+
+  @override
+  String get waTemplatesSent => 'Sent to Meta for review';
+
+  @override
+  String get waTemplatesAllSent => 'Every template has been sent to Meta.';
+
+  @override
+  String get waTemplateTexts => 'Template texts';
+
+  @override
+  String get waTemplateCol => 'Template';
+
+  @override
+  String get waTemplateKind => 'Kind';
+
+  @override
+  String get waTplQuotation => 'Quotation';
+
+  @override
+  String get waTplInvoice => 'Invoice';
+
+  @override
+  String get waTplStatement => 'Statement';
+
+  @override
+  String get waTplNews => 'News and updates';
+
+  @override
+  String get waTplUtility => 'Utility';
+
+  @override
+  String get waTplMarketing => 'Marketing';
+
+  @override
+  String get waTplPhotoOnTop => 'Photo';
+
+  @override
+  String get waTplPdfOnTop => 'PDF file';
+
+  @override
+  String get waNewsTitle => 'Send news';
+
+  @override
+  String get waNewsIntro =>
+      'A photo with a short text, sent to each customer in their language (English or Arabic) with the approved news template. Customers can press \"Stop updates\" and then get no more news.';
+
+  @override
+  String get waNewsBadPhoto => 'This photo can\'t be read';
+
+  @override
+  String get waNewsPickPhoto => 'Choose a photo';
+
+  @override
+  String get waNewsChangePhoto => 'Change the photo';
+
+  @override
+  String get waNewsTextEn => 'Text in English';
+
+  @override
+  String get waNewsTextAr => 'Text in Arabic';
+
+  @override
+  String get waNewsOneLine =>
+      'WhatsApp templates take no line breaks: lines are joined with spaces.';
+
+  @override
+  String get waNewsPreview => 'What customers get';
+
+  @override
+  String get waNewsChatOnly => 'WhatsApp chat, not a client';
+
+  @override
+  String get waNewsOptedOut => 'Stopped updates';
+
+  @override
+  String get waNewsMessageTab => 'Message';
+
+  @override
+  String get waNewsConfirmBody =>
+      'Each message is a paid marketing message from Meta. It can\'t be taken back once sent.';
+
+  @override
+  String waTemplateNotReady(String lang, String status) {
+    return 'The customer hasn\'t written in the last 24 hours, so this needs the $lang template, which is: $status.';
+  }
+
+  @override
+  String waNewsConfirmTitle(int count) {
+    return 'Send the news to $count people?';
+  }
+
+  @override
+  String waNewsProgress(int done, int count) {
+    return 'Sent $done of $count';
+  }
+
+  @override
+  String waNewsSendTo(int count) {
+    return 'Send to $count';
+  }
+
+  @override
+  String waNewsSelectShown(int count) {
+    return 'Select all shown ($count)';
+  }
+
+  @override
+  String waNewsPicked(int count) {
+    return 'Recipients ($count)';
+  }
+
+  @override
+  String waNewsSent(int count) {
+    return 'Sent to $count';
+  }
+
+  @override
+  String waNewsSkippedOptOut(int count) {
+    return '$count skipped: stopped updates';
+  }
+
+  @override
+  String waNewsNotApproved(int count) {
+    return '$count not sent: template not approved';
+  }
+
+  @override
+  String waNewsFailed(int count) {
+    return '$count failed';
+  }
+
+  @override
+  String get waPanelTitle => 'Client records';
+
+  @override
+  String get waPanelQuotations => 'Quotations';
+
+  @override
+  String get waPanelOrders => 'Sales orders';
+
+  @override
+  String get waPanelInvoices => 'Invoices';
+
+  @override
+  String get waPanelVisits => 'Visits and calls';
+
+  @override
+  String get waPanelNone => 'None yet';
+
+  @override
+  String get waPanelShowLess => 'Show less';
+
+  @override
+  String get waLocation => 'Location';
+
+  @override
+  String get waOpenInMaps => 'Open in Maps';
+
+  @override
+  String waPanelShowAll(int n) {
+    return 'Show all ($n)';
+  }
+
+  @override
+  String get waAllNumbers => 'All numbers';
+
+  @override
+  String waOnNumber(String name, String phone) {
+    return 'on $name ($phone)';
+  }
+
+  @override
+  String get waNumberName => 'Name of this number';
+
+  @override
+  String get waNumberNameHint => 'e.g. Showroom Riyadh, Wissam, Marketing';
+
+  @override
+  String get waBroadcastNumber => 'Send news from this number';
+
+  @override
+  String get waBroadcastNumberHelp =>
+      'Only one number sends news to customers; turning it on here turns it off on the others.';
+
+  @override
+  String get waBroadcastLocked =>
+      'News always goes from this number. Change it on the WhatsApp numbers page.';
+
+  @override
+  String get waBroadcastPickHint =>
+      'Tip: choose one number for news on the WhatsApp numbers page.';
+
+  @override
   String get waFromPhone => 'sent from the phone';
 
   @override
@@ -13620,7 +14051,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String waAttachment(String type) {
-    return '$type (shown in a later step)';
+    return '$type – file not kept';
   }
 
   @override
@@ -13772,6 +14203,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String notifPoke(String name) {
     return '$name is waiting for you – please check in now.';
+  }
+
+  @override
+  String notifPokeGeneral(String name) {
+    return '$name is asking for you – please answer now.';
+  }
+
+  @override
+  String pokeBannerGeneral(String names) {
+    return '$names is asking for you – please answer now.';
   }
 
   @override

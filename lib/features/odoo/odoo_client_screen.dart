@@ -125,6 +125,8 @@ class _OdooClientScreenState extends ConsumerState<OdooClientScreen> {
                 odooNames: d.odooNames,
                 due: d.sum('due'),
                 overdue: d.sum('overdue'),
+                whatsapp: true,
+                clientId: widget.clientId,
               ),
               _SalesHistoryTab(orders: d.orders),
               ClientAnalyticsTab(clientId: widget.clientId, orders: d.orders),

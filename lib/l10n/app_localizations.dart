@@ -3782,6 +3782,18 @@ abstract class AppLocalizations {
   /// **'My requests'**
   String get myRequests;
 
+  /// No description provided for @myReportedAbsences.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported absences'**
+  String get myReportedAbsences;
+
+  /// No description provided for @openAbsence.
+  ///
+  /// In en, this message translates to:
+  /// **'Open absence'**
+  String get openAbsence;
+
   /// No description provided for @newLeaveRequest.
   ///
   /// In en, this message translates to:
@@ -7279,12 +7291,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove correction'**
   String get removeCorrection;
-
-  /// No description provided for @openAbsence.
-  ///
-  /// In en, this message translates to:
-  /// **'Open absence'**
-  String get openAbsence;
 
   /// No description provided for @openUser.
   ///
@@ -21949,6 +21955,750 @@ abstract class AppLocalizations {
   /// **'You can reply freely until {time}'**
   String waWindowOpen(String time);
 
+  /// No description provided for @waMediaSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving the {type}…'**
+  String waMediaSaving(String type);
+
+  /// No description provided for @waMediaNotKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} – file not kept'**
+  String waMediaNotKept(String type);
+
+  /// No description provided for @waMediaFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} – couldn\'t be saved'**
+  String waMediaFailed(String type);
+
+  /// No description provided for @waMediaTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} – too big to keep'**
+  String waMediaTooBig(String type);
+
+  /// No description provided for @waVoiceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice message'**
+  String get waVoiceMessage;
+
+  /// No description provided for @waTypeImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get waTypeImage;
+
+  /// No description provided for @waTypeVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get waTypeVideo;
+
+  /// No description provided for @waTypeAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get waTypeAudio;
+
+  /// No description provided for @waTypeSticker.
+  ///
+  /// In en, this message translates to:
+  /// **'Sticker'**
+  String get waTypeSticker;
+
+  /// No description provided for @waTypeDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get waTypeDocument;
+
+  /// No description provided for @waPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get waPlay;
+
+  /// No description provided for @waStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get waStop;
+
+  /// No description provided for @waOpenFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get waOpenFull;
+
+  /// No description provided for @waPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get waPause;
+
+  /// No description provided for @waReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get waReply;
+
+  /// No description provided for @waForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get waForward;
+
+  /// No description provided for @waCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get waCopy;
+
+  /// No description provided for @waDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get waDownload;
+
+  /// No description provided for @waDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get waDelete;
+
+  /// No description provided for @waCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get waCopied;
+
+  /// No description provided for @waYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get waYou;
+
+  /// No description provided for @waSomeone.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone'**
+  String get waSomeone;
+
+  /// No description provided for @waForwarded.
+  ///
+  /// In en, this message translates to:
+  /// **'Forwarded'**
+  String get waForwarded;
+
+  /// No description provided for @waQuoteMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Original message not shown'**
+  String get waQuoteMissing;
+
+  /// No description provided for @waDeletedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted message'**
+  String get waDeletedShort;
+
+  /// No description provided for @waDeletedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted in WPC by {name} · {time}'**
+  String waDeletedBy(String name, String time);
+
+  /// No description provided for @waDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this message?'**
+  String get waDeleteTitle;
+
+  /// No description provided for @waDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from WPC with its file, and a line \"deleted by you\" stays in the chat. The customer still has it on their phone: WhatsApp doesn\'t let businesses take back a message.'**
+  String get waDeleteBody;
+
+  /// No description provided for @waActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t work: {error}'**
+  String waActionFailed(String error);
+
+  /// No description provided for @waForwardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward to'**
+  String get waForwardTitle;
+
+  /// No description provided for @waSearchChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chats'**
+  String get waSearchChats;
+
+  /// No description provided for @waForwardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only chats where the customer wrote in the last 24 hours can get it (WhatsApp\'s rule).'**
+  String get waForwardHint;
+
+  /// No description provided for @waForwardWindowClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'24 hours passed'**
+  String get waForwardWindowClosed;
+
+  /// No description provided for @waForwardTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward ({count})'**
+  String waForwardTo(int count);
+
+  /// No description provided for @waForwardSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {count} chats'**
+  String waForwardSent(int count);
+
+  /// No description provided for @waForwardClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} skipped: 24 hours passed'**
+  String waForwardClosed(int count);
+
+  /// No description provided for @waReplyingTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Replying to {name}'**
+  String waReplyingTo(String name);
+
+  /// No description provided for @waZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in (+)'**
+  String get waZoomIn;
+
+  /// No description provided for @waZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out (−)'**
+  String get waZoomOut;
+
+  /// No description provided for @waSendOnWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'Send on WhatsApp'**
+  String get waSendOnWhatsapp;
+
+  /// No description provided for @waSendDocTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send on WhatsApp'**
+  String get waSendDocTitle;
+
+  /// No description provided for @waNoNumbersYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No WhatsApp number is connected yet.'**
+  String get waNoNumbersYet;
+
+  /// No description provided for @waSendTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to'**
+  String get waSendTo;
+
+  /// No description provided for @waOtherNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Other number'**
+  String get waOtherNumber;
+
+  /// No description provided for @waPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp number'**
+  String get waPhoneNumber;
+
+  /// No description provided for @waPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'05… or with + and the country code'**
+  String get waPhoneHint;
+
+  /// No description provided for @waPhoneBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a WhatsApp number'**
+  String get waPhoneBad;
+
+  /// No description provided for @waSendFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Send from'**
+  String get waSendFrom;
+
+  /// No description provided for @waGreetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer name (in the greeting)'**
+  String get waGreetName;
+
+  /// No description provided for @waGoesAsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer wrote in the last 24 hours: this goes as a normal message.'**
+  String get waGoesAsMessage;
+
+  /// No description provided for @waGoesAsTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'No message from the customer in the last 24 hours: this goes as the approved template.'**
+  String get waGoesAsTemplate;
+
+  /// No description provided for @waParamNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get waParamNumber;
+
+  /// No description provided for @waParamValidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until'**
+  String get waParamValidUntil;
+
+  /// No description provided for @waParamDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get waParamDate;
+
+  /// No description provided for @waParamAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get waParamAmount;
+
+  /// No description provided for @waParamBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get waParamBalance;
+
+  /// No description provided for @waParamMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get waParamMessage;
+
+  /// No description provided for @waTplNotCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not created'**
+  String get waTplNotCreated;
+
+  /// No description provided for @waTplApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get waTplApproved;
+
+  /// No description provided for @waTplPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Meta\'s review'**
+  String get waTplPending;
+
+  /// No description provided for @waTplRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get waTplRejected;
+
+  /// No description provided for @waTemplateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Template'**
+  String get waTemplateLabel;
+
+  /// No description provided for @waSentAsTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent as a template'**
+  String get waSentAsTemplate;
+
+  /// No description provided for @waSentAsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get waSentAsMessage;
+
+  /// No description provided for @waOpenChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Open chat'**
+  String get waOpenChat;
+
+  /// No description provided for @waTemplateNotApprovedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Meta hasn\'t approved this template yet, and the customer hasn\'t written in the last 24 hours.'**
+  String get waTemplateNotApprovedYet;
+
+  /// No description provided for @waRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get waRefresh;
+
+  /// No description provided for @waTemplatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message templates'**
+  String get waTemplatesTitle;
+
+  /// No description provided for @waTemplatesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Templates let you send quotations, invoices, statements and news to customers who haven\'t written in the last 24 hours. Meta reviews each template (minutes to a day). Quotation, invoice and statement are utility messages; news is marketing: it costs more and goes only to customers who haven\'t pressed \"Stop updates\".'**
+  String get waTemplatesIntro;
+
+  /// No description provided for @waCreateTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Create in Meta'**
+  String get waCreateTemplates;
+
+  /// No description provided for @waTemplatesSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to Meta for review'**
+  String get waTemplatesSent;
+
+  /// No description provided for @waTemplatesAllSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Every template has been sent to Meta.'**
+  String get waTemplatesAllSent;
+
+  /// No description provided for @waTemplateTexts.
+  ///
+  /// In en, this message translates to:
+  /// **'Template texts'**
+  String get waTemplateTexts;
+
+  /// No description provided for @waTemplateCol.
+  ///
+  /// In en, this message translates to:
+  /// **'Template'**
+  String get waTemplateCol;
+
+  /// No description provided for @waTemplateKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get waTemplateKind;
+
+  /// No description provided for @waTplQuotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation'**
+  String get waTplQuotation;
+
+  /// No description provided for @waTplInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get waTplInvoice;
+
+  /// No description provided for @waTplStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement'**
+  String get waTplStatement;
+
+  /// No description provided for @waTplNews.
+  ///
+  /// In en, this message translates to:
+  /// **'News and updates'**
+  String get waTplNews;
+
+  /// No description provided for @waTplUtility.
+  ///
+  /// In en, this message translates to:
+  /// **'Utility'**
+  String get waTplUtility;
+
+  /// No description provided for @waTplMarketing.
+  ///
+  /// In en, this message translates to:
+  /// **'Marketing'**
+  String get waTplMarketing;
+
+  /// No description provided for @waTplPhotoOnTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get waTplPhotoOnTop;
+
+  /// No description provided for @waTplPdfOnTop.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF file'**
+  String get waTplPdfOnTop;
+
+  /// No description provided for @waNewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send news'**
+  String get waNewsTitle;
+
+  /// No description provided for @waNewsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A photo with a short text, sent to each customer in their language (English or Arabic) with the approved news template. Customers can press \"Stop updates\" and then get no more news.'**
+  String get waNewsIntro;
+
+  /// No description provided for @waNewsBadPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'This photo can\'t be read'**
+  String get waNewsBadPhoto;
+
+  /// No description provided for @waNewsPickPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo'**
+  String get waNewsPickPhoto;
+
+  /// No description provided for @waNewsChangePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the photo'**
+  String get waNewsChangePhoto;
+
+  /// No description provided for @waNewsTextEn.
+  ///
+  /// In en, this message translates to:
+  /// **'Text in English'**
+  String get waNewsTextEn;
+
+  /// No description provided for @waNewsTextAr.
+  ///
+  /// In en, this message translates to:
+  /// **'Text in Arabic'**
+  String get waNewsTextAr;
+
+  /// No description provided for @waNewsOneLine.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp templates take no line breaks: lines are joined with spaces.'**
+  String get waNewsOneLine;
+
+  /// No description provided for @waNewsPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'What customers get'**
+  String get waNewsPreview;
+
+  /// No description provided for @waNewsChatOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp chat, not a client'**
+  String get waNewsChatOnly;
+
+  /// No description provided for @waNewsOptedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped updates'**
+  String get waNewsOptedOut;
+
+  /// No description provided for @waNewsMessageTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get waNewsMessageTab;
+
+  /// No description provided for @waNewsConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Each message is a paid marketing message from Meta. It can\'t be taken back once sent.'**
+  String get waNewsConfirmBody;
+
+  /// No description provided for @waTemplateNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer hasn\'t written in the last 24 hours, so this needs the {lang} template, which is: {status}.'**
+  String waTemplateNotReady(String lang, String status);
+
+  /// No description provided for @waNewsConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the news to {count} people?'**
+  String waNewsConfirmTitle(int count);
+
+  /// No description provided for @waNewsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {done} of {count}'**
+  String waNewsProgress(int done, int count);
+
+  /// No description provided for @waNewsSendTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to {count}'**
+  String waNewsSendTo(int count);
+
+  /// No description provided for @waNewsSelectShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all shown ({count})'**
+  String waNewsSelectShown(int count);
+
+  /// No description provided for @waNewsPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipients ({count})'**
+  String waNewsPicked(int count);
+
+  /// No description provided for @waNewsSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {count}'**
+  String waNewsSent(int count);
+
+  /// No description provided for @waNewsSkippedOptOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} skipped: stopped updates'**
+  String waNewsSkippedOptOut(int count);
+
+  /// No description provided for @waNewsNotApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} not sent: template not approved'**
+  String waNewsNotApproved(int count);
+
+  /// No description provided for @waNewsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} failed'**
+  String waNewsFailed(int count);
+
+  /// No description provided for @waPanelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Client records'**
+  String get waPanelTitle;
+
+  /// No description provided for @waPanelQuotations.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotations'**
+  String get waPanelQuotations;
+
+  /// No description provided for @waPanelOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales orders'**
+  String get waPanelOrders;
+
+  /// No description provided for @waPanelInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get waPanelInvoices;
+
+  /// No description provided for @waPanelVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits and calls'**
+  String get waPanelVisits;
+
+  /// No description provided for @waPanelNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet'**
+  String get waPanelNone;
+
+  /// No description provided for @waPanelShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get waPanelShowLess;
+
+  /// No description provided for @waLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get waLocation;
+
+  /// No description provided for @waOpenInMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Maps'**
+  String get waOpenInMaps;
+
+  /// No description provided for @waPanelShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all ({n})'**
+  String waPanelShowAll(int n);
+
+  /// No description provided for @waAllNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'All numbers'**
+  String get waAllNumbers;
+
+  /// No description provided for @waOnNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'on {name} ({phone})'**
+  String waOnNumber(String name, String phone);
+
+  /// No description provided for @waNumberName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of this number'**
+  String get waNumberName;
+
+  /// No description provided for @waNumberNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Showroom Riyadh, Wissam, Marketing'**
+  String get waNumberNameHint;
+
+  /// No description provided for @waBroadcastNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Send news from this number'**
+  String get waBroadcastNumber;
+
+  /// No description provided for @waBroadcastNumberHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only one number sends news to customers; turning it on here turns it off on the others.'**
+  String get waBroadcastNumberHelp;
+
+  /// No description provided for @waBroadcastLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'News always goes from this number. Change it on the WhatsApp numbers page.'**
+  String get waBroadcastLocked;
+
+  /// No description provided for @waBroadcastPickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: choose one number for news on the WhatsApp numbers page.'**
+  String get waBroadcastPickHint;
+
   /// No description provided for @waFromPhone.
   ///
   /// In en, this message translates to:
@@ -21988,7 +22738,7 @@ abstract class AppLocalizations {
   /// No description provided for @waAttachment.
   ///
   /// In en, this message translates to:
-  /// **'{type} (shown in a later step)'**
+  /// **'{type} – file not kept'**
   String waAttachment(String type);
 
   /// No description provided for @waToday.
@@ -22242,6 +22992,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} is waiting for you – please check in now.'**
   String notifPoke(String name);
+
+  /// No description provided for @notifPokeGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is asking for you – please answer now.'**
+  String notifPokeGeneral(String name);
+
+  /// No description provided for @pokeBannerGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} is asking for you – please answer now.'**
+  String pokeBannerGeneral(String names);
 
   /// No description provided for @notifPokeReply.
   ///

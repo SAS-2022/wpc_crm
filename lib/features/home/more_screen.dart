@@ -9,7 +9,7 @@ import '../hr/leave_rules.dart' show myLeaveEnabled;
 import '../notifications/notifications.dart' show peopleUnder;
 import '../users/users_repository.dart';
 import '../settings/page_access.dart';
-import '../../core/app_user.dart' show isDeveloper;
+import '../../core/app_user.dart' show seesOdoo;
 import '../../core/erp_access.dart';
 import '../erp/purchase/erp_receive.dart' show seesReceiving;
 import '../../core/login_name.dart';
@@ -35,7 +35,7 @@ class MoreScreen extends ConsumerWidget {
     final role = me.can;
     // Odoo Sales / Purchasing tiles: GM / SM and the developer, by ERP access.
     final erp = erpAccessOf(me);
-    final erpOnPhone = role.isAdmin || isDeveloper(me);
+    final erpOnPhone = role.isAdmin || seesOdoo(me);
     final access = ref.watch(pageAccessProvider).value ?? PageAccess.defaults;
     final users = ref.watch(usersProvider).value ?? const [];
     _Item item(IconData icon, String label, String path, {bool go = false}) =>
@@ -127,7 +127,7 @@ class MoreScreen extends ConsumerWidget {
           item(Icons.upload_file, l10n.importData, '/import'),
         ],
         // Odoo matching report (2026-12-13): developer account only for now.
-        if (isDeveloper(me)) item(Icons.sync_alt, l10n.odooPage, '/odoo'),
+        if (seesOdoo(me)) item(Icons.sync_alt, l10n.odooPage, '/odoo'),
         if (erpAccessOf(me).salesAll) item(Icons.insights, l10n.odooAnalyticsTile, '/odoo/analytics'),
         if (erpAccessOf(me).can(ErpArea.products) && kIsWeb) item(Icons.inventory_2_outlined, l10n.workspaceProducts, '/erp/products'),
       ]),

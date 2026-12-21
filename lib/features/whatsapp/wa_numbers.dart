@@ -26,7 +26,15 @@ class WaNumber {
     this.connectedAt,
     this.lastEventAt,
     this.steps = const [],
+    this.label = '',
+    this.broadcast = false,
   });
+
+  /// Our own name for the number (2026-12-21, user), e.g. "Showroom Riyadh".
+  final String label;
+
+  /// The one number that sends news (broadcasts).
+  final bool broadcast;
 
   final String id;
   final String display;
@@ -48,6 +56,8 @@ class WaNumber {
         display: (d['display'] ?? '').toString(),
         displayText: (d['displayText'] ?? '').toString(),
         verifiedName: (d['verifiedName'] ?? '').toString(),
+        label: (d['label'] ?? '').toString(),
+        broadcast: d['broadcast'] == true,
         wabaId: (d['wabaId'] ?? '').toString(),
         quality: (d['quality'] ?? '').toString(),
         platformType: (d['platformType'] ?? '').toString(),
@@ -198,6 +208,40 @@ Future<WaConnectResult> connectWaNumber(WaSignupResult r, {required bool coexist
       );
     });
 
+/// The number's own name ('' = none).
+Future<void> setWaNumberLabel(String phoneNumberId, String label) => saving(() => FirebaseFunctions.instance
+    .httpsCallable('waSetNumberOwner')
+    .call({'phoneNumberId': phoneNumberId, 'label': label}));
+
+/// Makes this the one number that sends news (or stops it).
+Future<void> setWaBroadcastNumber(String phoneNumberId, bool on) => saving(() => FirebaseFunctions.instance
+    .httpsCallable('waSetNumberOwner')
+    .call({'phoneNumberId': phoneNumberId, 'broadcast': on}));
+
 Future<void> setWaNumberOwner(String phoneNumberId, String? ownerId) => saving(() => FirebaseFunctions.instance
     .httpsCallable('waSetNumberOwner')
     .call({'phoneNumberId': phoneNumberId, 'ownerId': ownerId ?? ''}));
+
+
+/// Short name of a number for the chat-list switcher (2026-12-21): its own
+/// name, else the person using it, else WhatsApp's business name, else the number.
+String waNumberLabel(WaNumber n, String Function(String uid) nameOf) {
+  if (n.label.isNotEmpty) return n.label;
+  final owner = n.ownerId == null ? '' : nameOf(n.ownerId!);
+  if (owner.isNotEmpty) return owner;
+  if (n.verifiedName.isNotEmpty) return n.verifiedName;
+  return waNumberPhone(n);
+}
+
+/// The number as written (+966 50 …), else '+' and the digits.
+String waNumberPhone(WaNumber n) =>
+    n.displayText.isNotEmpty ? n.displayText : (n.display.isNotEmpty ? '+${n.display}' : n.id);
+
+/// Unread messages per number (chat list switcher badges).
+Map<String, int> waUnreadByNumber(Iterable<({String phoneNumberId, int unread})> chats) {
+  final out = <String, int>{};
+  for (final c in chats) {
+    out[c.phoneNumberId] = (out[c.phoneNumberId] ?? 0) + c.unread;
+  }
+  return out;
+}

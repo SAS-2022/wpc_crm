@@ -52,4 +52,14 @@ void main() {
       expect(n.connectedHere, isFalse);
     });
   });
+
+  test('number switcher: label = person, else business name, else number; unread per number', () {
+    String nameOf(String uid) => uid == 'u1' ? 'Wissam' : '';
+    expect(waNumberLabel(const WaNumber(id: 'a', ownerId: 'u1', verifiedName: 'X', displayText: '+966 50'), nameOf), 'Wissam');
+    expect(waNumberLabel(const WaNumber(id: 'a', ownerId: 'u1', label: 'Showroom'), nameOf), 'Showroom');
+    expect(waNumberLabel(const WaNumber(id: 'a', verifiedName: 'Wood Panels', displayText: '+966 50'), nameOf), 'Wood Panels');
+    expect(waNumberLabel(const WaNumber(id: 'b', display: '15556332498'), nameOf), '+15556332498');
+    expect(waUnreadByNumber([(phoneNumberId: 'a', unread: 2), (phoneNumberId: 'b', unread: 0), (phoneNumberId: 'a', unread: 3)]),
+        {'a': 5, 'b': 0});
+  });
 }

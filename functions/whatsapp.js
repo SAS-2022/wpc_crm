@@ -54,7 +54,10 @@ function content(m) {
     out.reaction = { messageId: m.reaction.message_id || null, emoji: m.reaction.emoji || '' };
     out.text = m.reaction.emoji || '';
   }
-  if (type === 'button') out.text = m.button?.text || '';
+  if (type === 'button') {
+    out.text = m.button?.text || '';
+    if (m.button?.payload) out.buttonPayload = String(m.button.payload);
+  }
   if (type === 'interactive') {
     const i = m.interactive || {};
     out.text = i.button_reply?.title || i.list_reply?.title || '';
@@ -89,7 +92,7 @@ function previewOf(c) {
  *  ignored:  field names nothing was read from
  */
 function parseWebhook(body) {
-  const out = { numbers: [], messages: [], statuses: [], ignored: [] };
+  const out = { numbers: [], messages: [], statuses: [], templates: [], ignored: [] };
   if (!body || body.object !== 'whatsapp_business_account' || !Array.isArray(body.entry)) return out;
   const seenNumbers = new Set();
   for (const entry of body.entry) {
@@ -97,6 +100,15 @@ function parseWebhook(body) {
     for (const change of entry?.changes || []) {
       const field = change?.field;
       const v = change?.value || {};
+      // Meta approved / rejected / paused one of our templates (no number in it).
+      if (field === 'message_template_status_update') {
+        out.templates.push({
+          wabaId, id: String(v.message_template_id ?? ''), name: String(v.message_template_name || ''),
+          lang: String(v.message_template_language || ''), status: String(v.event || ''),
+          reason: v.reason && v.reason !== 'NONE' ? String(v.reason) : null,
+        });
+        continue;
+      }
       const phoneNumberId = String(v.metadata?.phone_number_id || '');
       const display = digits(v.metadata?.display_phone_number);
       if (!phoneNumberId) { out.ignored.push(field || '?'); continue; }
@@ -147,4 +159,142 @@ function parseWebhook(body) {
 /** Status order: a later "delivered" must not undo "read". */
 const STATUS_RANK = { sent: 1, delivered: 2, read: 3, failed: 4 };
 
-module.exports = { signatureOk, parseWebhook, previewOf, chatKey, digits, STATUS_RANK };
+// ---------------------------------------------------------------------------
+// Media + retention (user decisions 2026-12-20): media is downloaded only for
+// messages that arrive from now on (live incoming + phone-app echoes; never the
+// onboarding history, never a backfill), and nothing is kept longer than 90
+// days after the message.
+
+/** Days a message (and its media file) is kept. */
+const KEEP_DAYS = 90;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Biggest file downloaded (WhatsApp documents go up to 100 MB). */
+const MEDIA_MAX_BYTES = 100 * 1024 * 1024;
+
+/** Messages older than this (ms) are deleted. */
+const keepCutoff = (nowMs, days = KEEP_DAYS) => nowMs - days * DAY_MS;
+
+/**
+ * True when a message doc write should start a media download: the message
+ * has just got its media (new message or a stub filled in), it came live or
+ * from the phone app, and nothing was saved or tried yet.
+ */
+function wantsMedia(before, after) {
+  const m = after?.media;
+  if (!m?.id || !['live', 'phone'].includes(after.via)) return false;
+  if (m.path || m.error) return false;
+  return !before?.media?.id;
+}
+
+const baseMime = (mime) => String(mime || '').split(';')[0].trim().toLowerCase();
+
+const EXT = {
+  'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
+  'video/mp4': 'mp4', 'video/3gpp': '3gp', 'video/quicktime': 'mov',
+  'audio/ogg': 'ogg', 'audio/opus': 'opus', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/amr': 'amr',
+  'application/pdf': 'pdf', 'text/plain': 'txt',
+  'application/msword': 'doc', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.ms-excel': 'xls', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/vnd.ms-powerpoint': 'ppt', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+};
+
+/** File extension: the document's own name first, else from the type, else 'bin'. */
+function mediaExt(mime, filename) {
+  const m = /\.([a-z0-9]{1,8})$/i.exec(String(filename || ''));
+  if (m) return m[1].toLowerCase();
+  return EXT[baseMime(mime)] || 'bin';
+}
+
+/** Storage path of a message's file. */
+const mediaPath = (chatId, msgId, ext) => `wa_media/${chatId}/${msgId}.${ext}`;
+
+/** Voice notes (OGG / Opus) also get an M4A copy: Safari and iPhones play that. */
+const needsM4a = (mime) => ['audio/ogg', 'audio/opus'].includes(baseMime(mime));
+
+/** Seconds from ffmpeg's "Duration: 00:01:05.32" line; null when it has none. */
+function parseDuration(ffmpegOutput) {
+  const m = /Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/.exec(String(ffmpegOutput || ''));
+  if (!m) return null;
+  const s = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  return Number.isFinite(s) && s > 0 ? Math.round(s * 10) / 10 : null;
+}
+
+/** Voice notes, audio and video get their length recorded. */
+const hasLength = (mime) => /^(audio|video)\//.test(baseMime(mime));
+
+// ---------------------------------------------------------------------------
+// Reply / forward / delete from WPC (2026-12-21).
+
+/**
+ * How a saved file goes out again through the Cloud API (forwarding), or
+ * null when WhatsApp doesn't take that kind: images only JPEG / PNG, video
+ * MP4 / 3GPP, stickers WebP; anything else can still go as a document.
+ */
+function sendAs(type, mime) {
+  const m = baseMime(mime);
+  if (type === 'sticker') return m === 'image/webp' ? 'sticker' : null;
+  if (type === 'image') return ['image/jpeg', 'image/png'].includes(m) ? 'image' : 'document';
+  if (type === 'video') return ['video/mp4', 'video/3gpp'].includes(m) ? 'video' : 'document';
+  if (type === 'audio') {
+    return ['audio/aac', 'audio/amr', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/opus'].includes(m) ? 'audio' : 'document';
+  }
+  if (type === 'document') return 'document';
+  return null;
+}
+
+/** The Graph body of a media message (uploaded media id). */
+function mediaBody(to, as, mediaId, { caption = '', filename = '', voice = false, replyTo = null } = {}) {
+  const part = { id: mediaId };
+  if (caption && ['image', 'video', 'document'].includes(as)) part.caption = caption.slice(0, 1024);
+  if (as === 'document') part.filename = filename || 'file';
+  if (as === 'audio' && voice) part.voice = true;
+  return {
+    messaging_product: 'whatsapp', recipient_type: 'individual', to, type: as, [as]: part,
+    ...(replyTo ? { context: { message_id: replyTo } } : {}),
+  };
+}
+
+/**
+ * Splits forward targets: chats whose 24-hour window is open get it, the
+ * others can't (WhatsApp allows only templates there), the chat it came from
+ * and unknown ids are dropped. [chats]: {id: {lastInAtMs}}.
+ */
+function forwardTargets(fromChatId, toChatIds, chats, nowMs, windowMs = 24 * 3600 * 1000) {
+  const out = { send: [], closed: [], unknown: [] };
+  for (const id of [...new Set(toChatIds || [])]) {
+    if (id === fromChatId) continue;
+    const c = chats[id];
+    if (!c) out.unknown.push(id);
+    else if (nowMs - (c.lastInAtMs || 0) > windowMs) out.closed.push(id);
+    else out.send.push(id);
+  }
+  return out;
+}
+
+/** What is left of a message deleted in WPC: who and when, no content. */
+function deletedFields(byId, at) {
+  return { deleted: true, deletedBy: byId, deletedAt: at, text: '' };
+}
+
+/**
+ * New incoming live messages to count as unread. [isNew] per message; with
+ * [repliedAt] (our newest new reply) only those after it count.
+ */
+function unreadAfter(list, isNew, repliedAt) {
+  let n = 0;
+  list.forEach((m, i) => {
+    if (!isNew[i] || m.dir !== 'in' || m.via !== 'live' || m.type === 'reaction') return;
+    if (repliedAt != null && (m.at || 0) <= repliedAt) return;
+    n++;
+  });
+  return n;
+}
+
+module.exports = {
+  unreadAfter,
+  sendAs, mediaBody, forwardTargets, deletedFields,
+  parseDuration, hasLength,
+  signatureOk, parseWebhook, previewOf, chatKey, digits, STATUS_RANK,
+  KEEP_DAYS, MEDIA_MAX_BYTES, keepCutoff, wantsMedia, mediaExt, mediaPath, needsM4a, baseMime,
+};

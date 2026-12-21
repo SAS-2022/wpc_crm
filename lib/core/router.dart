@@ -40,7 +40,9 @@ import '../features/erp/purchase/erp_purchase_screens.dart';
 import '../features/erp/purchase/erp_receive_screens.dart';
 import '../features/erp/purchase/erp_reorder_screen.dart';
 import '../features/erp/people/odoo_users_screen.dart';
+import '../features/whatsapp/wa_news_screen.dart';
 import '../features/whatsapp/wa_numbers_screen.dart';
+import '../features/whatsapp/wa_templates_screen.dart';
 import '../features/whatsapp/whatsapp_screen.dart';
 import '../features/odoo/odoo_client_screen.dart';
 import '../features/odoo/odoo_screen.dart';
@@ -167,9 +169,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (loc == '/announcements' && !canSendAnnouncements(me)) return '/';
       // Odoo (2026-12-13): read-only matching report, developer account only.
-      if ((loc == '/odoo' || (loc.startsWith('/clients/') && loc.endsWith('/odoo'))) && !isDeveloper(me)) return '/';
+      if ((loc == '/odoo' || (loc.startsWith('/clients/') && loc.endsWith('/odoo'))) && !seesOdoo(me)) return '/';
       // WhatsApp (phase 3, 2026-12-20): developer only while built.
-      if (loc.startsWith('/whatsapp') && !isDeveloper(me)) return '/';
+      if (loc.startsWith('/whatsapp') && !seesOdoo(me)) return '/';
       // ERP workspaces + Analytics (step 8, 2026-12-15): by the person's ERP
       // access (Settings → ERP access); the developer account sees everything.
       if (erpAllowsLocation(me, erpAccessOf(me), loc) == false) return '/';
@@ -453,6 +455,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(path: '/odoo', builder: (_, _) => const OdooScreen()),
             GoRoute(path: '/whatsapp', builder: (_, s) => WhatsappScreen(chatId: s.uri.queryParameters['chat'])),
             GoRoute(path: '/whatsapp/numbers', builder: (_, _) => const WaNumbersScreen()),
+            GoRoute(path: '/whatsapp/templates', builder: (_, _) => const WaTemplatesScreen()),
+            GoRoute(path: '/whatsapp/news', builder: (_, _) => const WaNewsScreen()),
             GoRoute(path: '/odoo/analytics', builder: (_, _) => const SalesAnalyticsScreen()),
             GoRoute(path: '/erp/accounting', builder: (_, _) => const ErpAccountingOverviewScreen()),
             GoRoute(

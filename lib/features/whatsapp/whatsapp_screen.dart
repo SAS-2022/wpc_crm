@@ -4,14 +4,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../clients/client.dart';
 import '../clients/clients_repository.dart';
+import '../clients/person_style.dart';
+import '../users/users_repository.dart';
+import 'wa_actions.dart';
+import 'wa_audio.dart';
+import 'wa_bubble.dart';
 import 'wa_chat.dart';
+import 'wa_client_panel.dart';
+import 'wa_numbers.dart';
 
-const _outBubble = Color(0xFFD9FDD3);
-const _readBlue = Color(0xFF53BDEB);
 
 /// /whatsapp: chats of the connected WhatsApp numbers (phase 3, 2026-12-20;
 /// developer only while built). Chat list left, the conversation right (on
@@ -29,10 +35,37 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
   String? _open;
   String _query = '';
 
+  /// The client panel on the right (wide screens); closed with its ×.
+  bool _panel = true;
+
+  /// Which connected number's chats are listed (null = all); kept per browser.
+  String? _number;
+  static const _numberPref = 'waNumber';
+
   @override
   void initState() {
     super.initState();
     _open = widget.chatId;
+    SharedPreferences.getInstance().then((p) {
+      final v = p.getString(_numberPref);
+      if (mounted && v != null && v.isNotEmpty) setState(() => _number = v);
+    });
+  }
+
+  void _pickNumber(String? id) {
+    setState(() {
+      _number = id;
+      // The open chat belongs to another number: close it.
+      final open = (ref.read(waChatsProvider).value ?? const <WaChat>[]).where((c) => c.id == _open).firstOrNull;
+      if (id != null && open != null && open.phoneNumberId != id) _open = null;
+    });
+    SharedPreferences.getInstance().then((p) => id == null ? p.remove(_numberPref) : p.setString(_numberPref, id));
+  }
+
+  @override
+  void dispose() {
+    waStop(); // a voice note doesn't go on playing on another page
+    super.dispose();
   }
 
   void _select(WaChat c) {
@@ -48,13 +81,34 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
     final matches = <String, List<Client>>{};
     List<Client> clientsOf(WaChat c) => matches.putIfAbsent(c.id, () => clientsForWaId(c.waId, clients));
     String clientName(WaChat c) => clientsOf(c).firstOrNull?.name ?? '';
+    String chatTitle(WaChat c) {
+      final n = clientName(c);
+      return n.isNotEmpty ? n : (c.profileName.isNotEmpty ? c.profileName : c.phoneText);
+    }
 
     final chats = chatsV.value ?? const <WaChat>[];
-    final shown = filterChats(chats, _query, clientName);
+    // Number switcher (2026-12-21, user: two numbers connected).
+    final numbers = ref.watch(waNumbersProvider).value ?? const <WaNumber>[];
+    final users = ref.watch(usersProvider).value ?? const [];
+    String nameOf(String uid) => users.where((u) => u.id == uid).firstOrNull?.name ?? '';
+    final number = numbers.any((n) => n.id == _number) ? _number : null;
+    final unread = waUnreadByNumber([for (final c in chats) (phoneNumberId: c.phoneNumberId, unread: c.unread)]);
+    final labels = {for (final n in numbers) n.id: waNumberLabel(n, nameOf)};
+    final shown = filterChats([for (final c in chats) if (number == null || c.phoneNumberId == number) c], _query, clientName);
     final open = chats.where((c) => c.id == _open).firstOrNull;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.waTitle), actions: [
+        IconButton(
+          tooltip: l10n.waNewsTitle,
+          icon: const Icon(Icons.campaign_outlined),
+          onPressed: () => context.push('/whatsapp/news'),
+        ),
+        IconButton(
+          tooltip: l10n.waTemplatesTitle,
+          icon: const Icon(Icons.description_outlined),
+          onPressed: () => context.push('/whatsapp/templates'),
+        ),
         IconButton(
           tooltip: l10n.waNumbersTitle,
           icon: const Icon(Icons.phone_android_outlined),
@@ -69,24 +123,64 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
           final list = _ChatList(
             chats: shown,
             empty: chats.isEmpty,
+            switcher: numbers.length < 2
+                ? null
+                : _NumberSwitcher(
+                    numbers: numbers,
+                    selected: number,
+                    labels: labels,
+                    unread: unread,
+                    onPick: _pickNumber,
+                  ),
+            numberLabel: numbers.length < 2 || number != null ? null : (c) => labels[c.phoneNumberId] ?? '',
             selectedId: _open,
             clientName: clientName,
             onQuery: (q) => setState(() => _query = q),
             onTap: _select,
           );
+          // Client panel (2026-12-21): a third pane from 1200 px, else a sheet.
+          final openClients = open == null ? const <Client>[] : clientsOf(open);
+          final roomy = box.maxWidth >= 1200;
+          final showPanel = roomy && _panel && openClients.isNotEmpty;
           final thread = open == null
               ? Center(child: Text(chats.isEmpty ? '' : l10n.waPickChat))
               : _Thread(
                   key: ValueKey(open.id),
                   chat: open,
-                  clients: clientsOf(open),
+                  clients: openClients,
+                  chatTitle: chatTitle,
                   onBack: wide ? null : () => setState(() => _open = null),
+                  panelOpen: showPanel,
+                  onPanel: openClients.isEmpty
+                      ? null
+                      : roomy
+                      ? () => setState(() => _panel = !_panel)
+                      : () => showModalBottomSheet<void>(
+                            context: context,
+                            isScrollControlled: true,
+                            showDragHandle: true,
+                            builder: (sheet) => SizedBox(
+                              height: MediaQuery.sizeOf(sheet).height * 0.8,
+                              child: WaClientPanel(clients: openClients),
+                            ),
+                          ),
                 );
           if (!wide) return open == null ? list : thread;
           return Row(children: [
             SizedBox(width: 360, child: list),
             const VerticalDivider(width: 1),
             Expanded(child: thread),
+            if (showPanel) ...[
+              const VerticalDivider(width: 1),
+              SizedBox(
+                width: 360,
+                child: WaClientPanel(
+                  key: ValueKey('panel${open!.id}'),
+                  clients: openClients,
+                  onClose: () => setState(() => _panel = false),
+                ),
+              ),
+            ],
           ]);
         }),
       ),
@@ -112,8 +206,15 @@ class _ChatList extends StatelessWidget {
     required this.clientName,
     required this.onQuery,
     required this.onTap,
+    this.switcher,
+    this.numberLabel,
   });
 
+  /// Choice of number above the search (two or more numbers connected).
+  final Widget? switcher;
+
+  /// "All numbers": which number each chat is on.
+  final String Function(WaChat)? numberLabel;
   final List<WaChat> chats;
   final bool empty;
   final String? selectedId;
@@ -132,6 +233,7 @@ class _ChatList extends StatelessWidget {
       );
     }
     return Column(children: [
+      ?switcher,
       Padding(
         padding: const EdgeInsets.all(8),
         child: TextField(
@@ -152,11 +254,16 @@ class _ChatList extends StatelessWidget {
             final c = chats[i];
             final client = clientName(c);
             final title = client.isNotEmpty ? client : (c.profileName.isNotEmpty ? c.profileName : c.phoneText);
-            final sub = [if (client.isNotEmpty && c.profileName.isNotEmpty) c.profileName, c.phoneText].join(' · ');
+            final via = numberLabel?.call(c) ?? '';
+            final sub = [
+              if (client.isNotEmpty && c.profileName.isNotEmpty) c.profileName,
+              c.phoneText,
+              if (via.isNotEmpty) '→ $via',
+            ].join(' · ');
             return ListTile(
               selected: c.id == selectedId,
               selectedTileColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
-              leading: CircleAvatar(child: Text(title.characters.first.toUpperCase())),
+              leading: WaAvatar(chat: c, title: title),
               title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
@@ -188,12 +295,74 @@ class _ChatList extends StatelessWidget {
   }
 }
 
+/// Number switcher: "All" + one chip per connected number with its unread count.
+class _NumberSwitcher extends StatelessWidget {
+  const _NumberSwitcher({
+    required this.numbers,
+    required this.selected,
+    required this.labels,
+    required this.unread,
+    required this.onPick,
+  });
+
+  final List<WaNumber> numbers;
+  final String? selected;
+  final Map<String, String> labels;
+  final Map<String, int> unread;
+  final ValueChanged<String?> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final total = unread.values.fold(0, (a, b) => a + b);
+    Widget chip(String? id, String label, int n, {String? tooltip}) {
+      final c = ChoiceChip(
+        selected: selected == id,
+        onSelected: (_) => onPick(id),
+        label: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(label),
+          if (n > 0) ...[
+            const SizedBox(width: 6),
+            Badge(label: Text('$n'), backgroundColor: const Color(0xFF25D366)),
+          ],
+        ]),
+      );
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(end: 6),
+        child: tooltip == null ? c : Tooltip(message: tooltip, child: c),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      child: Row(children: [
+        chip(null, l10n.waAllNumbers, total),
+        for (final n in numbers) chip(n.id, labels[n.id] ?? n.id, unread[n.id] ?? 0, tooltip: waNumberPhone(n)),
+      ]),
+    );
+  }
+}
+
 class _Thread extends ConsumerStatefulWidget {
-  const _Thread({super.key, required this.chat, required this.clients, this.onBack});
+  const _Thread({
+    super.key,
+    required this.chat,
+    required this.clients,
+    required this.chatTitle,
+    this.onBack,
+    this.onPanel,
+    this.panelOpen = false,
+  });
 
   final WaChat chat;
   final List<Client> clients;
+  final String Function(WaChat) chatTitle;
   final VoidCallback? onBack;
+
+  /// Shows / hides the client panel (null = not a client's number).
+  final VoidCallback? onPanel;
+  final bool panelOpen;
 
   @override
   ConsumerState<_Thread> createState() => _ThreadState();
@@ -203,6 +372,29 @@ class _ThreadState extends ConsumerState<_Thread> {
   final _text = TextEditingController();
   final _focus = FocusNode();
   bool _sending = false;
+
+  /// The message being replied to (bar above the box; Esc / × drops it).
+  WaMessage? _replyTo;
+
+  /// Bubbles by message id, to jump to a quoted message; [_flash] = the one
+  /// lit up for a moment after the jump.
+  final _keys = <String, GlobalKey>{};
+  String? _flash;
+
+  void _reply(WaMessage m) {
+    setState(() => _replyTo = m);
+    _focus.requestFocus();
+  }
+
+  void _jumpTo(WaMessage m) {
+    final ctx = _keys[m.id]?.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(ctx, alignment: 0.5, duration: const Duration(milliseconds: 300));
+    setState(() => _flash = m.id);
+    Future.delayed(const Duration(milliseconds: 1500), () {
+      if (mounted && _flash == m.id) setState(() => _flash = null);
+    });
+  }
 
   @override
   void dispose() {
@@ -217,8 +409,9 @@ class _ThreadState extends ConsumerState<_Thread> {
     if (text.isEmpty || _sending) return;
     setState(() => _sending = true);
     try {
-      await sendWaText(widget.chat.id, text);
+      await sendWaText(widget.chat.id, text, replyTo: _replyTo?.id);
       _text.clear();
+      if (mounted) setState(() => _replyTo = null);
     } on WaWindowClosed {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.waWindowClosed)));
     } on FirebaseFunctionsException catch (e) {
@@ -244,6 +437,14 @@ class _ThreadState extends ConsumerState<_Thread> {
         if (!m.isReaction) m,
     ];
     final locale = Localizations.localeOf(context).toString();
+    final users = ref.watch(usersProvider).value ?? const [];
+    String nameOf(String uid) => users.where((u) => u.id == uid).firstOrNull?.name ?? l10n.waSomeone;
+    final customer = widget.chatTitle(chat);
+    // Which of our numbers this chat is on (several connected, 2026-12-21).
+    final numbers = ref.watch(waNumbersProvider).value ?? const <WaNumber>[];
+    final ourNumber = numbers.length < 2 ? null : numbers.where((n) => n.id == chat.phoneNumberId).firstOrNull;
+    final byWamid = {for (final m in messages) if (m.wamid.isNotEmpty) m.wamid: m};
+    final actions = WaMessageActions(chat: chat, onReply: _reply, chatTitle: widget.chatTitle);
 
     final header = Material(
       color: theme.colorScheme.surfaceContainer,
@@ -251,6 +452,8 @@ class _ThreadState extends ConsumerState<_Thread> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(children: [
           if (widget.onBack != null) IconButton(icon: const BackButtonIcon(), onPressed: widget.onBack),
+          WaAvatar(chat: chat, title: widget.chatTitle(chat)),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
@@ -267,6 +470,7 @@ class _ThreadState extends ConsumerState<_Thread> {
                     l10n.waSeveralClients(widget.clients.length)
                   else if (client == null)
                     l10n.waNotAClient,
+                  if (ourNumber != null) l10n.waOnNumber(waNumberLabel(ourNumber, nameOf), waNumberPhone(ourNumber)),
                 ].join(' · '),
                 style: theme.textTheme.bodySmall,
               ),
@@ -277,6 +481,14 @@ class _ThreadState extends ConsumerState<_Thread> {
               icon: const Icon(Icons.storefront_outlined),
               label: Text(l10n.waOpenClient),
               onPressed: () => context.push('/clients/${client.id}'),
+            ),
+          if (widget.onPanel != null)
+            IconButton(
+              tooltip: l10n.waPanelTitle,
+              isSelected: widget.panelOpen,
+              icon: const Icon(Icons.view_sidebar_outlined),
+              selectedIcon: const Icon(Icons.view_sidebar),
+              onPressed: widget.onPanel,
             ),
         ]),
       ),
@@ -294,7 +506,21 @@ class _ThreadState extends ConsumerState<_Thread> {
           items.add(_DayLine(day: day, now: now));
         }
       }
-      items.add(_Bubble(message: m, locale: locale));
+      final quoted = m.replyTo.isEmpty ? null : byWamid[m.replyTo];
+      items.add(AnimatedContainer(
+        key: _keys.putIfAbsent(m.id, GlobalKey.new),
+        duration: const Duration(milliseconds: 300),
+        color: _flash == m.id ? const Color(0x3325D366) : Colors.transparent,
+        child: WaBubble(
+          message: m,
+          locale: locale,
+          actions: actions,
+          customer: customer,
+          quoted: quoted,
+          nameOf: nameOf,
+          onQuoteTap: quoted == null ? null : () => _jumpTo(quoted),
+        ),
+      ));
     }
 
     return Column(children: [
@@ -329,6 +555,12 @@ class _ThreadState extends ConsumerState<_Thread> {
             ),
           ),
         ),
+        if (_replyTo != null)
+          _ReplyBar(
+            message: _replyTo!,
+            sender: waSenderOf(l10n, _replyTo!, customer),
+            onClose: () => setState(() => _replyTo = null),
+          ),
         Padding(
           padding: const EdgeInsets.all(8),
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -336,6 +568,10 @@ class _ThreadState extends ConsumerState<_Thread> {
               child: Focus(
                 // Enter sends, Shift+Enter starts a new line.
                 onKeyEvent: (_, e) {
+                  if (e is KeyDownEvent && e.logicalKey == LogicalKeyboardKey.escape && _replyTo != null) {
+                    setState(() => _replyTo = null);
+                    return KeyEventResult.handled;
+                  }
                   if (e is KeyDownEvent &&
                       e.logicalKey == LogicalKeyboardKey.enter &&
                       !HardwareKeyboard.instance.isShiftPressed) {
@@ -406,81 +642,57 @@ class _DayLine extends StatelessWidget {
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.locale});
+/// Above the message box while replying, like WhatsApp: who and what is
+/// being answered, × to stop.
+class _ReplyBar extends StatelessWidget {
+  const _ReplyBar({required this.message, required this.sender, required this.onClose});
 
   final WaMessage message;
-  final String locale;
+  final String sender;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final m = message;
-    final out = m.outgoing;
-    final body = m.text.isNotEmpty
-        ? m.text
-        : m.type == 'text'
-            ? ''
-            : l10n.waAttachment(m.fileName.isNotEmpty ? m.fileName : m.type);
-    final note = switch (m.via) {
-      'phone' => l10n.waFromPhone,
-      'history' => l10n.waFromHistory,
-      _ => '',
-    };
-    final meta = theme.textTheme.labelSmall?.copyWith(color: Colors.black54);
-    return Align(
-      alignment: out ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 3),
-          padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-          decoration: BoxDecoration(
-            color: out ? _outBubble : Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 1, offset: Offset(0, 1))],
-          ),
+    final color = message.outgoing ? const Color(0xFF53BDEB) : const Color(0xFF06CF9C);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(8),
+        border: BorderDirectional(start: BorderSide(color: color, width: 4)),
+      ),
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 4, 6),
+      child: Row(children: [
+        Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (m.text.isEmpty && m.type != 'text')
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.attach_file, size: 16, color: Colors.black54),
-                const SizedBox(width: 4),
-                Flexible(child: Text(body, style: const TextStyle(color: Colors.black87, fontStyle: FontStyle.italic))),
-              ])
-            else
-              SelectableText(body, style: const TextStyle(color: Colors.black87)),
-            const SizedBox(height: 2),
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              if (note.isNotEmpty) Text('$note · ', style: meta),
-              if (m.at != null) Text(DateFormat.Hm(locale).format(m.at!), style: meta),
-              if (out) ...[const SizedBox(width: 4), _StatusIcon(status: m.status, error: m.error)],
-            ]),
+            Text(l10n.waReplyingTo(sender), style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 13)),
+            Text(waPreviewText(l10n, message), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
           ]),
         ),
-      ),
+        IconButton(tooltip: MaterialLocalizations.of(context).closeButtonTooltip, icon: const Icon(Icons.close), onPressed: onClose),
+      ]),
     );
   }
 }
 
-class _StatusIcon extends StatelessWidget {
-  const _StatusIcon({required this.status, required this.error});
+/// A chat's picture: the customer's initials on a colour of their own.
+/// WhatsApp's Cloud API gives businesses no profile photos of customers.
+class WaAvatar extends StatelessWidget {
+  const WaAvatar({super.key, required this.chat, required this.title});
 
-  final WaStatus status;
-  final String error;
+  final WaChat chat;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
-    final (icon, color) = switch (status) {
-      WaStatus.none => (null, Colors.black45),
-      WaStatus.accepted => (Icons.schedule, Colors.black45),
-      WaStatus.sent => (Icons.done, Colors.black45),
-      WaStatus.delivered => (Icons.done_all, Colors.black45),
-      WaStatus.read => (Icons.done_all, _readBlue),
-      WaStatus.failed => (Icons.error_outline, Colors.red),
-    };
-    if (icon == null) return const SizedBox.shrink();
-    final i = Icon(icon, size: 15, color: color);
-    return error.isEmpty ? i : Tooltip(message: error, child: i);
+    final hasName = title != chat.phoneText;
+    return CircleAvatar(
+      backgroundColor: waAvatarColor(chat.waId),
+      foregroundColor: Colors.white,
+      child: hasName
+          ? Text(initialsOf(title), style: const TextStyle(fontWeight: FontWeight.w600))
+          : const Icon(Icons.person),
+    );
   }
 }

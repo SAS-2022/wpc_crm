@@ -41,4 +41,21 @@ void main() {
     expect(decided.rejectedByManager, isFalse);
     expect(decided.hrMayDecide, isFalse);
   });
+
+  test('earlier days still waiting stay reachable (newest first, not today, not decided)', () {
+    Absence on(String date, [AbsenceStatus st = AbsenceStatus.pending]) =>
+        Absence(uid: 'op', date: date, reason: AbsenceReason.sick, note: '', status: st);
+    final byDate = {
+      for (final x in [
+        on('2026-12-21'),
+        on('2026-12-15'),
+        on('2026-12-18'),
+        on('2026-12-10', AbsenceStatus.accepted),
+        on('2026-09-01'),
+      ])
+        x.date: x,
+    };
+    final list = pastPendingAbsences(byDate, DateTime(2026, 12, 21, 9));
+    expect(list.map((x) => x.date), ['2026-12-18', '2026-12-15']);
+  });
 }

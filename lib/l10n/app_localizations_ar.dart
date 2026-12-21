@@ -2156,6 +2156,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get myRequests => 'طلباتي';
 
   @override
+  String get myReportedAbsences => 'الغيابات المبلَّغ عنها';
+
+  @override
+  String get openAbsence => 'فتح الغياب';
+
+  @override
   String get newLeaveRequest => 'طلب جديد';
 
   @override
@@ -4378,9 +4384,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get removeCorrection => 'إزالة التصحيح';
-
-  @override
-  String get openAbsence => 'فتح الغياب';
 
   @override
   String get openUser => 'فتح المستخدم';
@@ -13608,6 +13611,434 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String waMediaSaving(String type) {
+    return 'جارٍ حفظ $type…';
+  }
+
+  @override
+  String waMediaNotKept(String type) {
+    return '$type – لم يُحفظ الملف';
+  }
+
+  @override
+  String waMediaFailed(String type) {
+    return '$type – تعذّر الحفظ';
+  }
+
+  @override
+  String waMediaTooBig(String type) {
+    return '$type – أكبر من أن يُحفظ';
+  }
+
+  @override
+  String get waVoiceMessage => 'رسالة صوتية';
+
+  @override
+  String get waTypeImage => 'صورة';
+
+  @override
+  String get waTypeVideo => 'فيديو';
+
+  @override
+  String get waTypeAudio => 'ملف صوتي';
+
+  @override
+  String get waTypeSticker => 'ملصق';
+
+  @override
+  String get waTypeDocument => 'مستند';
+
+  @override
+  String get waPlay => 'تشغيل';
+
+  @override
+  String get waStop => 'إيقاف';
+
+  @override
+  String get waOpenFull => 'فتح';
+
+  @override
+  String get waPause => 'إيقاف مؤقت';
+
+  @override
+  String get waReply => 'رد';
+
+  @override
+  String get waForward => 'إعادة توجيه';
+
+  @override
+  String get waCopy => 'نسخ';
+
+  @override
+  String get waDownload => 'تنزيل';
+
+  @override
+  String get waDelete => 'حذف';
+
+  @override
+  String get waCopied => 'تم النسخ';
+
+  @override
+  String get waYou => 'أنت';
+
+  @override
+  String get waSomeone => 'شخص ما';
+
+  @override
+  String get waForwarded => 'مُعاد توجيهها';
+
+  @override
+  String get waQuoteMissing => 'الرسالة الأصلية غير معروضة';
+
+  @override
+  String get waDeletedShort => 'رسالة محذوفة';
+
+  @override
+  String waDeletedBy(String name, String time) {
+    return 'حُذفت في WPC بواسطة $name · $time';
+  }
+
+  @override
+  String get waDeleteTitle => 'حذف هذه الرسالة؟';
+
+  @override
+  String get waDeleteBody =>
+      'تُحذف من WPC مع ملفها، ويبقى في المحادثة سطر \"حذفتها أنت\". ويبقى لدى العميل على هاتفه: لا يسمح واتساب للشركات باسترجاع رسالة.';
+
+  @override
+  String waActionFailed(String error) {
+    return 'لم ينجح: $error';
+  }
+
+  @override
+  String get waForwardTitle => 'إعادة توجيه إلى';
+
+  @override
+  String get waSearchChats => 'بحث في المحادثات';
+
+  @override
+  String get waForwardHint =>
+      'يمكن الإرسال فقط إلى المحادثات التي كتب فيها العميل خلال آخر 24 ساعة (قاعدة واتساب).';
+
+  @override
+  String get waForwardWindowClosed => 'مرت 24 ساعة';
+
+  @override
+  String waForwardTo(int count) {
+    return 'إعادة توجيه ($count)';
+  }
+
+  @override
+  String waForwardSent(int count) {
+    return 'أُرسلت إلى $count محادثات';
+  }
+
+  @override
+  String waForwardClosed(int count) {
+    return 'تم تخطي $count: مرت 24 ساعة';
+  }
+
+  @override
+  String waReplyingTo(String name) {
+    return 'الرد على $name';
+  }
+
+  @override
+  String get waZoomIn => 'تكبير (+)';
+
+  @override
+  String get waZoomOut => 'تصغير (−)';
+
+  @override
+  String get waSendOnWhatsapp => 'إرسال عبر واتساب';
+
+  @override
+  String get waSendDocTitle => 'إرسال عبر واتساب';
+
+  @override
+  String get waNoNumbersYet => 'لا يوجد رقم واتساب مرتبط بعد.';
+
+  @override
+  String get waSendTo => 'إرسال إلى';
+
+  @override
+  String get waOtherNumber => 'رقم آخر';
+
+  @override
+  String get waPhoneNumber => 'رقم الواتساب';
+
+  @override
+  String get waPhoneHint => '‏05… أو مع + ورمز الدولة';
+
+  @override
+  String get waPhoneBad => 'ليس رقم واتساب صحيحاً';
+
+  @override
+  String get waSendFrom => 'إرسال من';
+
+  @override
+  String get waGreetName => 'اسم العميل (في التحية)';
+
+  @override
+  String get waGoesAsMessage =>
+      'كتب العميل خلال آخر 24 ساعة: ستُرسل كرسالة عادية.';
+
+  @override
+  String get waGoesAsTemplate =>
+      'لا توجد رسالة من العميل خلال آخر 24 ساعة: ستُرسل كقالب معتمد.';
+
+  @override
+  String get waParamNumber => 'الرقم';
+
+  @override
+  String get waParamValidUntil => 'صالح حتى';
+
+  @override
+  String get waParamDate => 'التاريخ';
+
+  @override
+  String get waParamAmount => 'المبلغ';
+
+  @override
+  String get waParamBalance => 'الرصيد';
+
+  @override
+  String get waParamMessage => 'الرسالة';
+
+  @override
+  String get waTplNotCreated => 'غير منشأ';
+
+  @override
+  String get waTplApproved => 'معتمد';
+
+  @override
+  String get waTplPending => 'بانتظار مراجعة ميتا';
+
+  @override
+  String get waTplRejected => 'مرفوض';
+
+  @override
+  String get waTemplateLabel => 'قالب';
+
+  @override
+  String get waSentAsTemplate => 'أُرسلت كقالب';
+
+  @override
+  String get waSentAsMessage => 'تم الإرسال';
+
+  @override
+  String get waOpenChat => 'فتح المحادثة';
+
+  @override
+  String get waTemplateNotApprovedYet =>
+      'لم تعتمد ميتا هذا القالب بعد، ولم يكتب العميل خلال آخر 24 ساعة.';
+
+  @override
+  String get waRefresh => 'تحديث';
+
+  @override
+  String get waTemplatesTitle => 'قوالب الرسائل';
+
+  @override
+  String get waTemplatesIntro =>
+      'تتيح القوالب إرسال عروض الأسعار والفواتير وكشوف الحساب والأخبار لعملاء لم يكتبوا خلال آخر 24 ساعة. تراجع ميتا كل قالب (من دقائق إلى يوم). عرض السعر والفاتورة وكشف الحساب رسائل خدمية؛ أما الأخبار فتسويقية: تكلفتها أعلى ولا تُرسل لمن ضغط \"إيقاف التحديثات\".';
+
+  @override
+  String get waCreateTemplates => 'إنشاء في ميتا';
+
+  @override
+  String get waTemplatesSent => 'أُرسلت إلى ميتا للمراجعة';
+
+  @override
+  String get waTemplatesAllSent => 'أُرسلت كل القوالب إلى ميتا.';
+
+  @override
+  String get waTemplateTexts => 'نصوص القوالب';
+
+  @override
+  String get waTemplateCol => 'القالب';
+
+  @override
+  String get waTemplateKind => 'النوع';
+
+  @override
+  String get waTplQuotation => 'عرض سعر';
+
+  @override
+  String get waTplInvoice => 'فاتورة';
+
+  @override
+  String get waTplStatement => 'كشف حساب';
+
+  @override
+  String get waTplNews => 'الأخبار والتحديثات';
+
+  @override
+  String get waTplUtility => 'خدمية';
+
+  @override
+  String get waTplMarketing => 'تسويقية';
+
+  @override
+  String get waTplPhotoOnTop => 'صورة';
+
+  @override
+  String get waTplPdfOnTop => 'ملف PDF';
+
+  @override
+  String get waNewsTitle => 'إرسال الأخبار';
+
+  @override
+  String get waNewsIntro =>
+      'صورة مع نص قصير تُرسل لكل عميل بلغته (الإنجليزية أو العربية) بقالب الأخبار المعتمد. يمكن للعميل الضغط على \"إيقاف التحديثات\" فلا تصله أخبار بعدها.';
+
+  @override
+  String get waNewsBadPhoto => 'لا يمكن قراءة هذه الصورة';
+
+  @override
+  String get waNewsPickPhoto => 'اختيار صورة';
+
+  @override
+  String get waNewsChangePhoto => 'تغيير الصورة';
+
+  @override
+  String get waNewsTextEn => 'النص بالإنجليزية';
+
+  @override
+  String get waNewsTextAr => 'النص بالعربية';
+
+  @override
+  String get waNewsOneLine =>
+      'قوالب واتساب لا تقبل أسطراً جديدة: تُدمج الأسطر بمسافات.';
+
+  @override
+  String get waNewsPreview => 'ما يصل للعملاء';
+
+  @override
+  String get waNewsChatOnly => 'محادثة واتساب، ليس عميلاً';
+
+  @override
+  String get waNewsOptedOut => 'أوقف التحديثات';
+
+  @override
+  String get waNewsMessageTab => 'الرسالة';
+
+  @override
+  String get waNewsConfirmBody =>
+      'كل رسالة هي رسالة تسويقية مدفوعة لدى ميتا، ولا يمكن استرجاعها بعد الإرسال.';
+
+  @override
+  String waTemplateNotReady(String lang, String status) {
+    return 'لم يكتب العميل خلال آخر 24 ساعة، لذا يلزم القالب ($lang)، وحالته: $status.';
+  }
+
+  @override
+  String waNewsConfirmTitle(int count) {
+    return 'إرسال الأخبار إلى $count شخص؟';
+  }
+
+  @override
+  String waNewsProgress(int done, int count) {
+    return 'أُرسلت $done من $count';
+  }
+
+  @override
+  String waNewsSendTo(int count) {
+    return 'إرسال إلى $count';
+  }
+
+  @override
+  String waNewsSelectShown(int count) {
+    return 'تحديد كل المعروض ($count)';
+  }
+
+  @override
+  String waNewsPicked(int count) {
+    return 'المستلمون ($count)';
+  }
+
+  @override
+  String waNewsSent(int count) {
+    return 'أُرسلت إلى $count';
+  }
+
+  @override
+  String waNewsSkippedOptOut(int count) {
+    return 'تم تخطي $count: أوقفوا التحديثات';
+  }
+
+  @override
+  String waNewsNotApproved(int count) {
+    return 'لم تُرسل $count: القالب غير معتمد';
+  }
+
+  @override
+  String waNewsFailed(int count) {
+    return 'فشل $count';
+  }
+
+  @override
+  String get waPanelTitle => 'سجلات العميل';
+
+  @override
+  String get waPanelQuotations => 'عروض الأسعار';
+
+  @override
+  String get waPanelOrders => 'أوامر البيع';
+
+  @override
+  String get waPanelInvoices => 'الفواتير';
+
+  @override
+  String get waPanelVisits => 'الزيارات والمكالمات';
+
+  @override
+  String get waPanelNone => 'لا يوجد بعد';
+
+  @override
+  String get waPanelShowLess => 'عرض أقل';
+
+  @override
+  String get waLocation => 'الموقع';
+
+  @override
+  String get waOpenInMaps => 'فتح في الخرائط';
+
+  @override
+  String waPanelShowAll(int n) {
+    return 'عرض الكل ($n)';
+  }
+
+  @override
+  String get waAllNumbers => 'كل الأرقام';
+
+  @override
+  String waOnNumber(String name, String phone) {
+    return 'على رقم $name ($phone)';
+  }
+
+  @override
+  String get waNumberName => 'اسم هذا الرقم';
+
+  @override
+  String get waNumberNameHint => 'مثال: معرض الرياض، وسام، التسويق';
+
+  @override
+  String get waBroadcastNumber => 'إرسال الأخبار من هذا الرقم';
+
+  @override
+  String get waBroadcastNumberHelp =>
+      'رقم واحد فقط يرسل الأخبار للعملاء؛ تفعيله هنا يوقفه على الأرقام الأخرى.';
+
+  @override
+  String get waBroadcastLocked =>
+      'تُرسل الأخبار دائمًا من هذا الرقم. يمكن تغييره من صفحة أرقام واتساب.';
+
+  @override
+  String get waBroadcastPickHint =>
+      'نصيحة: اختر رقمًا واحدًا للأخبار من صفحة أرقام واتساب.';
+
+  @override
   String get waFromPhone => 'أُرسلت من الهاتف';
 
   @override
@@ -13631,7 +14062,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String waAttachment(String type) {
-    return '$type (يُعرض في خطوة لاحقة)';
+    return '$type – لم يُحفظ الملف';
   }
 
   @override
@@ -13780,6 +14211,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String notifPoke(String name) {
     return '$name بانتظارك – يرجى تسجيل الحضور الآن.';
+  }
+
+  @override
+  String notifPokeGeneral(String name) {
+    return '$name يطلبك – يرجى الرد الآن.';
+  }
+
+  @override
+  String pokeBannerGeneral(String names) {
+    return '$names يطلبك – يرجى الرد الآن.';
   }
 
   @override

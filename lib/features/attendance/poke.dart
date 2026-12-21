@@ -56,6 +56,14 @@ List<AppNotification> pokesAfterCheckIn(List<AppNotification> pokes, DateTime? f
         if (firstEventAt == null || p.createdAt == null || p.createdAt!.isAfter(firstEventAt)) p,
     ];
 
+/// Banner / pop-up text: "please check in" when any poke is about checking
+/// in, else "… is asking for you" (2026-12-21: SM / GM poke anyone, also
+/// people already checked in; the server sets issue 'general' then).
+String pokeText(AppLocalizations l10n, List<AppNotification> pokes, List<String> names) {
+  final who = names.isEmpty ? l10n.pokeYourManager : names.join(', ');
+  return pokes.every((p) => p.issue == 'general') ? l10n.pokeBannerGeneral(who) : l10n.pokeBanner(who);
+}
+
 /// Today's unanswered pokes of the signed-in person, newest first. Own query
 /// (equality filters only, no index): the bell list reads 100 notifications
 /// in no order, and many people have more than that.
@@ -193,7 +201,7 @@ class _PokeBannerState extends ConsumerState<PokeBanner> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                l10n.pokeBanner(names.isEmpty ? l10n.pokeYourManager : names.join(', ')),
+                pokeText(l10n, pokes, names),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(color: scheme.onErrorContainer),
               ),
             ),
@@ -288,7 +296,7 @@ class _PokePromptGateState extends ConsumerState<PokePromptGate> with WidgetsBin
         builder: (dialog) => AlertDialog(
           icon: Icon(Icons.notifications_active, color: Theme.of(dialog).colorScheme.error, size: 40),
           title: Text(l10n.pokeTitle),
-          content: Text(l10n.pokeBanner(names.isEmpty ? l10n.pokeYourManager : names.join(', '))),
+          content: Text(pokeText(l10n, pokes, names)),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.close)),
             FilledButton.icon(

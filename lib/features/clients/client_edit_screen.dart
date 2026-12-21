@@ -345,7 +345,7 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
         await _uploadDocs(id, me.id, messenger, l10n);
         messenger.showSnackBar(SnackBar(content: Text(l10n.clientAdded)));
         // Sent to Odoo in the background (test copy for now); told when done.
-        watchNewClientInOdoo(id, '${data['name'] ?? ''}', l10n, developer: isDeveloper(me));
+        watchNewClientInOdoo(id, '${data['name'] ?? ''}', l10n, developer: seesOdoo(me));
         if (!mounted) return;
         if (widget.pickFor != null) {
           Navigator.pop(context, id);

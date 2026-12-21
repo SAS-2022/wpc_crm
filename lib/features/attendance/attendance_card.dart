@@ -492,6 +492,9 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> with WidgetsBin
     final checkedIn = day != null && day.checkedIn;
     final absentToday = checkedIn ? null : absences[attendanceDay(now)];
     final absentTomorrow = absences[attendanceDay(DateTime(now.year, now.month, now.day + 1))];
+    // Earlier days still waiting for a decision (2026-12-21, user: once the
+    // day had passed the sick report could no longer be attached).
+    final absentEarlier = pastPendingAbsences(absences, now);
     // Leaving early (2026-10-23): before the end of the work day the direct
     // manager approves first. Users not loaded yet: the button waits.
     final open = day != null && day.checkedIn && !day.closed;
@@ -578,6 +581,7 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> with WidgetsBin
                 subtitle: detail.isEmpty ? null : Text(detail),
               ),
             if (absentTomorrow != null) AbsenceNotice(absence: absentTomorrow, today: false),
+            for (final a in absentEarlier) AbsenceNotice(absence: a, today: false),
             // "Start overtime?" / overtime running / waiting for approval (2026-10-25).
             OvertimeSection(me: me, record: record, day: day),
             if (early != null)

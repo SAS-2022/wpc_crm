@@ -2,6 +2,11 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
+    // GM sees Odoo / ERP / WhatsApp files like the developer account (2026-12-21).
+    function isGm() {
+      return request.auth != null && profile().active == true
+        && (profile().role == 'gm' || profile().get('extraRoles', []).hasAny(['gm']));
+    }
     function profile() {
       return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
     }
@@ -88,7 +93,7 @@ service firebase.storage {
       function testOrder() { return firestore.get(/databases/(default)/documents/erp_test_sale_orders/$(orderId)).data; }
       function salesLevel() { return profile().get('erpAccess', {}).get('sales', 'none'); }
       allow read: if request.auth != null && profile().active == true
-        && (request.auth.token.email == 'wissam.b@woodpanelsco.com'
+        && (request.auth.token.email == 'wissam.b@woodpanelsco.com' || isGm()
             || salesLevel() == 'all'
             || (salesLevel() == 'team' && request.auth.uid in testOrder().get('teamIds', []))
             || (salesLevel() == 'own' && request.auth.uid in testOrder().get('ownerIds', [])));
@@ -102,15 +107,22 @@ service firebase.storage {
     // folder, attached in Odoo by the function; seen by Purchasing "all".
     match /erp_bill_files/{uid}/{fileName} {
       function erpLevel(area) { return profile().get('erpAccess', {}).get(area, 'none'); }
-      function dev() { return request.auth.token.email == 'wissam.b@woodpanelsco.com'; }
+      function dev() { return request.auth.token.email == 'wissam.b@woodpanelsco.com' || isGm(); }
       allow read: if request.auth != null && profile().active == true && (dev() || erpLevel('purchasing') == 'all');
       allow create: if request.auth != null && request.auth.uid == uid && profile().active == true
         && (dev() || erpLevel('purchasing') == 'all')
         && request.resource.size < 10 * 1024 * 1024;
     }
+    // WhatsApp media (2026-12-21): written by the waMediaFetch function only,
+    // deleted after 90 days by waCleanup; developer only while built.
+    match /wa_media/{chatId}/{fileName} {
+      allow read: if request.auth != null && profile().active == true
+        && (request.auth.token.email == 'wissam.b@woodpanelsco.com' || isGm());
+      allow write: if false;
+    }
     match /erp_receive_photos/{uid}/{fileName} {
       function erpLevel(area) { return profile().get('erpAccess', {}).get(area, 'none'); }
-      function dev() { return request.auth.token.email == 'wissam.b@woodpanelsco.com'; }
+      function dev() { return request.auth.token.email == 'wissam.b@woodpanelsco.com' || isGm(); }
       allow read: if request.auth != null && profile().active == true
         && (dev() || erpLevel('stock') == 'all' || erpLevel('purchasing') == 'all');
       allow create: if request.auth != null && request.auth.uid == uid && profile().active == true

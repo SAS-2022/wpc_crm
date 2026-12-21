@@ -5,6 +5,7 @@ import '../../core/app_user.dart';
 import '../../core/providers.dart';
 import '../../core/saving.dart';
 import '../hr/leave_repository.dart';
+import 'attendance_repository.dart';
 import '../hr/leave_rules.dart';
 import '../notifications/notifications.dart';
 
@@ -180,6 +181,19 @@ DocumentReference<Map<String, dynamic>> absenceDoc(String uid, String date) => _
 
 Map<String, Absence> _byDate(QuerySnapshot<Map<String, dynamic>> s) =>
     {for (final d in s.docs) (d.data()['date'] as String? ?? ''): Absence.fromDoc(d)};
+
+/// Reported absences of days before today still waiting for a decision
+/// (last [days] days), newest first: shown on Home so the person can still
+/// attach the medical report.
+List<Absence> pastPendingAbsences(Map<String, Absence> byDate, DateTime now, {int days = 60}) {
+  final today = attendanceDay(now);
+  final from = attendanceDay(DateTime(now.year, now.month, now.day - days));
+  final list = [
+    for (final a in byDate.values)
+      if (a.pending && a.date.compareTo(today) < 0 && a.date.compareTo(from) >= 0) a,
+  ]..sort((a, b) => b.date.compareTo(a.date));
+  return list;
+}
 
 /// The signed-in person's reported absences, by date.
 final myAbsencesProvider = StreamProvider<Map<String, Absence>>((ref) {

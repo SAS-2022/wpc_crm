@@ -228,7 +228,7 @@ const TEXTS = {
       ? `${o} hasn't checked in yet – their work day started at ${x.time}. Tap to record the action taken.`
       : `No action yet (${c} min): ${o} ${x.alertWhat}. ${n} was told first. Tap to take action.`),
     // Poke (2026-12-20): a manager's loud nudge to someone late, and the reply.
-    poke: (n) => `${n} is waiting for you – please check in now.`,
+    poke: (n, c, d, o, x) => x.general ? `${n} is asking for you – please answer now.` : `${n} is waiting for you – please check in now.`,
     pokeReply: (n) => `${n} is on the way.`,
     alertWhat: {
       late: (x) => `hasn't checked in (work day started at ${x.time})`,
@@ -331,7 +331,7 @@ const TEXTS = {
     teamAlert: (n, c, d, o, x) => (x.first
       ? `لم يسجّل ${o} حضوره بعد – بدأ يوم عمله الساعة ${x.time}. اضغط لتسجيل الإجراء المتخذ.`
       : `لم يُتخذ إجراء بعد (${c} دقيقة): ${o} ${x.alertWhat}. أُبلغ ${n} أولاً. اضغط لاتخاذ إجراء.`),
-    poke: (n) => `${n} بانتظارك – يرجى تسجيل الحضور الآن.`,
+    poke: (n, c, d, o, x) => x.general ? `${n} يطلبك – يرجى الرد الآن.` : `${n} بانتظارك – يرجى تسجيل الحضور الآن.`,
     pokeReply: (n) => `${n} في الطريق.`,
     alertWhat: {
       late: (x) => `لم يسجّل حضوره (بدأ يوم العمل الساعة ${x.time})`,
@@ -463,6 +463,7 @@ exports.sendPush = onDocumentCreated({ document: 'notifications/{id}', maxInstan
       kamTasks: n.type === 'kamMeeting' && n.issue === 'tasks',
       reopened: n.issue === 'reopened',
       call: n.issue === 'call',
+      general: n.type === 'poke' && n.issue === 'general',
       hrKind: t.hrKind[n.issue] || t.hrKind.note,
       loanKind: t.loanKind[n.issue] || t.loanKind.other,
       first: n.fromId === n.ownerId,
@@ -2856,9 +2857,10 @@ exports.pokeEmployee = onCall({ maxInstances: 5 }, async (req) => {
   const callerId = req.auth.uid;
   const targetId = String(req.data?.uid || '');
   const alertId = String(req.data?.alertId || '');
-  const [usersSnap, alertSnap] = await Promise.all([
+  const [usersSnap, alertSnap, attSnap] = await Promise.all([
     db.collection('users').get(),
     alertId ? db.doc(`team_alerts/${alertId}`).get() : null,
+    db.doc(`attendance/${targetId}_${saudiDay(Date.now())}`).get(),
   ]);
   const users = usersSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   const caller = users.find((u) => u.id === callerId);
@@ -2873,6 +2875,9 @@ exports.pokeEmployee = onCall({ maxInstances: 5 }, async (req) => {
   if (!poke.mayPoke({ callerId, callerRoles: rolesOf(caller), targetId, managerIds, alert })) {
     throw new HttpsError('permission-denied', 'You can poke only the people you manage');
   }
+  // 2026-12-21 (user): SM / GM poke anyone, checked in or not. Someone
+  // already checked in (or without attendance) gets "… is asking for you".
+  const issue = poke.pokeIssue({ target, attendance: attSnap.exists ? attSnap.data() : null, alert });
   const delayMin = alert?.status === 'open' ? await alertDelayMin() : 0;
   const now = Date.now();
   const date = saudiDay(now);
@@ -2889,7 +2894,7 @@ exports.pokeEmployee = onCall({ maxInstances: 5 }, async (req) => {
       pokes: admin.firestore.FieldValue.arrayUnion({ byId: callerId, at: now, alertId: alertId || null }),
     }, { merge: true });
     tx.set(db.collection('notifications').doc(), {
-      toId: targetId, fromId: callerId, ownerId: targetId, type: 'poke', date, count: 0,
+      toId: targetId, fromId: callerId, ownerId: targetId, type: 'poke', date, count: 0, issue,
       ref: alertId || '', read: false, createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
     if (alert && alert.status === 'open') {
@@ -3025,6 +3030,19 @@ const ODOO_API_KEY = defineSecret('ODOO_API_KEY');
 const ODOO_VIEWERS = ['wissam.b@woodpanelsco.com'];
 
 /**
+ * Who sees Odoo / ERP / WhatsApp while they're closed to everyone else: the
+ * developer account (ODOO_VIEWERS) and, since 2026-12-21 (user: "the same
+ * option and visible classes for GM as SM"), every active GM (main or extra
+ * role). Same as `seesOdoo` in app_user.dart and `odooViewer()` in the rules.
+ */
+function odooViewerDoc(me, email) {
+  if (!me || !me.exists || me.get('active') !== true) return false;
+  const e = String(email || me.get('email') || '').toLowerCase();
+  if (ODOO_VIEWERS.includes(e)) return true;
+  return [me.get('role'), ...(me.get('extraRoles') || [])].includes('gm');
+}
+
+/**
  * ERP / Odoo for everyone (2026-12-20, user: "I don't want the Odoo part to be
  * available for anyone except my account for now"). While false, only
  * ODOO_VIEWERS reach any ERP callable or Odoo command, whatever erpAccess
@@ -3040,7 +3058,7 @@ exports.odooMatchReport = onCall(
     const db = admin.firestore();
     const email = String(req.auth.token.email || '').toLowerCase();
     const me = await db.doc(`users/${req.auth.uid}`).get();
-    if (!ODOO_VIEWERS.includes(email) || !me.exists || me.get('active') !== true) {
+    if (!odooViewerDoc(me, email)) {
       throw new HttpsError('permission-denied', 'Not allowed');
     }
     const reportRef = db.doc('odoo_sync/matchReport');
@@ -3106,7 +3124,7 @@ async function requireOdooViewer(req) {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first');
   const email = String(req.auth.token.email || '').toLowerCase();
   const me = await admin.firestore().doc(`users/${req.auth.uid}`).get();
-  if (!ODOO_VIEWERS.includes(email) || !me.exists || me.get('active') !== true) {
+  if (!odooViewerDoc(me, email)) {
     throw new HttpsError('permission-denied', 'Not allowed');
   }
 }
@@ -3120,7 +3138,7 @@ async function erpCaller(req) {
   const email = String(req.auth.token.email || '').toLowerCase();
   const me = await admin.firestore().doc(`users/${req.auth.uid}`).get();
   if (!me.exists || me.get('active') !== true) throw new HttpsError('permission-denied', 'Not allowed');
-  const developer = ODOO_VIEWERS.includes(email);
+  const developer = odooViewerDoc(me, email);
   if (!developer && !ERP_FOR_EVERYONE) throw new HttpsError('permission-denied', 'Not allowed');
   const access = me.get('erpAccess') || {};
   return {
@@ -3877,7 +3895,7 @@ async function runQuoteCommand(cmd) {
   if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
   const me = await db.doc(`users/${cmd.byId}`).get();
   if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
-  const developer = ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase());
+  const developer = odooViewerDoc(me);
   const access = me.get('erpAccess') || {};
   const level = developer ? 'all' : (['own', 'team', 'all'].includes(access.sales) ? access.sales : 'none');
   if (level === 'none' || !(developer || access.quotes === true)) throw new Error('You may not create quotations (ERP access)');
@@ -4142,7 +4160,7 @@ async function runPhotosCommand(cmd) {
   if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
   const me = await db.doc(`users/${cmd.byId}`).get();
   if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
-  const developer = ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase());
+  const developer = odooViewerDoc(me);
   if (!receiving.mayReceive({ developer, access: me.get('erpAccess') || {} })) throw new Error('You may not add photos to receipts (ERP access)');
   const photos = receiving.checkPhotos(cmd.photos, cmd.byId, { required: true });
   const pickingId = Number(cmd.pickingId);
@@ -4171,7 +4189,7 @@ async function runReceiptCommand(cmd) {
   if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
   const me = await db.doc(`users/${cmd.byId}`).get();
   if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
-  const developer = ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase());
+  const developer = odooViewerDoc(me);
   if (!receiving.mayReceive({ developer, access: me.get('erpAccess') || {} })) throw new Error('You may not receive goods (ERP access)');
   const photos = receiving.checkPhotos(cmd.photos, cmd.byId);
   const pickingId = Number(cmd.pickingId);
@@ -4227,7 +4245,7 @@ async function runReturnCommand(cmd) {
   if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
   const me = await db.doc(`users/${cmd.byId}`).get();
   if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
-  const developer = ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase());
+  const developer = odooViewerDoc(me);
   if (!receiving.mayReceive({ developer, access: me.get('erpAccess') || {} })) throw new Error('You may not return goods (ERP access)');
   const photos = receiving.checkPhotos(cmd.photos, cmd.byId);
   const pickingId = Number(cmd.pickingId);
@@ -4345,7 +4363,7 @@ async function runPurchaseCommand(cmd) {
   if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
   const me = await db.doc(`users/${cmd.byId}`).get();
   if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
-  const developer = ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase());
+  const developer = odooViewerDoc(me);
   if (!purchases.mayBuy({ developer, access: me.get('erpAccess') || {} })) throw new Error('You may not create purchase orders (ERP access)');
   const odoo = odooWriter({ login: ODOO_TEST_LOGIN.value().trim(), apiKey: ODOO_TEST_API_KEY.value().trim() });
 
@@ -4435,7 +4453,7 @@ async function purchaseCaller(cmd) {
   if (cmd.target !== 'test') throw new Error('Only the test database can be written for now');
   const me = await admin.firestore().doc(`users/${cmd.byId}`).get();
   if (!me.exists || me.get('active') !== true) throw new Error('Not allowed');
-  return { me, developer: ODOO_VIEWERS.includes(String(me.get('email') || '').toLowerCase()), access: me.get('erpAccess') || {} };
+  return { me, developer: odooViewerDoc(me), access: me.get('erpAccess') || {} };
 }
 
 const VENDOR_READ = ['name', 'is_company', 'vat', 'company_registry', 'phone', 'mobile', 'email', 'street', 'city', 'country_id',
@@ -5648,7 +5666,8 @@ exports.odooCommandCreated = onDocumentCreated(
     if (!ERP_FOR_EVERYONE) {
       // Developer only for now (ERP_FOR_EVERYONE).
       const who = cmd.byId ? await admin.auth().getUser(cmd.byId).catch(() => null) : null;
-      if (!ODOO_VIEWERS.includes(String(who?.email || '').toLowerCase())) {
+      const whoDoc = cmd.byId ? await admin.firestore().doc(`users/${cmd.byId}`).get() : null;
+      if (!who || !odooViewerDoc(whoDoc, who.email)) {
         await ref.update({ status: 'failed', error: 'Not allowed', doneAt: admin.firestore.FieldValue.serverTimestamp() });
         return;
       }
@@ -5690,6 +5709,7 @@ exports.odooAnalyticsNightly = onSchedule(
 const WA_APP_SECRET = defineSecret('WA_APP_SECRET');
 const WA_VERIFY_TOKEN = defineSecret('WA_VERIFY_TOKEN');
 const wa = require('./whatsapp');
+const waT = require('./waTemplates');
 
 const waMsgId = (wamid) => String(wamid).replace(/\//g, '_');
 const waTs = (msOrNull) => admin.firestore.Timestamp.fromMillis(msOrNull || Date.now());
@@ -5714,14 +5734,21 @@ async function storeWhatsapp(parsed) {
       ...(chat.exists ? {} : { firstAt: waTs(Math.min(...list.map((m) => m.at || Date.now()))), unread: 0, messageCount: 0 }),
     };
     let added = 0, unread = 0;
+    // A reply from the phone app (or WPC) means the chat was read there
+    // (2026-12-21, user; Meta sends no "read on the phone" event): unread =
+    // only the customer's messages that came after our newest reply.
+    let repliedAt = null;
     const batch = db.batch();
     list.forEach((m, i) => {
       const { key: _k, phoneNumberId: _p, waId: _w, at, ...rest } = m;
       const isNew = !existing[i].exists || existing[i].get('stub') === true;
-      batch.set(refs[i], { ...rest, at: waTs(at), receivedAt: now, stub: admin.firestore.FieldValue.delete() }, { merge: true });
+      batch.set(refs[i], {
+        ...rest, at: waTs(at), receivedAt: now,
+        stub: admin.firestore.FieldValue.delete(), stubAt: admin.firestore.FieldValue.delete(),
+      }, { merge: true });
       if (!isNew) return;
       added++;
-      if (m.dir === 'in' && m.via === 'live') unread++;
+      if (m.dir === 'out' && m.via !== 'history' && m.type !== 'reaction') repliedAt = Math.max(repliedAt ?? 0, at || 0);
       if (m.profileName) upd.profileName = m.profileName;
       if ((at || 0) >= lastAtMs && m.type !== 'reaction') {
         lastAtMs = at || 0;
@@ -5729,10 +5756,22 @@ async function storeWhatsapp(parsed) {
         if (m.dir === 'in') upd.lastInAt = waTs(at); // opens the 24-hour reply window
       }
     });
+    // "Stop updates" (marketing): no more news to this chat (2026-12-21).
+    const stop = list.find((m) => waT.isStopReply(m));
+    if (stop) Object.assign(upd, { optedOut: true, optedOutAt: waTs(stop.at) });
     if (added) upd.messageCount = admin.firestore.FieldValue.increment(added);
-    if (unread) upd.unread = admin.firestore.FieldValue.increment(unread);
+    unread = wa.unreadAfter(list, existing.map((e) => !e.exists || e.get('stub') === true), repliedAt);
+    if (repliedAt != null) upd.unread = unread;
+    else if (unread) upd.unread = admin.firestore.FieldValue.increment(unread);
     batch.set(chatRef, upd, { merge: true });
     await batch.commit();
+  }
+  // Template approved / rejected by Meta.
+  for (const t of parsed.templates || []) {
+    if (!t.name.startsWith('wpc_') || !t.lang) continue;
+    await db.doc('wa_settings/templates').set({
+      byWaba: { [t.wabaId]: { [waT.statusKey(t.name, t.lang)]: { id: t.id, status: t.status, reason: t.reason, at: now } } },
+    }, { merge: true });
   }
   // Statuses: a later "delivered" never undoes "read".
   for (const s of parsed.statuses) {
@@ -5744,7 +5783,8 @@ async function storeWhatsapp(parsed) {
     if (s.errors.length) data.errors = s.errors;
     if (s.category) data.category = s.category;
     if (s.billable !== null) data.billable = s.billable;
-    if (!snap.exists) Object.assign(data, { stub: true, wamid: s.wamid, dir: 'out', via: 'unknown' });
+    // stubAt: lets the 90-day cleanup find a status whose message never came.
+    if (!snap.exists) Object.assign(data, { stub: true, stubAt: waTs(s.at), wamid: s.wamid, dir: 'out', via: 'unknown' });
     await ref.set(data, { merge: true });
   }
 }
@@ -5791,9 +5831,10 @@ const WA_TOKEN = defineSecret('WA_TOKEN');
 const WA_GRAPH = 'https://graph.facebook.com/v27.0';
 const WA_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-function requireWaUser(req) {
+async function requireWaUser(req) {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first');
-  if (!ODOO_VIEWERS.includes(String(req.auth.token.email || '').toLowerCase())) {
+  const me = await admin.firestore().doc(`users/${req.auth.uid}`).get();
+  if (!odooViewerDoc(me, req.auth.token.email)) {
     throw new HttpsError('permission-denied', 'WhatsApp is not open to you yet');
   }
 }
@@ -5814,7 +5855,7 @@ async function waGraph(path, body, token) {
 }
 
 exports.waSend = onCall({ maxInstances: 5, secrets: [WA_TOKEN] }, async (req) => {
-  requireWaUser(req);
+  await requireWaUser(req);
   const chatId = String(req.data?.chatId || '');
   const text = String(req.data?.text || '').trim();
   if (!text) throw new HttpsError('invalid-argument', 'Write a message first');
@@ -5827,9 +5868,17 @@ exports.waSend = onCall({ maxInstances: 5, secrets: [WA_TOKEN] }, async (req) =>
   if (Date.now() - lastIn > WA_WINDOW_MS) {
     throw new HttpsError('failed-precondition', 'window', { window: true });
   }
+  // Reply (2026-12-21): quotes one of this chat's messages, as in WhatsApp.
+  let replyTo = null;
+  if (req.data?.replyTo) {
+    const q = await chatRef.collection('messages').doc(String(req.data.replyTo)).get();
+    if (!q.exists || !q.get('wamid') || q.get('deleted')) throw new HttpsError('not-found', 'The message to reply to is gone');
+    replyTo = q.get('wamid');
+  }
   const sent = await waGraph(`${chat.get('phoneNumberId')}/messages`, {
     messaging_product: 'whatsapp', recipient_type: 'individual', to: chat.get('waId'),
     type: 'text', text: { body: text, preview_url: true },
+    ...(replyTo ? { context: { message_id: replyTo } } : {}),
   }, await waTokenFor(chat.get('phoneNumberId')));
   const wamid = sent.messages?.[0]?.id;
   if (!wamid) throw new HttpsError('internal', 'WhatsApp gave no message id');
@@ -5839,6 +5888,7 @@ exports.waSend = onCall({ maxInstances: 5, secrets: [WA_TOKEN] }, async (req) =>
   const before = await msgRef.get();
   await msgRef.set({
     wamid, dir: 'out', via: 'crm', type: 'text', text, at: now, receivedAt: now, byId: req.auth.uid,
+    ...(replyTo ? { replyTo } : {}),
     ...(before.get('status') ? {} : { status: 'accepted' }),
     stub: admin.firestore.FieldValue.delete(),
   }, { merge: true });
@@ -5883,7 +5933,7 @@ async function waGraphGet(path, query) {
 
 /** {appId, configId} for the browser's pop-up; a developer may save a new configId. */
 exports.waSignupConfig = onCall({ maxInstances: 2, secrets: [WA_APP_ID] }, async (req) => {
-  requireWaUser(req);
+  await requireWaUser(req);
   const ref = admin.firestore().doc('wa_settings/signup');
   const configId = req.data?.configId == null ? null : String(req.data.configId).trim();
   if (configId !== null) {
@@ -5898,7 +5948,7 @@ exports.waSignupConfig = onCall({ maxInstances: 2, secrets: [WA_APP_ID] }, async
 exports.waConnect = onCall(
   { maxInstances: 2, timeoutSeconds: 120, secrets: [WA_APP_ID, WA_APP_SECRET] },
   async (req) => {
-    requireWaUser(req);
+    await requireWaUser(req);
     const d = req.data || {};
     const code = String(d.code || '');
     if (!code) throw new HttpsError('invalid-argument', 'The sign-up gave no code. Please try again.');
@@ -5973,21 +6023,546 @@ exports.waConnect = onCall(
 
 /** Who uses a connected number (their chats are theirs). */
 exports.waSetNumberOwner = onCall({ maxInstances: 2 }, async (req) => {
-  requireWaUser(req);
-  const id = String(req.data?.phoneNumberId || '');
-  const ownerId = String(req.data?.ownerId || '');
-  const ref = admin.firestore().doc(`wa_numbers/${id}`);
+  await requireWaUser(req);
+  // Also the number's own name (`label`) and the ONE number that sends
+  // news (`broadcast`), 2026-12-21 (user). Each key only when sent.
+  const db = admin.firestore();
+  const d = req.data || {};
+  const id = String(d.phoneNumberId || '');
+  const ref = db.doc(`wa_numbers/${id}`);
   if (!id || !(await ref.get()).exists) throw new HttpsError('not-found', 'Number not found');
-  if (ownerId && !(await admin.firestore().doc(`users/${ownerId}`).get()).exists) {
-    throw new HttpsError('not-found', 'Person not found');
+  const now = admin.firestore.Timestamp.now();
+  const batch = db.batch();
+  const upd = {};
+  if ('ownerId' in d) {
+    const ownerId = String(d.ownerId || '');
+    if (ownerId && !(await db.doc(`users/${ownerId}`).get()).exists) throw new HttpsError('not-found', 'Person not found');
+    Object.assign(upd, { ownerId: ownerId || null, ownerSetBy: req.auth.uid, ownerSetAt: now });
   }
-  await ref.update({ ownerId: ownerId || null, ownerSetBy: req.auth.uid, ownerSetAt: admin.firestore.Timestamp.now() });
+  if ('label' in d) upd.label = String(d.label || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if ('broadcast' in d) {
+    upd.broadcast = d.broadcast === true;
+    if (upd.broadcast) {
+      const others = await db.collection('wa_numbers').where('broadcast', '==', true).get();
+      for (const o of others.docs) if (o.id !== id) batch.update(o.ref, { broadcast: false });
+    }
+  }
+  if (!Object.keys(upd).length) return { ok: true };
+  batch.update(ref, upd);
+  await batch.commit();
   return { ok: true };
+});
+
+// ---------------------------------------------------------------------------
+// WhatsApp media (2026-12-21, user decisions 2026-12-20): photos, voice notes,
+// video, documents and stickers of messages that arrive from now on (live
+// incoming + phone-app echoes) are downloaded from Meta into Storage
+// wa_media/{chatId}/{msgId}.{ext}; voice notes (OGG / Opus) also as M4A for
+// Safari / iPhones. Earlier messages and the onboarding history are never
+// downloaded. Meta's media id lasts 30 days, its download link 5 minutes:
+// fetched at once. Storage: developer read only (storage.rules).
+const { execFile } = require('node:child_process');
+const os = require('node:os');
+const fsp = require('node:fs/promises');
+const pathMod = require('node:path');
+
+async function waMediaBytes(mediaId, phoneNumberId, token) {
+  const auth = { Authorization: `Bearer ${token}` };
+  const infoRes = await fetch(`${WA_GRAPH}/${mediaId}?phone_number_id=${phoneNumberId}`, { headers: auth });
+  const info = await infoRes.json().catch(() => ({}));
+  if (!infoRes.ok || info.error || !info.url) {
+    throw new Error(info.error?.message || `Meta gave no file (${infoRes.status})`);
+  }
+  if (Number(info.file_size) > wa.MEDIA_MAX_BYTES) return { tooBig: true, size: Number(info.file_size), mime: info.mime_type };
+  const fileRes = await fetch(info.url, { headers: auth });
+  if (!fileRes.ok) throw new Error(`Download refused (${fileRes.status})`);
+  const buf = Buffer.from(await fileRes.arrayBuffer());
+  return { buf, mime: info.mime_type || fileRes.headers.get('content-type') || 'application/octet-stream' };
+}
+
+/** Runs [fn](inFile, dir) on [buf] written to a temporary folder. */
+async function waWithTmp(buf, ext, fn) {
+  const dir = await fsp.mkdtemp(pathMod.join(os.tmpdir(), 'wa-'));
+  const inFile = pathMod.join(dir, `in.${ext}`);
+  try {
+    await fsp.writeFile(inFile, buf);
+    return await fn(inFile, dir);
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+}
+
+const waFfmpeg = (args) => new Promise((resolve) => execFile(require('ffmpeg-static'), args, { timeout: 120000 },
+  (e, _o, err) => resolve({ ok: !e, err: String(err || e?.message || '') })));
+
+/** OGG / Opus → M4A (AAC) with the bundled ffmpeg. */
+const waToM4a = (buf) => waWithTmp(buf, 'ogg', async (inFile, dir) => {
+  const outFile = pathMod.join(dir, 'out.m4a');
+  const r = await waFfmpeg(['-hide_banner', '-loglevel', 'error', '-y', '-i', inFile, '-vn', '-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart', outFile]);
+  if (!r.ok) throw new Error(r.err.slice(0, 300));
+  return fsp.readFile(outFile);
+});
+
+/** A still of a video (1 s in, else the first frame), 480 px wide JPEG. */
+const waVideoThumb = (buf, ext) => waWithTmp(buf, ext, async (inFile, dir) => {
+  const outFile = pathMod.join(dir, 'thumb.jpg');
+  for (const at of ['1', '0']) {
+    const r = await waFfmpeg(['-hide_banner', '-loglevel', 'error', '-y', '-ss', at, '-i', inFile, '-frames:v', '1', '-vf', 'scale=480:-2', '-q:v', '4', outFile]);
+    if (r.ok && (await fsp.stat(outFile).catch(() => null))?.size) return fsp.readFile(outFile);
+  }
+  return null;
+});
+
+/** Length in seconds of a voice note / video (ffmpeg prints it, then stops: no output given). */
+const waLength = (buf, ext) => waWithTmp(buf, ext, async (inFile) => wa.parseDuration((await waFfmpeg(['-hide_banner', '-i', inFile])).err));
+
+exports.waMediaFetch = onDocumentWritten(
+  { document: 'wa_chats/{chatId}/messages/{msgId}', maxInstances: 3, memory: '1GiB', timeoutSeconds: 300, secrets: [WA_TOKEN] },
+  async (event) => {
+    const before = event.data?.before?.exists ? event.data.before.data() : null;
+    const after = event.data?.after?.exists ? event.data.after.data() : null;
+    if (!wa.wantsMedia(before, after)) return;
+    const { chatId, msgId } = event.params;
+    const ref = event.data.after.ref;
+    const phoneNumberId = chatId.split('_')[0];
+    const now = admin.firestore.Timestamp.now();
+    try {
+      const token = (await waTokenFor(phoneNumberId)) || WA_TOKEN.value();
+      const got = await waMediaBytes(after.media.id, phoneNumberId, token);
+      if (got.tooBig) {
+        await ref.update({ 'media.error': 'tooBig', 'media.size': got.size, 'media.errorAt': now });
+        return;
+      }
+      const mime = wa.baseMime(got.mime) || 'application/octet-stream';
+      const bucket = admin.storage().bucket();
+      const path = wa.mediaPath(chatId, msgId, wa.mediaExt(mime, after.media.filename));
+      await bucket.file(path).save(got.buf, { resumable: false, contentType: mime });
+      const upd = { 'media.path': path, 'media.size': got.buf.length, 'media.savedMime': mime, 'media.savedAt': now };
+      if (mime.startsWith('video/')) {
+        const jpg = await waVideoThumb(got.buf, wa.mediaExt(mime, after.media.filename)).catch((e) => {
+          console.error('waMediaFetch thumb', chatId, msgId, e);
+          return null;
+        });
+        if (jpg) {
+          const thumbPath = wa.mediaPath(chatId, `${msgId}_thumb`, 'jpg');
+          await bucket.file(thumbPath).save(jpg, { resumable: false, contentType: 'image/jpeg' });
+          upd['media.thumbPath'] = thumbPath;
+        }
+      }
+      if (wa.hasLength(mime)) {
+        const seconds = await waLength(got.buf, wa.mediaExt(mime, after.media.filename)).catch(() => null);
+        if (seconds) upd['media.seconds'] = seconds;
+      }
+      if (wa.needsM4a(mime)) {
+        try {
+          const m4a = await waToM4a(got.buf);
+          const m4aPath = wa.mediaPath(chatId, msgId, 'm4a');
+          await bucket.file(m4aPath).save(m4a, { resumable: false, contentType: 'audio/mp4' });
+          upd['media.m4aPath'] = m4aPath;
+        } catch (e) {
+          console.error('waMediaFetch m4a', chatId, msgId, e);
+          upd['media.m4aError'] = String(e?.message || e).slice(0, 300);
+        }
+      }
+      await ref.update(upd);
+    } catch (e) {
+      console.error('waMediaFetch', chatId, msgId, e);
+      await ref.update({ 'media.error': String(e?.message || e).slice(0, 300), 'media.errorAt': now });
+    }
+  },
+);
+
+// 90 days (user decision 2026-12-20): every night messages older than that go,
+// with their media files; a chat left with no messages goes too, and so do the
+// raw webhook bodies (wa_events) older than that.
+async function waDeleteMessages(chatRef, field, cutoff, bucket) {
+  let n = 0;
+  for (;;) {
+    const snap = await chatRef.collection('messages').where(field, '<', cutoff).limit(300).get();
+    if (snap.empty) return n;
+    const files = snap.docs.flatMap((d) => [d.get('media.path'), d.get('media.m4aPath')]).filter(Boolean);
+    await Promise.all(files.map((f) => bucket.file(f).delete({ ignoreNotFound: true }).catch((e) => console.error('waCleanup file', f, e))));
+    const batch = admin.firestore().batch();
+    snap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    n += snap.docs.filter((d) => d.get('stub') !== true).length;
+  }
+}
+
+exports.waCleanup = onSchedule(
+  { schedule: '20 3 * * *', timeZone: 'Asia/Riyadh', timeoutSeconds: 540, memory: '512MiB' },
+  async () => {
+    const db = admin.firestore();
+    const bucket = admin.storage().bucket();
+    const cutoff = admin.firestore.Timestamp.fromMillis(wa.keepCutoff(Date.now()));
+    let messages = 0, chats = 0, events = 0;
+    for (const chat of (await db.collection('wa_chats').get()).docs) {
+      const n = (await waDeleteMessages(chat.ref, 'at', cutoff, bucket)) + (await waDeleteMessages(chat.ref, 'stubAt', cutoff, bucket));
+      messages += n;
+      const left = await chat.ref.collection('messages').limit(1).get();
+      if (left.empty) {
+        await bucket.deleteFiles({ prefix: `wa_media/${chat.id}/` }).catch((e) => console.error('waCleanup files', chat.id, e));
+        await chat.ref.delete();
+        chats++;
+      } else if (n) {
+        await chat.ref.update({ messageCount: admin.firestore.FieldValue.increment(-n) });
+      }
+    }
+    for (;;) {
+      const snap = await db.collection('wa_events').where('at', '<', cutoff).limit(400).get();
+      if (snap.empty) break;
+      const batch = db.batch();
+      snap.docs.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+      events += snap.size;
+    }
+    console.log('waCleanup', { messages, chats, events });
+  },
+);
+
+// Forward (2026-12-21): a message to other chats, each only inside its
+// 24-hour window. Files are uploaded again to the target number (a media id
+// belongs to one number) and copied in Storage, so each chat keeps its own
+// file for its own 90 days.
+async function waUploadMedia(phoneNumberId, buf, mime, filename, token) {
+  const fd = new FormData();
+  fd.append('messaging_product', 'whatsapp');
+  fd.append('type', mime);
+  fd.append('file', new Blob([buf], { type: mime }), filename);
+  const res = await fetch(`${WA_GRAPH}/${phoneNumberId}/media`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token || WA_TOKEN.value()}` }, body: fd,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.id) {
+    console.error('waUploadMedia', res.status, JSON.stringify(data.error || {}));
+    throw new HttpsError('failed-precondition', data.error?.error_user_msg || data.error?.message || `WhatsApp refused the file (${res.status})`);
+  }
+  return data.id;
+}
+
+exports.waForward = onCall({ maxInstances: 3, timeoutSeconds: 300, memory: '1GiB', secrets: [WA_TOKEN] }, async (req) => {
+  await requireWaUser(req);
+  const db = admin.firestore();
+  const bucket = admin.storage().bucket();
+  const fromChatId = String(req.data?.chatId || '');
+  const msgId = String(req.data?.msgId || '');
+  const toIds = (Array.isArray(req.data?.toChatIds) ? req.data.toChatIds : []).map(String).slice(0, 20);
+  const src = await db.doc(`wa_chats/${fromChatId}/messages/${msgId}`).get();
+  if (!src.exists || src.get('deleted')) throw new HttpsError('not-found', 'Message not found');
+  const m = src.data();
+  const media = m.media || null;
+  const as = media ? wa.sendAs(m.type, media.savedMime || media.mime) : 'text';
+  if (media && (!media.path || !as)) throw new HttpsError('failed-precondition', 'This file was not kept, so it can\'t be forwarded');
+  if (!media && !String(m.text || '').trim()) throw new HttpsError('failed-precondition', 'Only text, photos, videos, voice notes and documents can be forwarded');
+
+  const snaps = toIds.length ? await db.getAll(...toIds.map((id) => db.doc(`wa_chats/${id}`))) : [];
+  const chats = {};
+  snaps.forEach((c) => { if (c.exists) chats[c.id] = { ...c.data(), lastInAtMs: c.get('lastInAt')?.toMillis?.() ?? 0 }; });
+  const t = wa.forwardTargets(fromChatId, toIds, chats, Date.now(), WA_WINDOW_MS);
+  const buf = media ? (await bucket.file(media.path).download())[0] : null;
+  const mime = media ? wa.baseMime(media.savedMime || media.mime) : null;
+  const sent = [], failed = [];
+  for (const id of t.send) {
+    const c = chats[id];
+    try {
+      const token = await waTokenFor(c.phoneNumberId);
+      let body;
+      if (media) {
+        const filename = media.filename || `${m.type}.${wa.mediaExt(mime, null)}`;
+        const mediaId = await waUploadMedia(c.phoneNumberId, buf, mime, filename, token);
+        body = wa.mediaBody(c.waId, as, mediaId, { caption: m.text || '', filename, voice: media.voice === true });
+      } else {
+        body = { messaging_product: 'whatsapp', recipient_type: 'individual', to: c.waId, type: 'text', text: { body: m.text, preview_url: true } };
+      }
+      const res = await waGraph(`${c.phoneNumberId}/messages`, body, token);
+      const wamid = res.messages?.[0]?.id;
+      if (!wamid) throw new Error('WhatsApp gave no message id');
+      const now = admin.firestore.Timestamp.now();
+      const newId = waMsgId(wamid);
+      let copy = null;
+      if (media) {
+        copy = { ...media, id: body[as].id, forwarded: true };
+        for (const k of ['path', 'm4aPath', 'thumbPath']) {
+          if (!media[k]) continue;
+          const ext = media[k].split('.').pop();
+          const dest = wa.mediaPath(id, k === 'thumbPath' ? `${newId}_thumb` : newId, ext);
+          await bucket.file(media[k]).copy(bucket.file(dest));
+          copy[k] = dest;
+        }
+        delete copy.error;
+      }
+      const ref = db.doc(`wa_chats/${id}/messages/${newId}`);
+      const before = await ref.get();
+      await ref.set({
+        wamid, dir: 'out', via: 'crm', type: media ? (as === 'document' && m.type !== 'document' ? 'document' : m.type) : 'text',
+        text: m.text || '', at: now, receivedAt: now, byId: req.auth.uid, forwardedFrom: { chatId: fromChatId, msgId },
+        ...(copy ? { media: copy } : {}),
+        ...(before.get('status') ? {} : { status: 'accepted' }),
+        stub: admin.firestore.FieldValue.delete(), stubAt: admin.firestore.FieldValue.delete(),
+      }, { merge: true });
+      await db.doc(`wa_chats/${id}`).set({
+        lastAt: now, lastText: wa.previewOf({ type: m.type, text: m.text || '' }), lastDir: 'out', lastVia: 'crm',
+        messageCount: admin.firestore.FieldValue.increment(1), updatedAt: now,
+      }, { merge: true });
+      sent.push(id);
+    } catch (e) {
+      console.error('waForward', id, e);
+      failed.push({ id, error: String(e?.message || e).slice(0, 200) });
+    }
+  }
+  return { sent, closed: t.closed, failed };
+});
+
+// Delete (2026-12-21): removes a message's content and file FROM WPC only —
+// the Cloud API can't take back a message on the customer's phone. A line
+// "deleted by … at …" stays in the chat so management sees something was removed.
+exports.waDeleteMessage = onCall({ maxInstances: 3 }, async (req) => {
+  await requireWaUser(req);
+  const db = admin.firestore();
+  const chatId = String(req.data?.chatId || '');
+  const ref = db.doc(`wa_chats/${chatId}/messages/${String(req.data?.msgId || '')}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Message not found');
+  if (snap.get('deleted')) return { ok: true };
+  const media = snap.get('media') || {};
+  const bucket = admin.storage().bucket();
+  await Promise.all(['path', 'm4aPath', 'thumbPath'].filter((k) => media[k])
+    .map((k) => bucket.file(media[k]).delete({ ignoreNotFound: true })));
+  const now = admin.firestore.Timestamp.now();
+  const del = admin.firestore.FieldValue.delete();
+  await ref.update({ ...wa.deletedFields(req.auth.uid, now), media: del, location: del, contacts: del, reaction: del });
+  const chatRef = db.doc(`wa_chats/${chatId}`);
+  const chat = await chatRef.get();
+  if (chat.get('lastAt')?.toMillis?.() === snap.get('at')?.toMillis?.()) await chatRef.update({ lastText: '🚫' });
+  return { ok: true };
+});
+
+// ---------------------------------------------------------------------------
+// Templates (2026-12-21, user: quotation, invoice, statement, marketing news;
+// English + Arabic). Definitions in waTemplates.js; created in every connected
+// WhatsApp account (WABA) and approved by Meta; statuses in
+// wa_settings/templates {byWaba: {wabaId: {"wpc_quotation:en": {id, status, reason}}}}
+// (also kept up to date by the webhook field message_template_status_update).
+
+/** Connected accounts: {wabaId: token|null (= WA_TOKEN)} from wa_numbers + wa_tokens. */
+async function waAccounts() {
+  const db = admin.firestore();
+  const numbers = (await db.collection('wa_numbers').get()).docs.map((d) => ({ id: d.id, ...d.data() }));
+  const accounts = {};
+  for (const n of numbers) {
+    if (!n.wabaId || n.wabaId in accounts) continue;
+    accounts[n.wabaId] = (await db.doc(`wa_tokens/${n.wabaId}`).get()).get('token') || null;
+  }
+  return { numbers, accounts };
+}
+
+/** Meta's example file for a template header: resumable upload → handle. */
+async function waHeaderHandle(appId, token, buf, mime, name) {
+  const start = await fetch(`${WA_GRAPH}/${appId}/uploads?file_name=${encodeURIComponent(name)}&file_length=${buf.length}&file_type=${encodeURIComponent(mime)}`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}` },
+  });
+  const s = await start.json().catch(() => ({}));
+  if (!start.ok || !s.id) throw new Error(s.error?.message || `Upload refused (${start.status})`);
+  const up = await fetch(`${WA_GRAPH}/${s.id}`, {
+    method: 'POST', headers: { Authorization: `OAuth ${token}`, file_offset: '0' }, body: buf,
+  });
+  const u = await up.json().catch(() => ({}));
+  if (!up.ok || !u.h) throw new Error(u.error?.message || `Upload refused (${up.status})`);
+  return u.h;
+}
+
+async function waTemplateStatuses(wabaId, token) {
+  const url = new URL(`${WA_GRAPH}/${wabaId}/message_templates`);
+  url.searchParams.set('fields', 'id,name,language,status,category,rejected_reason');
+  url.searchParams.set('limit', '200');
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) throw new Error(data.error?.message || `Meta refused (${res.status})`);
+  return waT.statusesOf(data.data);
+}
+
+/**
+ * {action: 'status' | 'create'}: reads every account's statuses (create:
+ * first makes the missing ones). Answers definitions + statuses + numbers.
+ */
+exports.waTemplates = onCall({ maxInstances: 2, timeoutSeconds: 300, secrets: [WA_TOKEN, WA_APP_ID] }, async (req) => {
+  await requireWaUser(req);
+  const db = admin.firestore();
+  const { numbers, accounts } = await waAccounts();
+  const create = req.data?.action === 'create';
+  const byWaba = {};
+  const errors = [];
+  let sampleImage = null;
+  for (const [wabaId, own] of Object.entries(accounts)) {
+    const token = own || WA_TOKEN.value();
+    try {
+      let st = await waTemplateStatuses(wabaId, token);
+      if (create) {
+        for (const { key, lang } of waT.missing(st)) {
+          const def = waT.TEMPLATES[key];
+          try {
+            const isDoc = def.header === 'DOCUMENT';
+            if (!isDoc && !sampleImage) sampleImage = await fsp.readFile(pathMod.join(__dirname, 'assets', 'wa_sample.png'));
+            const handle = await waHeaderHandle(WA_APP_ID.value(), token, isDoc ? waT.samplePdf() : sampleImage,
+              isDoc ? 'application/pdf' : 'image/png', isDoc ? 'sample.pdf' : 'sample.png');
+            await waGraph(`${wabaId}/message_templates`, waT.createBody(def, lang, handle), token);
+          } catch (e) {
+            errors.push({ wabaId, name: def.name, lang, error: String(e?.message || e).slice(0, 300) });
+          }
+        }
+        st = await waTemplateStatuses(wabaId, token);
+      }
+      byWaba[wabaId] = st;
+    } catch (e) {
+      errors.push({ wabaId, error: String(e?.message || e).slice(0, 300) });
+    }
+  }
+  const now = admin.firestore.Timestamp.now();
+  if (Object.keys(byWaba).length) await db.doc('wa_settings/templates').set({ byWaba, at: now }, { merge: false });
+  return {
+    templates: Object.entries(waT.TEMPLATES).map(([key, d]) => ({
+      key, name: d.name, category: d.category, header: d.header, params: d.params, text: d.text, footer: waT.FOOTER,
+      stopButton: d.stopButton || null,
+    })),
+    byWaba,
+    numbers: numbers.map((n) => ({
+      phoneNumberId: n.id, display: n.display || '', verifiedName: n.verifiedName || '', wabaId: n.wabaId || '', ownerId: n.ownerId || null,
+      label: n.label || '', broadcast: n.broadcast === true,
+    })),
+    errors,
+  };
+});
+
+/** Is template [name]/[lang] approved in the account of [phoneNumberId]? */
+async function waTemplateApproved(phoneNumberId, name, lang) {
+  const db = admin.firestore();
+  const wabaId = (await db.doc(`wa_numbers/${phoneNumberId}`).get()).get('wabaId');
+  const st = (await db.doc('wa_settings/templates').get()).get(`byWaba.${wabaId}`) || {};
+  return st[waT.statusKey(name, lang)]?.status === 'APPROVED';
+}
+
+/**
+ * Sends one template message (or, inside the 24-hour window, the same text
+ * and file as a normal free message) and stores it in the chat like any other.
+ * [file] = {buf, mime, name, mediaId (already uploaded to that number)}.
+ */
+async function waDeliver({ phoneNumberId, token, to, key, lang, params, file, byId, clientId }) {
+  const db = admin.firestore();
+  const def = waT.TEMPLATES[key];
+  const chatId = wa.chatKey(phoneNumberId, to);
+  const chatRef = db.doc(`wa_chats/${chatId}`);
+  const chat = await chatRef.get();
+  if (key === 'news' && chat.get('optedOut')) return { skipped: 'optedOut', chatId };
+  const lastIn = chat.get('lastInAt')?.toMillis?.() ?? 0;
+  const open = Date.now() - lastIn <= WA_WINDOW_MS;
+  if (!open && !(await waTemplateApproved(phoneNumberId, def.name, lang))) {
+    throw new HttpsError('failed-precondition', 'notApproved', { notApproved: true });
+  }
+  const media = { id: file.mediaId, filename: file.name };
+  const body = open ? waT.freeBody(def, lang, to, params, media) : waT.templateBody(def, lang, to, params, media);
+  const res = await waGraph(`${phoneNumberId}/messages`, body, token);
+  const wamid = res.messages?.[0]?.id;
+  if (!wamid) throw new HttpsError('internal', 'WhatsApp gave no message id');
+  const now = admin.firestore.Timestamp.now();
+  const msgId = waMsgId(wamid);
+  const ext = wa.mediaExt(file.mime, file.name);
+  const path = wa.mediaPath(chatId, msgId, ext);
+  await admin.storage().bucket().file(path).save(file.buf, { resumable: false, contentType: file.mime });
+  const text = waT.fillText(def, lang, params);
+  const type = def.header === 'DOCUMENT' ? 'document' : 'image';
+  const ref = chatRef.collection('messages').doc(msgId);
+  const before = await ref.get();
+  await ref.set({
+    wamid, dir: 'out', via: 'crm', type, text, at: now, receivedAt: now, byId,
+    media: { id: file.mediaId, mime: file.mime, savedMime: file.mime, filename: def.header === 'DOCUMENT' ? file.name : null, path, size: file.buf.length, savedAt: now },
+    template: open ? null : { name: def.name, lang, key },
+    ...(clientId ? { clientId } : {}),
+    ...(before.get('status') ? {} : { status: 'accepted' }),
+    stub: admin.firestore.FieldValue.delete(), stubAt: admin.firestore.FieldValue.delete(),
+  }, { merge: true });
+  await chatRef.set({
+    phoneNumberId, waId: to, updatedAt: now, lastAt: now, lastText: wa.previewOf({ type, text }), lastDir: 'out', lastVia: 'crm',
+    messageCount: admin.firestore.FieldValue.increment(1),
+    ...(chat.exists ? {} : { firstAt: now, unread: 0 }),
+  }, { merge: true });
+  return { chatId, wamid, template: !open };
+}
+
+function waFileFrom(data, allowed) {
+  const b64 = String(data?.base64 || '');
+  if (!b64) throw new HttpsError('invalid-argument', 'No file');
+  const buf = Buffer.from(b64, 'base64');
+  if (buf.length > 9 * 1024 * 1024) throw new HttpsError('invalid-argument', 'The file is too big (9 MB at most)');
+  const mime = wa.baseMime(data.mime);
+  if (!allowed.includes(mime)) throw new HttpsError('invalid-argument', `Files of type ${mime || '?'} can't go in this message`);
+  return { buf, mime, name: String(data.name || 'file').slice(0, 200) };
+}
+
+/**
+ * Quotation / invoice / statement: {phoneNumberId, to (phone), key, lang,
+ * params, file {base64, mime 'application/pdf', name}, clientId?}.
+ */
+exports.waSendTemplate = onCall({ maxInstances: 3, timeoutSeconds: 120, memory: '512MiB', secrets: [WA_TOKEN] }, async (req) => {
+  await requireWaUser(req);
+  const d = req.data || {};
+  const key = String(d.key || '');
+  const def = waT.TEMPLATES[key];
+  if (!def || def.header !== 'DOCUMENT') throw new HttpsError('invalid-argument', 'Unknown template');
+  const lang = waT.LANGS.includes(d.lang) ? d.lang : 'en';
+  const params = Array.isArray(d.params) ? d.params.map(String) : [];
+  const problems = waT.paramProblems(def, params);
+  if (problems.length) throw new HttpsError('invalid-argument', problems.join(', '));
+  const to = waT.waIdFromPhone(d.to);
+  if (!to) throw new HttpsError('invalid-argument', 'That phone number has no WhatsApp form (mobile numbers with the country code)');
+  const phoneNumberId = String(d.phoneNumberId || '');
+  if (!(await admin.firestore().doc(`wa_numbers/${phoneNumberId}`).get()).exists) throw new HttpsError('not-found', 'That WhatsApp number is not connected');
+  const file = waFileFrom(d.file, ['application/pdf']);
+  const token = await waTokenFor(phoneNumberId);
+  file.mediaId = await waUploadMedia(phoneNumberId, file.buf, file.mime, file.name, token);
+  return waDeliver({ phoneNumberId, token, to, key, lang, params, file, byId: req.auth.uid, clientId: d.clientId ? String(d.clientId) : null });
+});
+
+/**
+ * Marketing news to many: {phoneNumberId, image {base64, mime, name},
+ * text {en, ar}, recipients [{to, name, lang}]} (≤ 50 a call; the app sends
+ * in batches). Chats that pressed "Stop updates" are skipped.
+ */
+exports.waSendNews = onCall({ maxInstances: 2, timeoutSeconds: 540, memory: '512MiB', secrets: [WA_TOKEN] }, async (req) => {
+  await requireWaUser(req);
+  const d = req.data || {};
+  const phoneNumberId = String(d.phoneNumberId || '');
+  if (!(await admin.firestore().doc(`wa_numbers/${phoneNumberId}`).get()).exists) throw new HttpsError('not-found', 'That WhatsApp number is not connected');
+  // One number sends news (2026-12-21, user): once chosen, no other.
+  const bc = await admin.firestore().collection('wa_numbers').where('broadcast', '==', true).limit(1).get();
+  if (!bc.empty && bc.docs[0].id !== phoneNumberId) throw new HttpsError('failed-precondition', 'notBroadcastNumber');
+  const recipients = (Array.isArray(d.recipients) ? d.recipients : []).slice(0, 50);
+  const text = { en: waT.cleanParam(d.text?.en), ar: waT.cleanParam(d.text?.ar) };
+  if (!text.en && !text.ar) throw new HttpsError('invalid-argument', 'Write the news first');
+  const file = waFileFrom(d.image, ['image/jpeg', 'image/png']);
+  const token = await waTokenFor(phoneNumberId);
+  file.mediaId = await waUploadMedia(phoneNumberId, file.buf, file.mime, file.name, token);
+  const results = [];
+  for (const r of recipients) {
+    const to = waT.waIdFromPhone(r.to);
+    // A language with no text falls back to the other one.
+    const lang = (r.lang === 'ar' && text.ar) || !text.en ? 'ar' : 'en';
+    if (!to) { results.push({ to: r.to, error: 'badNumber' }); continue; }
+    try {
+      const out = await waDeliver({
+        phoneNumberId, token, to, key: 'news', lang, params: [waT.cleanParam(r.name, 60) || (lang === 'ar' ? 'عميلنا العزيز' : 'there'), text[lang]],
+        file, byId: req.auth.uid, clientId: r.clientId ? String(r.clientId) : null,
+      });
+      results.push({ to, ...(out.skipped ? { skipped: out.skipped } : { ok: true, template: out.template }) });
+    } catch (e) {
+      results.push({ to, error: e?.message === 'notApproved' ? 'notApproved' : String(e?.message || e).slice(0, 200) });
+    }
+  }
+  return { results };
 });
 
 /** Opening a chat in WPC clears its unread count (no read receipt to the customer yet). */
 exports.waMarkRead = onCall({ maxInstances: 5 }, async (req) => {
-  requireWaUser(req);
+  await requireWaUser(req);
   const ref = admin.firestore().doc(`wa_chats/${String(req.data?.chatId || '')}`);
   if ((await ref.get()).get('unread')) await ref.update({ unread: 0 });
   return { ok: true };

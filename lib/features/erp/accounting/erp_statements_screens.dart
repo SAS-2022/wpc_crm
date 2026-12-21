@@ -167,6 +167,7 @@ class PartnerStatementBody extends ConsumerWidget {
           due: s.due,
           overdue: s.overdue,
           onOpen: open,
+          whatsapp: !vendor,
         ),
       ),
     ]);

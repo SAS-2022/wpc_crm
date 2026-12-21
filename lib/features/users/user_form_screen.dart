@@ -10,6 +10,7 @@ import '../../core/saudi_phone.dart';
 import '../../core/text_input_dialog.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../attendance/poke.dart';
 import 'home_location_field.dart';
 import 'users_repository.dart';
 import 'registered_from_card.dart';
@@ -410,6 +411,11 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
               tooltip: l10n.userLogHistory,
               onPressed: () => context.push('/users/log?uid=${widget.userId}'),
             ),
+          // Poke (2026-12-21, user): SM / GM poke any active employee from
+          // their user page, checked in or not.
+          if (!_isNew && me != null && me.can.isAdmin && widget.userId != me.id && _pending == null &&
+              users.any((u) => u.id == widget.userId && u.active))
+            PokeButton(uid: widget.userId!, name: _name.text, compact: true),
           if (_canDelete(me))
             IconButton(icon: const Icon(Icons.delete_outline), tooltip: l10n.delete, onPressed: _busy ? null : _delete),
         ],
