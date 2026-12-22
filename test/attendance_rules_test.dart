@@ -161,6 +161,19 @@ void main() {
     expect(correctedEvents([...phone, e(AttendanceEventType.hrOut, t(10))], null).length, 3);
   });
 
+  test('correction dialog: no check-out filled in while the day is running (2026-12-22)', () {
+    DateTime? out(DateTime now, {AttendanceCorrection? c, DayResult? d}) =>
+        correctionCheckOut(correction: c, result: d, end: t(17), now: now);
+    final left = run([e(inn, t(8)), e(AttendanceEventType.checkOut, t(11))]);
+    expect(out(t(10, 12)), isNull); // today, still in
+    expect(out(t(18)), isNull); // today after the end, still open
+    expect(out(t(12), d: left), t(11)); // already checked out
+    expect(out(DateTime(2026, 10, 21, 9)), t(17)); // a past day: the end of work
+    expect(out(t(10), c: AttendanceCorrection(checkInAt: t(8), checkOutAt: t(17))), isNull); // saved too early
+    expect(out(t(18), c: AttendanceCorrection(checkInAt: t(8), checkOutAt: t(16))), t(16));
+    expect(out(DateTime(2026, 10, 21, 9), c: AttendanceCorrection(checkInAt: t(8))), isNull); // left to the phone
+  });
+
   test('overtime is capped at 3 hours unless the person has a higher cap', () {
     final events = [e(inn, t(8)), e(out, t(21, 30))];
     final d = run(events, now: t(22), overtime: true);

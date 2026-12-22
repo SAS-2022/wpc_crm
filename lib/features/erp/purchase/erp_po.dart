@@ -210,7 +210,6 @@ final reorderRowsProvider = Provider<Map<int, ReorderRow>>((ref) {
   final data = ref.watch(erpReorderProvider).value ?? const {};
   final settings = ref.watch(reorderSettingsProvider).value ?? const ReorderSettings();
   final applied = ref.watch(reorderTestAppliedProvider).value ?? const {};
-  final tests = testOpenLines(ref.watch(erpTestPurchaseOrdersProvider).value ?? const []);
   final now = DateTime.now();
   final rows = reorderRows(
     products: products,
@@ -218,7 +217,6 @@ final reorderRowsProvider = Provider<Map<int, ReorderRow>>((ref) {
     settings: settings,
     today: DateTime(now.year, now.month, now.day),
     testApplied: applied,
-    testOrders: tests,
   );
   return {for (final r in rows) r.product.id: r};
 });

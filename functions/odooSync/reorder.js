@@ -10,6 +10,12 @@
 //     quotes: {orders, customers, qty}  open customer quotations (validity not passed) —
 //                                       counts only: names stay behind Sales access (odooProductDemand)
 //     vendors: [{id, name, price, currency, minQty}]   Odoo vendor prices, main vendor first
+//     inTransfer: {qty, moves: [{ref, from, to, qty}]}  stock Odoo holds for a
+//       transfer between our own locations (e.g. the Saudi Warehouse's second
+//       step KSA/Input → KSA/Stock, or WHJ → WHD). Odoo counts it as reserved,
+//       so its "free" leaves it out; it is still ours and not promised to any
+//       customer, so the app adds it back (2026-12-21, user: 1,052 of SW 291
+//       in KSA/Input showed as 0 free).
 //   }
 // + erp_meta/reorder {at, months}. The min / max themselves are calculated in
 // the app from the settings (settings/reorder): user decisions 2026-12-17 —
@@ -65,8 +71,13 @@ async function readReorder(odoo, { now = new Date() } = {}) {
   const variants = tmplIds.length
     ? await odoo.searchReadAll('product.product', [['product_tmpl_id', 'in', tmplIds]], ['product_tmpl_id'], { context: CTX })
     : [];
+  // Reserved for transfers between our own locations (not for customers).
+  const internalMoves = await odoo.searchReadAll('stock.move', [
+    COMPANY, ['state', 'in', ['assigned', 'partially_available']],
+    ['location_id.usage', '=', 'internal'], ['location_dest_id.usage', 'in', ['internal', 'transit']],
+  ], ['product_id', 'quantity', 'reference', 'location_id', 'location_dest_id'], { context: CTX });
   return {
-    rows: buildReorderRows({ sold, rules, poLines, boughtLines, quoteLines, quoteOrders, partners, vendorPrices, variants, today: saudiToday(now) }),
+    rows: buildReorderRows({ sold, rules, poLines, boughtLines, quoteLines, quoteOrders, partners, vendorPrices, variants, internalMoves, today: saudiToday(now) }),
     extra: { months: SOLD_MONTHS, from },
   };
 }
@@ -79,10 +90,12 @@ function monthOf(g) {
 }
 
 /** Everything per product. Pure (tested). */
-function buildReorderRows({ sold = [], rules = [], poLines = [], boughtLines = [], quoteLines = [], quoteOrders = [], partners = new Map(), vendorPrices = [], variants = [], today }) {
+function buildReorderRows({ sold = [], rules = [], poLines = [], boughtLines = [], quoteLines = [], quoteOrders = [], partners = new Map(), vendorPrices = [], variants = [], internalMoves = [], today }) {
   const rows = new Map();
   const row = (id) => {
-    if (!rows.has(id)) rows.set(id, { id, sold: {}, rules: [], onOrder: [], quotes: { orders: 0, customers: 0, qty: 0 }, vendors: [], lastBuys: [] });
+    if (!rows.has(id)) {
+      rows.set(id, { id, sold: {}, rules: [], onOrder: [], quotes: { orders: 0, customers: 0, qty: 0 }, vendors: [], lastBuys: [], inTransfer: { qty: 0, moves: [] } });
+    }
     return rows.get(id);
   };
   for (const g of sold) {
@@ -178,6 +191,14 @@ function buildReorderRows({ sold = [], rules = [], poLines = [], boughtLines = [
       list.push({ id: m2oId(v.partner_id), name: m2oName(v.partner_id), price: num(v.price), currency: m2oName(v.currency_id), minQty: num(v.min_qty) });
     }
   }
+  for (const m of internalMoves) {
+    const id = m2oId(m.product_id);
+    const qty = num(m.quantity);
+    if (!id || qty <= 0) continue;
+    const t = row(id).inTransfer;
+    t.qty = round2(t.qty + qty);
+    if (t.moves.length < 8) t.moves.push({ ref: str(m.reference), from: m2oName(m.location_id), to: m2oName(m.location_dest_id), qty });
+  }
   for (const r of rows.values()) {
     r.rules.sort((a, b) => a.warehouseId - b.warehouseId || a.id - b.id);
     r.onOrder.sort((a, b) => a.orderId - b.orderId);
@@ -201,7 +222,8 @@ function soldDoc(sold, from, months = SOLD_MONTHS) {
 
 function toReorderDoc(r, extra = {}) {
   if (!r || !r.id) return null;
-  return { id: r.id, doc: { productId: r.id, sold: soldDoc(r.sold, extra.from, extra.months), rules: r.rules, onOrder: r.onOrder, quotes: r.quotes, vendors: r.vendors, lastBuys: r.lastBuys || [] } };
+  return { id: r.id, doc: { productId: r.id, sold: soldDoc(r.sold, extra.from, extra.months), rules: r.rules, onOrder: r.onOrder, quotes: r.quotes, vendors: r.vendors, lastBuys: r.lastBuys || [],
+    inTransfer: r.inTransfer || { qty: 0, moves: [] } } };
 }
 
 const reorderSpec = {

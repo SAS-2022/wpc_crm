@@ -324,6 +324,23 @@ bool canDecide({required AppUser me, required String requesterId, required Strin
     me.id != requesterId &&
     (awaitingKey == 'uid:${me.id}' || awaitingKey == 'role:${me.role.value}');
 
+/// Whether [me] may reject [requester]'s waiting leave out of turn: a sales
+/// manager, for a sales executive, whoever's step it is (2026-12-22, user).
+/// Only rejecting; approving keeps its order. = firestore.rules leave_requests.
+bool canRejectOutOfTurn({
+  required AppUser me,
+  required AppUser? requester,
+  required bool isLeave,
+  required String? awaitingKey,
+}) =>
+    awaitingKey != null &&
+    isLeave &&
+    me.active &&
+    me.hasRole(UserRole.salesManager) &&
+    requester != null &&
+    requester.id != me.id &&
+    requester.role == UserRole.salesExec;
+
 /// The type whose days left over (or overdrawn) move to the next leave year.
 const annualLeaveTypeId = 'annual';
 
@@ -512,6 +529,9 @@ double wfhLeaveDays(double workDays, double perLeaveDay) {
   return (workDays / perLeaveDay * 100).roundToDouble() / 100;
 }
 
-/// Who may ask to work from home: the sales team (any role) and department heads.
-bool mayWorkFromHome(AppUser me, List<AppUser> users) => me.can.isSales || isDepartmentHead(me, users);
+/// Who may ask to work from home: managerial positions only (2026-12-21,
+/// user; was the whole sales team + department heads): GM, sales manager,
+/// KAM, logistics / factory manager, anyone marked "Is a manager", and
+/// department heads. Sales executives and other staff can't.
+bool mayWorkFromHome(AppUser me, List<AppUser> users) => me.isManager || isDepartmentHead(me, users);
 

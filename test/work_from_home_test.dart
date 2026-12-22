@@ -26,7 +26,7 @@ void main() {
     expect(wfhRatioOf('2'), defaultWfhDaysPerLeaveDay);
   });
 
-  test('the sales team and department heads may work from home; other staff not', () {
+  test('only managerial positions and department heads may work from home (2026-12-21)', () {
     final gm = u('gm', UserRole.gm);
     final fm = u('fm', UserRole.factoryManager);
     final op = u('op', UserRole.operator);
@@ -35,7 +35,8 @@ void main() {
     final acc = u('acc', UserRole.accounting, manager: true);
     final acc2 = u('acc2', UserRole.accounting);
     final users = [gm, fm, op, exec, kam, acc, acc2];
-    expect(mayWorkFromHome(exec, users), isTrue);
+    expect(mayWorkFromHome(exec, users), isFalse);
+    expect(mayWorkFromHome(gm, users), isTrue);
     expect(mayWorkFromHome(kam, users), isTrue);
     expect(mayWorkFromHome(fm, users), isTrue); // head of production
     expect(mayWorkFromHome(acc, users), isTrue); // head of accounting

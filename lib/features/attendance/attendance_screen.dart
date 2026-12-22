@@ -17,7 +17,7 @@ import 'absence_sheet.dart' show absenceReasonIcon, absenceReasonLabel, absenceS
 import 'attendance_correction.dart';
 import '../hr/leave_repository.dart';
 import '../hr/leave_rules.dart';
-import 'attendance_card.dart' show checkOutTypeLabel;
+import 'attendance_card.dart' show checkOutTypeLabel, correctedByText;
 import 'attendance_day.dart';
 import 'attendance_repository.dart';
 import 'attendance_rules.dart';
@@ -137,6 +137,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
     final companies = ref.watch(companiesProvider).value ?? const <Company>[];
     final me = ref.watch(currentUserProvider).value;
     final allUsers = ref.watch(usersProvider).value ?? const <AppUser>[];
+    final names = {for (final u in allUsers) u.id: u.name};
     // HR area: everyone; other managers: the people under them (2026-10-23).
     final visible = me == null || me.can.canSeeHr ? allUsers : peopleUnder(me, allUsers);
     final everyone = [
@@ -261,7 +262,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             theme.colorScheme.primary,
             [
               '${time.format(d!.checkInAt!)} – ${time.format(d.checkOutAt!)}',
-              checkOutTypeLabel(l10n, d.checkOutType),
+              checkOutTypeLabel(l10n, d.checkOutType, correctedBy: names[records[u.id]?.correction?.byId]),
               if (p.lateMin > 0) l10n.lateBy(formatMinutes(p.lateMin)),
               ?tripsLine,
             ].where((s) => s.isNotEmpty).join(' · '),
@@ -274,7 +275,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
           [u.role.label(l10n), siteOf(u)].where((s) => s.isNotEmpty).join(' · '),
           line,
           if (records[u.id]?.correction != null)
-            l10n.correctedByHr
+            correctedByText(l10n, names[records[u.id]!.correction!.byId])
           else if (d != null && d.overtimeEndUnknown && d.lastSeenAt != null)
             l10n.overtimeEndUnknown(time.format(d.lastSeenAt!)),
           if (records[u.id]?.overtimeWaiting ?? false) l10n.overtimeWaiting(formatMinutes(d?.overtimeMin ?? 0)),
@@ -443,7 +444,7 @@ class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
             IconButton(
               icon: const Icon(Icons.map_outlined),
               tooltip: l10n.employeesMap,
-              onPressed: () => context.push('/attendance/map'),
+              onPressed: () => context.push('/people'),
             ),
           // Department heads switch overtime on / off for their people (2026-11-05).
           if (me != null && allUsers.any((u) => u.checksAttendance && canSetOvertimeFor(me, u, allUsers)))

@@ -75,6 +75,9 @@ const _lm = UserRole.logisticsManager;
 const _fm = UserRole.factoryManager;
 const _ws = UserRole.warehouseSupervisor;
 
+/// The pages the People map is made of (each still switched per role).
+const peopleMapPages = [AppPage.liveTracking, AppPage.routeHistory, AppPage.employeesMap];
+
 class PageAccess {
   const PageAccess(this.off);
 
@@ -104,6 +107,11 @@ class PageAccess {
 
   /// Whether [user] may open [location] (pages not listed here: yes).
   bool allowsLocation(AppUser user, String location) {
+    // The People map (2026-12-22) joins Live tracking, Route history and the
+    // Employee Map: open when any of the three is.
+    if (location == '/people' || location.startsWith('/people/')) {
+      return peopleMapPages.any((p) => allowsUser(user, p));
+    }
     final page = AppPage.forLocation(location);
     return page == null || allowsUser(user, page);
   }

@@ -71,17 +71,29 @@ function customerOf(partnerId, { partners, links }) {
   };
 }
 
+/** Country and state of a customer (the commercial partner's, else the
+ * contact's) — Sales Report rules / groups (2026-12-22). */
+function placeOf(partnerId, partners) {
+  const p = partners.get(partnerId) || {};
+  const top = partners.get(m2oId(p.commercial_partner_id)) || {};
+  const country = m2oName(top.country_id) || m2oName(p.country_id);
+  // `region`, not `state`: the order doc's `state` is its Odoo status.
+  const region = m2oName(top.state_id) || m2oName(p.state_id);
+  return { country, region };
+}
+
 /** Partners (with their commercial partner) + products of the rows. */
+const PARTNER_FIELDS = ['display_name', 'commercial_partner_id', 'country_id', 'state_id'];
 async function readPartners(odoo, ids) {
   const out = new Map();
   for (const part of chunks([...new Set(ids.filter(Boolean))], 500)) {
-    const rows = await odoo.call('res.partner', 'read', [part, ['display_name', 'commercial_partner_id']], { context: CTX });
+    const rows = await odoo.call('res.partner', 'read', [part, PARTNER_FIELDS], { context: CTX });
     for (const r of rows) out.set(r.id, r);
   }
   // Commercial partners not read yet (their name).
   const tops = [...new Set([...out.values()].map((p) => m2oId(p.commercial_partner_id)).filter((id) => id && !out.has(id)))];
   for (const part of chunks(tops, 500)) {
-    const rows = await odoo.call('res.partner', 'read', [part, ['display_name', 'commercial_partner_id']], { context: CTX });
+    const rows = await odoo.call('res.partner', 'read', [part, PARTNER_FIELDS], { context: CTX });
     for (const r of rows) out.set(r.id, r);
   }
   return out;
@@ -231,6 +243,7 @@ function toOrderDocs(o, { lines = new Map(), partners = new Map(), products = ne
       contact: m2oName(o.partner_id),
       partnerId,
       ...customerOf(partnerId, { partners, links }),
+      ...placeOf(partnerId, partners),
       customerRef: str(o.client_order_ref),
       untaxed: num(o.amount_untaxed),
       tax: num(o.amount_tax),
@@ -259,7 +272,7 @@ const saleOrdersSpec = {
   collection: 'erp_sale_orders',
   detailCollection: 'erp_sale_lines',
   mode: 'cursor',
-  version: 4, // 2: toInvoice (2026-12-14); 3: erp_sale_report rows; 4: + uom, invoiced, price, discount, weight, volume (2026-12-15)
+  version: 5, // 5: country / state (2026-12-22); 2: toInvoice (2026-12-14); 3: erp_sale_report rows; 4: + uom, invoiced, price, discount, weight, volume (2026-12-15)
   read: (odoo, opts) => readOrders(odoo, opts),
   toDocs: toOrderDocs,
   afterWrite: (store, _extra, now) => store.write('erp_meta', [{ id: 'sales', data: { ordersAt: now } }]),
@@ -360,6 +373,6 @@ const deliveriesSpec = {
 module.exports = {
   // shared with accounting.js
   CTX, m2oId, m2oName, str, num, round2, chunks, productName, readPartners, readProducts, readWithChildren, groupBy,
-  saleOrdersSpec, deliveriesSpec, toOrderDocs, toDeliveryDocs, saudiDay, searchText, customerOf, typeParts,
+  saleOrdersSpec, deliveriesSpec, toOrderDocs, toDeliveryDocs, saudiDay, searchText, customerOf, placeOf, typeParts,
   readOrders, readDeliveries, PICKING_FIELDS, MOVE_FIELDS, changedIds,
 };

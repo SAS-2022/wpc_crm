@@ -16,6 +16,7 @@ import 'wa_audio.dart';
 import 'wa_bubble.dart';
 import 'wa_chat.dart';
 import 'wa_client_panel.dart';
+import 'wa_doc_drag.dart';
 import 'wa_numbers.dart';
 
 
@@ -31,7 +32,7 @@ class WhatsappScreen extends ConsumerStatefulWidget {
   ConsumerState<WhatsappScreen> createState() => _WhatsappScreenState();
 }
 
-class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
+class _WhatsappScreenState extends ConsumerState<WhatsappScreen> with WidgetsBindingObserver {
   String? _open;
   String _query = '';
 
@@ -45,6 +46,7 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _open = widget.chatId;
     SharedPreferences.getInstance().then((p) {
       final v = p.getString(_numberPref);
@@ -64,13 +66,51 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     waStop(); // a voice note doesn't go on playing on another page
     super.dispose();
   }
 
-  void _select(WaChat c) {
+  void _select(WaChat c) => setState(() => _open = c.id);
+
+  /// Back in front: messages that came meanwhile in the open chat are read now.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) setState(() {});
+  }
+
+  /// The chat a "read" is on its way for.
+  String? _marking;
+
+  /// The open chat is read, also when a message arrives while it's on screen
+  /// (2026-12-22) — but only while the page is really in front.
+  void _readOpen(WaChat? open) {
+    if (open == null || open.unread == 0 || _marking == open.id) return;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (state != null && state != AppLifecycleState.resumed) return;
+    _marking = open.id;
+    markWaRead(open.id).then((_) {
+      _marking = null;
+      if (mounted) setState(() {}); // one that came in meanwhile
+    }, onError: (_) {
+      _marking = null; // tried again with the next message
+    });
+  }
+
+  Future<void> _markRead(List<WaChat> chats) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
+    try {
+      await markWaAllRead([for (final c in chats) c.id]);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.waActionFailed('$e'))));
+    }
+  }
+
+  /// A document dropped on a chat: open the chat, then check and send.
+  void _drop(WaDoc doc, WaChat c) {
     setState(() => _open = c.id);
-    if (c.unread > 0) markWaRead(c.id).ignore();
+    sendWaDoc(context, doc, c);
   }
 
   @override
@@ -96,6 +136,8 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
     final labels = {for (final n in numbers) n.id: waNumberLabel(n, nameOf)};
     final shown = filterChats([for (final c in chats) if (number == null || c.phoneNumberId == number) c], _query, clientName);
     final open = chats.where((c) => c.id == _open).firstOrNull;
+    // Not while another page or tab covers this one.
+    if ((ModalRoute.isCurrentOf(context) ?? true) && TickerMode.valuesOf(context).enabled) _readOpen(open);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.waTitle), actions: [
@@ -137,6 +179,9 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
             clientName: clientName,
             onQuery: (q) => setState(() => _query = q),
             onTap: _select,
+            onRead: _markRead,
+            clientsOf: clientsOf,
+            onDrop: _drop,
           );
           // Client panel (2026-12-21): a third pane from 1200 px, else a sheet.
           final openClients = open == null ? const <Client>[] : clientsOf(open);
@@ -144,8 +189,11 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
           final showPanel = roomy && _panel && openClients.isNotEmpty;
           final thread = open == null
               ? Center(child: Text(chats.isEmpty ? '' : l10n.waPickChat))
-              : _Thread(
+              : WaDocDropZone(
                   key: ValueKey(open.id),
+                  clients: openClients,
+                  onDrop: (d) => _drop(d, open),
+                  child: _Thread(
                   chat: open,
                   clients: openClients,
                   chatTitle: chatTitle,
@@ -161,10 +209,10 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
                             showDragHandle: true,
                             builder: (sheet) => SizedBox(
                               height: MediaQuery.sizeOf(sheet).height * 0.8,
-                              child: WaClientPanel(clients: openClients),
+                              child: WaClientPanel(clients: openClients, chat: open),
                             ),
                           ),
-                );
+                ));
           if (!wide) return open == null ? list : thread;
           return Row(children: [
             SizedBox(width: 360, child: list),
@@ -177,6 +225,7 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> {
                 child: WaClientPanel(
                   key: ValueKey('panel${open!.id}'),
                   clients: openClients,
+                  chat: open,
                   onClose: () => setState(() => _panel = false),
                 ),
               ),
@@ -206,6 +255,9 @@ class _ChatList extends StatelessWidget {
     required this.clientName,
     required this.onQuery,
     required this.onTap,
+    required this.onRead,
+    required this.clientsOf,
+    required this.onDrop,
     this.switcher,
     this.numberLabel,
   });
@@ -222,11 +274,17 @@ class _ChatList extends StatelessWidget {
   final ValueChanged<String> onQuery;
   final ValueChanged<WaChat> onTap;
 
+  /// Clears the unread badges of these chats.
+  final ValueChanged<List<WaChat>> onRead;
+  final List<Client> Function(WaChat) clientsOf;
+  final void Function(WaDoc, WaChat) onDrop;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final now = DateTime.now();
+    final unread = [for (final c in chats) if (c.unread > 0) c];
     if (empty) {
       return Center(
         child: Padding(padding: const EdgeInsets.all(24), child: Text(l10n.waNoChats, textAlign: TextAlign.center)),
@@ -246,6 +304,15 @@ class _ChatList extends StatelessWidget {
           onChanged: onQuery,
         ),
       ),
+      if (unread.isNotEmpty)
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton.icon(
+            onPressed: () => onRead(unread),
+            icon: const Icon(Icons.done_all, size: 18),
+            label: Text(l10n.waMarkAllRead(unread.length)),
+          ),
+        ),
       Expanded(
         child: ListView.separated(
           itemCount: chats.length,
@@ -255,12 +322,14 @@ class _ChatList extends StatelessWidget {
             final client = clientName(c);
             final title = client.isNotEmpty ? client : (c.profileName.isNotEmpty ? c.profileName : c.phoneText);
             final via = numberLabel?.call(c) ?? '';
+            final matched = clientsOf(c).firstOrNull;
+            final person = matched == null ? '' : waPersonOf(c.waId, matched);
             final sub = [
-              if (client.isNotEmpty && c.profileName.isNotEmpty) c.profileName,
+              if (person.isNotEmpty) person else if (client.isNotEmpty && c.profileName.isNotEmpty) c.profileName,
               c.phoneText,
               if (via.isNotEmpty) '→ $via',
             ].join(' · ');
-            return ListTile(
+            return WaDocDropZone(clients: clientsOf(c), onDrop: (d) => onDrop(d, c), child: ListTile(
               selected: c.id == selectedId,
               selectedTileColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
               leading: WaAvatar(chat: c, title: title),
@@ -283,11 +352,17 @@ class _ChatList extends StatelessWidget {
                   Text(_listTime(context, c.lastAt, now), style: theme.textTheme.labelSmall),
                   const SizedBox(height: 4),
                   if (c.unread > 0)
-                    Badge(label: Text('${c.unread}'), backgroundColor: const Color(0xFF25D366)),
+                    Tooltip(
+                      message: l10n.waMarkRead,
+                      child: InkWell(
+                        onTap: () => onRead([c]),
+                        child: Badge(label: Text('${c.unread}'), backgroundColor: const Color(0xFF25D366)),
+                      ),
+                    ),
                 ],
               ),
               onTap: () => onTap(c),
-            );
+            ));
           },
         ),
       ),
@@ -346,7 +421,6 @@ class _NumberSwitcher extends StatelessWidget {
 
 class _Thread extends ConsumerStatefulWidget {
   const _Thread({
-    super.key,
     required this.chat,
     required this.clients,
     required this.chatTitle,
@@ -464,7 +538,10 @@ class _ThreadState extends ConsumerState<_Thread> {
               ),
               Text(
                 [
-                  if (chat.profileName.isNotEmpty && client != null) chat.profileName,
+                  if (client != null && waPersonOf(chat.waId, client).isNotEmpty)
+                    waPersonOf(chat.waId, client)
+                  else if (chat.profileName.isNotEmpty && client != null)
+                    chat.profileName,
                   chat.phoneText,
                   if (widget.clients.length > 1)
                     l10n.waSeveralClients(widget.clients.length)

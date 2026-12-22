@@ -56,6 +56,14 @@ test('a sales exec may set the type of their own client', async () => {
   await assertSucceeds(updateDoc(doc(fs('exec'), 'clients/c1'), { tagIds: ['showroom'] }));
 });
 
+test('a sales exec may add contact people to their own client only', async () => {
+  const contacts = [{ name: 'Ali', phone: '', mobile: '0501234567' }];
+  await assertSucceeds(updateDoc(doc(fs('exec'), 'clients/c1'), { contacts }));
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), 'clients/c2'), { name: 'Other', assignedTo: 'kam', source: 'manual' }));
+  await assertFails(updateDoc(doc(fs('exec'), 'clients/c2'), { contacts }));
+});
+
 test('imports may still create clients', async () => {
   await assertSucceeds(setDoc(doc(fs('kam'), 'clients/imp'), { name: '', vat: '300000000000003', source: 'import' }));
 });

@@ -230,4 +230,15 @@ void main() {
     expect(r.quiet, QuietReason.noPermission);
     expect(r.quietAt, old);
   });
+
+  test('gpsSetting = what the newer report says (grey striped GPS-off pins)', () {
+    final now = DateTime(2026, 12, 22, 10);
+    final old = DeviceStatus(platform: 'android', gps: true, at: now.subtract(const Duration(hours: 2)));
+    final off = Presence(online: true, lastSeen: now.subtract(const Duration(minutes: 5)), gpsOn: false, permission: 'always');
+    expect(gpsSetting(device: old, presence: off), isFalse);
+    final newer = DeviceStatus(platform: 'android', gps: true, at: now);
+    expect(gpsSetting(device: newer, presence: off), isTrue);
+    expect(gpsSetting(device: null, presence: null), isNull);
+    expect(gpsSetting(device: DeviceStatus(platform: 'ios', gps: false, at: now), presence: null), isFalse);
+  });
 }

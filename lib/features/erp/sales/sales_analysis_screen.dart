@@ -65,7 +65,9 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
   List<SalesMeasure> _measures = [SalesMeasure.qtyOrdered, SalesMeasure.untaxed];
   SalesMeasure _graphMeasure = SalesMeasure.untaxed;
   List<SalesGroupBy> _rows = const [SalesGroupBy(SalesDim.orderDate, DateStep.month), SalesGroupBy(SalesDim.uom)];
-  SalesGroupBy? _col;
+  /// Column groups, nested in order (2026-12-22, user: swapping twice must
+  /// give back what was there, so rows and columns are both lists).
+  List<SalesGroupBy> _cols = const [];
   SalesSort _sort = const SalesSort(SalesMeasure.untaxed);
   _Period _period = _Period.thisYear;
   DateTimeRange? _custom;
@@ -76,6 +78,22 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
   bool _openByDefault = true;
   final _search = TextEditingController();
   List<_Favorite> _favorites = const [];
+
+  /// Phones keep the toolbar in a bottom sheet (2026-12-21, user: the report
+  /// showed only a small part of the list); the sheet rebuilds on this.
+  final _changed = ValueNotifier<int>(0);
+  Map<int, String> _companies = const {};
+
+  /// Every line (before any filter) and the filter of the last build: what
+  /// the value pickers and the rules dialog list values from.
+  List<SalesFact> _allFacts = const [];
+  SalesReportFilter _lastFilter = const SalesReportFilter();
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _changed.value++;
+  }
 
   static const _favKey = 'salesAnalysisFavorites';
 
@@ -113,7 +131,8 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
     'graphMeasure': _graphMeasure.name,
     'chart': _chart.name,
     'rows': [for (final g in _rows) g.id],
-    'col': _col?.id,
+    'cols': [for (final g in _cols) g.id],
+    'rules': [for (final r in _filter.rules) r.toMap()],
     'period': _period.name,
     'from': _custom?.start.toIso8601String(),
     'to': _custom?.end.toIso8601String(),
@@ -133,13 +152,16 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
       _graphMeasure = byName(SalesMeasure.values, d['graphMeasure']) ?? _graphMeasure;
       _chart = byName(_Chart.values, d['chart']) ?? _chart;
       _rows = [for (final id in (d['rows'] as List? ?? const [])) ?SalesGroupBy.parse('$id')];
-      _col = d['col'] == null ? null : SalesGroupBy.parse('${d['col']}');
+      _cols = d['cols'] is List
+          ? [for (final id in d['cols'] as List) ?SalesGroupBy.parse('$id')]
+          : [if (d['col'] != null) ?SalesGroupBy.parse('${d['col']}')]; // saved before 2026-12-22
       _period = byName(_Period.values, d['period']) ?? _period;
       _custom = from != null && to != null ? DateTimeRange(start: from, end: to) : null;
       _filter = SalesReportFilter(
         states: {for (final n in (d['states'] as List? ?? const [])) ?byName(SalesStateFilter.values, n)},
         companyId: (d['company'] as num?)?.toInt(),
         query: '${d['query'] ?? ''}',
+        rules: [for (final r in (d['rules'] as List? ?? const [])) ?SalesRule.fromMap(r)],
       );
       _search.text = _filter.query;
       _open.clear();
@@ -193,6 +215,7 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _changed.dispose();
     super.dispose();
   }
 
@@ -236,6 +259,8 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
     SalesDim.salesperson => l10n.erpColSalesperson,
     SalesDim.team => l10n.srTeam,
     SalesDim.customer => l10n.erpColCustomer,
+    SalesDim.country => l10n.srCountry,
+    SalesDim.state => l10n.srState,
     SalesDim.order => l10n.srOrder,
     SalesDim.uom => l10n.srUom,
     SalesDim.product => l10n.erpColProduct,
@@ -281,6 +306,12 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
     return key;
   }
 
+  /// A column key's label: the column groups' labels joined.
+  String _colLabel(BuildContext context, String key) {
+    final parts = colParts(key);
+    return [for (final (i, g) in _cols.indexed) if (i < parts.length) _keyLabel(context, g, parts[i])].join(' · ');
+  }
+
   String _value(BuildContext context, SalesMeasure m, double v) => m.isCount
       ? NumberFormat.decimalPattern(Localizations.localeOf(context).toString()).format(v.round())
       : m.isMoney
@@ -312,7 +343,7 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
     return showMenu<SalesGroupBy>(
       context: context,
       position: RelativeRect.fromLTRB(at.dx, at.dy, overlay.size.width - at.dx - box.size.width, 0),
-      items: _groupItems(l10n, {for (final g in _rows) g.id, ?_col?.id}),
+      items: _groupItems(l10n, {for (final g in [..._rows, ..._cols]) g.id}),
     );
   }
 
@@ -337,6 +368,154 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
     }
   }
 
+  /// Consecutive column keys sharing their groups up to [level]: (key at that level, how many).
+  List<(String, int)> _colSpans(List<String> keys, int level) {
+    final out = <(String, int)>[];
+    String? prefix;
+    for (final k in keys) {
+      final parts = colParts(k);
+      final pre = parts.take(level + 1).join(colSep);
+      if (pre == prefix) {
+        out[out.length - 1] = (out.last.$1, out.last.$2 + 1);
+      } else {
+        out.add((level < parts.length ? parts[level] : '', 1));
+        prefix = pre;
+      }
+    }
+    return out;
+  }
+
+  // --- rules and value pickers ------------------------------------------------------
+
+  List<SalesGroupBy> get _allGroups => [
+    for (final d in SalesDim.values)
+      if (d == SalesDim.orderDate) ...[for (final st in DateStep.values) SalesGroupBy(d, st)] else SalesGroupBy(d),
+  ];
+
+  /// The "keep only" rule a row group's value picker made.
+  SalesRule? _pickRule(SalesGroupBy g) => _filter.rules.where((r) => r.group == g && !r.exclude).firstOrNull;
+
+  String _pickedLabel(AppLocalizations l10n, SalesGroupBy g) {
+    final r = _pickRule(g);
+    return r == null ? _groupLabel(l10n, g) : '${_groupLabel(l10n, g)} (${r.values.length})';
+  }
+
+  /// Values of [g] among the lines the other rules keep.
+  List<(String, int)> _valuesOf(SalesGroupBy g, {SalesRule? without}) {
+    final others = [for (final r in _filter.rules) if (!identical(r, without)) r];
+    return salesGroupValues(_lastFilter.copyWith(rules: others).apply(_allFacts), g);
+  }
+
+  void _setRules(List<SalesRule> rules) => setState(() => _filter = _filter.copyWith(rules: rules));
+
+  /// Row group chip tapped: show all of its values or only some.
+  Future<void> _pickValues(BuildContext context, SalesGroupBy g) async {
+    final l10n = AppLocalizations.of(context);
+    final old = _pickRule(g);
+    final values = _valuesOf(g, without: old);
+    final picked = await showDialog<Set<String>>(
+      context: context,
+      builder: (_) => _ValuesDialog(
+        title: _groupLabel(l10n, g),
+        values: values,
+        initial: old == null ? {for (final v in values) v.$1} : old.values.intersection({for (final v in values) v.$1}),
+        labelOf: (k) => _keyLabel(context, g, k),
+        quickOnly: true,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final all = picked.length >= values.length || picked.isEmpty;
+    final rest = [for (final r in _filter.rules) if (!identical(r, old)) r];
+    _setRules([...rest, if (!all) SalesRule(g, picked)]);
+  }
+
+  String _ruleText(BuildContext context, SalesRule r) {
+    final l10n = AppLocalizations.of(context);
+    final labels = [for (final v in r.values.take(3)) _keyLabel(context, r.group, v)];
+    final values = [labels.join(', '), if (r.values.length > 3) l10n.srMoreValues(r.values.length - 3)].join(' ');
+    final field = _groupLabel(l10n, r.group);
+    return r.exclude ? l10n.srRuleWithout(field, values) : l10n.srRuleOnly(field, values);
+  }
+
+  Future<SalesRule?> _editRule(BuildContext context, SalesRule? rule) => showDialog<SalesRule>(
+    context: context,
+    builder: (_) => _RuleDialog(
+      rule: rule,
+      groups: _allGroups,
+      groupLabel: (g) => _groupLabel(AppLocalizations.of(context), g),
+      valuesOf: (g) => _valuesOf(g, without: rule),
+      labelOf: (g, k) => _keyLabel(context, g, k),
+    ),
+  );
+
+  /// Odoo's custom filters: rules that keep only or leave out values of any field.
+  void _openRules(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    showDialog<void>(
+      context: context,
+      builder: (dialog) => ValueListenableBuilder<int>(
+        valueListenable: _changed,
+        builder: (dialog, _, _) {
+          final rules = _filter.rules;
+          return AlertDialog(
+            title: Text(l10n.srRules),
+            content: SizedBox(
+              width: 560,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (rules.isEmpty)
+                    Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(l10n.srNoRules))
+                  else
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (final (i, r) in rules.indexed)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Switch(
+                                value: r.enabled,
+                                onChanged: (on) => _setRules([...rules]..[i] = r.copyWith(enabled: on)),
+                              ),
+                              title: Text(_ruleText(dialog, r), maxLines: 2, overflow: TextOverflow.ellipsis),
+                              subtitle: r.enabled ? null : Text(l10n.srRuleOff),
+                              onTap: () async {
+                                final x = await _editRule(dialog, r);
+                                if (x != null && mounted) _setRules([..._filter.rules]..[i] = x);
+                              },
+                              trailing: IconButton(
+                                tooltip: l10n.srDeleteRule,
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () => _setRules([...rules]..removeAt(i)),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  Text(l10n.srRulesNote, style: Theme.of(dialog).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton.icon(
+                icon: const Icon(Icons.add),
+                label: Text(l10n.srAddRule),
+                onPressed: () async {
+                  final x = await _editRule(dialog, null);
+                  if (x != null && mounted) _setRules([..._filter.rules, x]);
+                },
+              ),
+              FilledButton(onPressed: () => Navigator.pop(dialog), child: Text(MaterialLocalizations.of(dialog).okButtonLabel)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   // --- export ---------------------------------------------------------------------
 
   void _export(SalesPivot p) {
@@ -352,7 +531,7 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
     final head2 = <CellValue?>[null];
     for (final c in cols) {
       for (final m in _measures) {
-        head1.add(TextCellValue(c == null ? l10n.srTotal : _keyLabel(context, _col!, c)));
+        head1.add(TextCellValue(c == null ? l10n.srTotal : _colLabel(context, c)));
         head2.add(TextCellValue(_measureLabel(l10n, m)));
       }
     }
@@ -399,8 +578,10 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
         ),
       );
     } else {
-      final facts = filter.apply(salesFacts(orders, rowsV.value!, products));
-      pivot = buildSalesPivot(facts, rows: _rows, col: _col, sort: _sort);
+      _allFacts = salesFacts(orders, rowsV.value!, products);
+      _lastFilter = filter;
+      final facts = filter.apply(_allFacts);
+      pivot = buildSalesPivot(facts, rows: _rows, cols: _cols, sort: _sort);
       body = facts.isEmpty
           ? Center(child: Text(l10n.srNothing))
           : switch (_view) {
@@ -435,7 +616,7 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _toolbar(context, companies, pivot),
+          _toolbar(context, _companies = companies, pivot),
           const Divider(height: 1),
           Expanded(child: body),
         ],
@@ -443,7 +624,26 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
     );
   }
 
-  Widget _toolbar(BuildContext context, Map<int, String> companies, SalesPivot? pivot) {
+  /// The phone toolbar's sheet: the same buttons as the wide toolbar.
+  void _openToolbarSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => ValueListenableBuilder<int>(
+        valueListenable: _changed,
+        builder: (sheet, _, _) => ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.8),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom + 12),
+            child: _toolbar(sheet, _companies, null, sheet: true),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _toolbar(BuildContext context, Map<int, String> companies, SalesPivot? pivot, {bool sheet = false}) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final periods = {
@@ -461,8 +661,50 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
       selected: _filter.states.contains(s),
       onSelected: (on) => setState(() => _filter = _filter.copyWith(states: on ? {..._filter.states, s} : ({..._filter.states}..remove(s)))),
     );
-    final taken = {for (final g in _rows) g.id, ?_col?.id};
+    final taken = {for (final g in [..._rows, ..._cols]) g.id};
     final isPivot = _view == _View.pivot;
+    final phone = MediaQuery.sizeOf(context).width < 700;
+    final views = SegmentedButton<_View>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+      segments: [
+        ButtonSegment(value: _View.pivot, icon: const Icon(Icons.table_chart_outlined, size: 18), label: Text(l10n.srPivot)),
+        ButtonSegment(value: _View.list, icon: const Icon(Icons.list, size: 18), label: Text(l10n.srList)),
+        ButtonSegment(value: _View.graph, icon: const Icon(Icons.bar_chart, size: 18), label: Text(l10n.srGraph)),
+      ],
+      selected: {_view},
+      onSelectionChanged: (s) => setState(() => _view = s.first),
+    );
+    if (phone && !sheet) {
+      // One row + a line saying what is set; everything else in a sheet.
+      final summary = [
+        '${l10n.erpPeriod}: ${periods[_period]}',
+        if (_filter.query.isNotEmpty) '"${_filter.query}"',
+        if (_filter.rules.isNotEmpty) l10n.srRulesCount(_filter.rules.length),
+        if (_view != _View.list) _rows.map((g) => _groupLabel(l10n, g)).join(' › '),
+      ].join(' · ');
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: views),
+            const SizedBox(width: 6),
+            IconButton.filledTonal(
+              tooltip: l10n.filters,
+              icon: const Icon(Icons.tune),
+              onPressed: () => _openToolbarSheet(context),
+            ),
+          ]),
+          InkWell(
+            onTap: () => _openToolbarSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+              child: Text(summary, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
+            ),
+          ),
+        ]),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -471,17 +713,7 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          SegmentedButton<_View>(
-            showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
-            segments: [
-              ButtonSegment(value: _View.pivot, icon: const Icon(Icons.table_chart_outlined, size: 18), label: Text(l10n.srPivot)),
-              ButtonSegment(value: _View.list, icon: const Icon(Icons.list, size: 18), label: Text(l10n.srList)),
-              ButtonSegment(value: _View.graph, icon: const Icon(Icons.bar_chart, size: 18), label: Text(l10n.srGraph)),
-            ],
-            selected: {_view},
-            onSelectionChanged: (s) => setState(() => _view = s.first),
-          ),
+          if (!sheet) views,
           _favoritesButton(context),
           // Measures: several in the pivot, one in the graph (like Odoo).
           if (_view != _View.list)
@@ -560,7 +792,7 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
               child: _chipLike(context, Icons.business, _filter.companyId == null ? l10n.erpAllCompanies : companies[_filter.companyId] ?? ''),
             ),
           SizedBox(
-            width: 280,
+            width: sheet ? double.infinity : 280,
             child: TextField(
               controller: _search,
               decoration: InputDecoration(
@@ -584,6 +816,7 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
           // Row groups (nested, in order) + add.
           if (_view != _View.list)
             Container(
+              width: sheet ? double.infinity : null,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
                 border: Border.all(color: theme.dividerColor),
@@ -597,7 +830,15 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
                   Text('${l10n.srRows}:', style: theme.textTheme.labelMedium),
                   for (final (i, g) in _rows.indexed) ...[
                     if (i > 0) const Icon(Icons.chevron_right, size: 16),
-                    InputChip(visualDensity: VisualDensity.compact, label: Text(_groupLabel(l10n, g)), onDeleted: () => _setRows([..._rows]..removeAt(i))),
+                    InputChip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(_pickedLabel(l10n, g)),
+                      selected: _pickRule(g) != null,
+                      showCheckmark: false,
+                      // Tap = which values to show: all, or some (2026-12-22, user).
+                      onPressed: () => _pickValues(context, g),
+                      onDeleted: () => _setRows([..._rows]..removeAt(i)),
+                    ),
                   ],
                   PopupMenuButton<SalesGroupBy>(
                     tooltip: l10n.srAddGroup,
@@ -608,29 +849,38 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
                 ],
               ),
             ),
-          // Column group.
-          if (_view != _View.list)
+          // Rules (Odoo's custom filters): keep only / leave out values.
+          OutlinedButton.icon(
+            onPressed: () => _openRules(context),
+            icon: Icon(Icons.rule, size: 18, color: _filter.rules.any((r) => r.enabled) ? theme.colorScheme.primary : null),
+            label: Text(_filter.rules.isEmpty ? l10n.srRules : l10n.srRulesCount(_filter.rules.length)),
+          ),
+          // The graph's series. In the pivot the column groups are picked on the
+          // Total header, like Odoo (2026-12-22, user: the Columns button looked
+          // like a second Measures button).
+          if (_view == _View.graph)
             PopupMenuButton<String>(
-              tooltip: l10n.srColumns,
-              onSelected: (id) => setState(() => _col = id.isEmpty ? null : SalesGroupBy.parse(id)),
+              tooltip: l10n.srSplitBy,
+              onSelected: (id) => setState(() => _cols = [if (id.isNotEmpty) ?SalesGroupBy.parse(id)]),
               itemBuilder: (_) => [
-                CheckedPopupMenuItem(value: '', checked: _col == null, child: Text(l10n.srNone)),
+                CheckedPopupMenuItem(value: '', checked: _cols.isEmpty, child: Text(l10n.srNone)),
                 for (final e in _groupItems(l10n, {for (final g in _rows) g.id}))
                   if (e is PopupMenuItem<SalesGroupBy> && e.value != null)
-                    CheckedPopupMenuItem(value: e.value!.id, checked: _col == e.value, child: Text(_groupLabel(l10n, e.value!))),
+                    CheckedPopupMenuItem(value: e.value!.id, checked: _cols.length == 1 && _cols.first == e.value, child: Text(_groupLabel(l10n, e.value!))),
               ],
-              child: _chipLike(context, Icons.view_column_outlined, '${l10n.srColumns}: ${_col == null ? l10n.srNone : _groupLabel(l10n, _col!)}'),
+              child: _chipLike(context, Icons.stacked_bar_chart, '${l10n.srSplitBy}: ${_cols.isEmpty ? l10n.srNone : _cols.map((g) => _groupLabel(l10n, g)).join(' › ')}'),
             ),
           if (_view != _View.list)
             IconButton(
               tooltip: l10n.srSwap,
               icon: const Icon(Icons.swap_horiz),
-              onPressed: _col == null && _rows.isEmpty
+              // Rows ↔ columns as a whole: swapping again gives back the same view.
+              onPressed: _cols.isEmpty && _rows.isEmpty
                   ? null
                   : () => setState(() {
-                      final c = _col;
-                      _col = _rows.firstOrNull;
-                      _rows = [?c, ..._rows.skip(1).where((g) => g != c)];
+                      final c = _cols;
+                      _cols = _rows;
+                      _rows = c;
                       _open.clear();
                       _openByDefault = true;
                     }),
@@ -666,7 +916,7 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
               selected: {_chart},
               onSelectionChanged: (s) => setState(() => _chart = s.first),
             ),
-            if (_chart == _Chart.bar && _col != null)
+            if (_chart == _Chart.bar && _cols.isNotEmpty)
               FilterChip(
                 visualDensity: VisualDensity.compact,
                 label: Text(l10n.srStacked),
@@ -824,39 +1074,65 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
 
     final headBg = theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6);
     String sortMark(SalesMeasure m) => _sort.measure == m ? (_sort.descending ? ' ↓' : ' ↑') : '';
-    final header = Column(
-      children: [
+    // One header row per column group (cells span the columns below them),
+    // then the measures. The Total header adds / clears the column groups,
+    // a header of the last column group adds the next one (Odoo).
+    final span = _cellW * _measures.length;
+    Future<void> addCol(BuildContext cellContext) async {
+      final g = await _pickGroup(cellContext);
+      if (g != null && mounted) setState(() => _cols = [..._cols, g]);
+    }
+
+    final totalHead = cell(
+      l10n.srTotal,
+      w: span,
+      bg: headBg,
+      align: Alignment.center,
+      onTap: (cellContext) async {
+        if (_cols.isNotEmpty) return setState(() => _cols = const []);
+        await addCol(cellContext);
+      },
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(_cols.isEmpty ? Icons.add_box_outlined : Icons.indeterminate_check_box_outlined, size: 16),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(l10n.srTotal, style: headStyle, overflow: TextOverflow.ellipsis),
+          ),
+        ],
+      ),
+    );
+    final levelRows = <Widget>[
+      for (var level = 0; level < math.max(1, _cols.length); level++)
         Row(
           children: [
-            cell(_rows.map((g) => _groupLabel(l10n, g)).join(' › '), w: headW, bold: true, align: AlignmentDirectional.centerStart, bg: headBg),
-            for (final c in cols)
-              if (c == null)
-                // Odoo: the Total column header picks the column group (or folds it).
+            cell(level == 0 ? _rows.map((g) => _groupLabel(l10n, g)).join(' › ') : '', w: headW, bold: true, align: AlignmentDirectional.centerStart, bg: headBg),
+            if (_cols.isNotEmpty)
+              for (final (key, count) in _colSpans(p.colKeys, level))
                 cell(
-                  l10n.srTotal,
-                  w: _cellW * _measures.length,
+                  '',
+                  w: span * count,
                   bg: headBg,
                   align: Alignment.center,
-                  onTap: (cellContext) async {
-                    if (_col != null) return setState(() => _col = null);
-                    final g = await _pickGroup(cellContext);
-                    if (g != null && mounted) setState(() => _col = g);
-                  },
+                  onTap: level == _cols.length - 1 ? addCol : null,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(_col == null ? Icons.add_box_outlined : Icons.indeterminate_check_box_outlined, size: 16),
-                      const SizedBox(width: 4),
+                      if (level == _cols.length - 1) ...[const Icon(Icons.add_box_outlined, size: 16), const SizedBox(width: 4)],
                       Flexible(
-                        child: Text(l10n.srTotal, style: headStyle, overflow: TextOverflow.ellipsis),
+                        child: Text(_keyLabel(context, _cols[level], key), style: headStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
                     ],
                   ),
-                )
-              else
-                cell(_keyLabel(context, _col!, c), w: _cellW * _measures.length, bold: true, align: Alignment.center, bg: headBg),
+                ),
+            if (level == 0) totalHead else cell('', w: span, bg: headBg),
           ],
         ),
+    ];
+    final header = Column(
+      children: [
+        ...levelRows,
         Row(
           children: [
             cell(
@@ -890,6 +1166,8 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
               header,
               Expanded(
                 child: ListView.builder(
+                  // Room under the last row (2026-12-22, user: the table ran to the screen's edge).
+                  padding: EdgeInsets.only(bottom: 48 + MediaQuery.paddingOf(context).bottom),
                   itemCount: visible.length,
                   itemExtent: _rowH,
                   itemBuilder: (context, i) {
@@ -966,9 +1244,9 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
     String xLabel(String key) => _keyLabel(context, g, key);
     String seriesLabel(String? key) => key == null
         ? l10n.srOthers
-        : key.isEmpty && _col == null
+        : key.isEmpty && _cols.isEmpty
         ? _measureLabel(l10n, m)
-        : _keyLabel(context, _col!, key);
+        : _colLabel(context, key);
     Color colorOf(int i, String? key) => key == null ? _othersColor : _series[i % _series.length];
 
     if (_chart == _Chart.pie) {
@@ -1202,7 +1480,7 @@ class _SalesAnalysisScreenState extends ConsumerState<SalesAnalysisScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${_measureLabel(l10n, m)} · ${_groupLabel(l10n, g)}${_col == null ? '' : ' × ${_groupLabel(l10n, _col!)}'}',
+                '${_measureLabel(l10n, m)} · ${_groupLabel(l10n, g)}${_cols.isEmpty ? '' : ' × ${_cols.map((c) => _groupLabel(l10n, c)).join(' › ')}'}',
                 style: theme.textTheme.titleSmall,
               ),
               if (p.root.children.length > ch.x.length) Text(l10n.srTopShown(ch.x.length), style: theme.textTheme.bodySmall),
@@ -1232,4 +1510,217 @@ class _Favorite {
   final Map<String, Object?> data;
   String get name => '${data['name'] ?? ''}';
   bool get byDefault => data['default'] == true;
+}
+
+/// Ticks values of one field: search, select all / clear, "Only" per value.
+class _ValuesList extends StatefulWidget {
+  const _ValuesList({super.key, required this.values, required this.picked, required this.labelOf, required this.onChanged, this.onOnly});
+  final List<(String, int)> values;
+  final Set<String> picked;
+  final String Function(String key) labelOf;
+  final ValueChanged<Set<String>> onChanged;
+
+  /// "Only" tapped (the picker applies it at once); else it just ticks that one.
+  final ValueChanged<String>? onOnly;
+
+  @override
+  State<_ValuesList> createState() => _ValuesListState();
+}
+
+class _ValuesListState extends State<_ValuesList> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final words = _q.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final shown = [
+      for (final v in widget.values)
+        if (words.isEmpty || words.every(widget.labelOf(v.$1).toLowerCase().contains)) v,
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          decoration: InputDecoration(isDense: true, prefixIcon: const Icon(Icons.search, size: 20), hintText: l10n.srSearchValues, border: const OutlineInputBorder()),
+          onChanged: (v) => setState(() => _q = v),
+        ),
+        Row(
+          children: [
+            TextButton(onPressed: () => widget.onChanged({...widget.picked, for (final v in shown) v.$1}), child: Text(l10n.srSelectAll)),
+            TextButton(onPressed: () => widget.onChanged({...widget.picked}..removeAll([for (final v in shown) v.$1])), child: Text(l10n.srClearValues)),
+            const Spacer(),
+            Text(l10n.srPickedOf(widget.picked.length, widget.values.length), style: theme.textTheme.bodySmall),
+          ],
+        ),
+        SizedBox(
+          height: math.min(360, 44.0 * shown.length + 4),
+          child: ListView.builder(
+            itemCount: shown.length,
+            itemExtent: 44,
+            itemBuilder: (context, i) {
+              final (k, n) = shown[i];
+              final on = widget.picked.contains(k);
+              return Row(
+                children: [
+                  Checkbox(value: on, onChanged: (v) => widget.onChanged(v == true ? {...widget.picked, k} : ({...widget.picked}..remove(k)))),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => widget.onChanged(on ? ({...widget.picked}..remove(k)) : {...widget.picked, k}),
+                      child: Text(widget.labelOf(k), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+                  Text('$n', style: theme.textTheme.bodySmall),
+                  TextButton(
+                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                    onPressed: () => widget.onOnly != null ? widget.onOnly!(k) : widget.onChanged({k}),
+                    child: Text(l10n.srOnlyThis),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A row group's value picker: All, or the values ticked (returns the set).
+class _ValuesDialog extends StatefulWidget {
+  const _ValuesDialog({required this.title, required this.values, required this.initial, required this.labelOf, this.quickOnly = false});
+  final String title;
+  final List<(String, int)> values;
+  final Set<String> initial;
+  final String Function(String) labelOf;
+  final bool quickOnly;
+
+  @override
+  State<_ValuesDialog> createState() => _ValuesDialogState();
+}
+
+class _ValuesDialogState extends State<_ValuesDialog> {
+  late Set<String> _picked = {...widget.initial};
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final all = _picked.length >= widget.values.length;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 460,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: all,
+              title: Text(l10n.srAllValues, style: const TextStyle(fontWeight: FontWeight.w600)),
+              onChanged: (v) => setState(() => _picked = v == true ? {for (final x in widget.values) x.$1} : {}),
+            ),
+            const Divider(height: 1),
+            const SizedBox(height: 8),
+            _ValuesList(
+              values: widget.values,
+              picked: _picked,
+              labelOf: widget.labelOf,
+              onChanged: (v) => setState(() => _picked = v),
+              onOnly: widget.quickOnly ? (k) => Navigator.pop(context, {k}) : null,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.srCancel)),
+        FilledButton(onPressed: _picked.isEmpty ? null : () => Navigator.pop(context, _picked), child: Text(l10n.srApply)),
+      ],
+    );
+  }
+}
+
+/// Add / edit a rule: field, keep only | leave out, values.
+class _RuleDialog extends StatefulWidget {
+  const _RuleDialog({required this.rule, required this.groups, required this.groupLabel, required this.valuesOf, required this.labelOf});
+  final SalesRule? rule;
+  final List<SalesGroupBy> groups;
+  final String Function(SalesGroupBy) groupLabel;
+  final List<(String, int)> Function(SalesGroupBy) valuesOf;
+  final String Function(SalesGroupBy, String) labelOf;
+
+  @override
+  State<_RuleDialog> createState() => _RuleDialogState();
+}
+
+class _RuleDialogState extends State<_RuleDialog> {
+  late SalesGroupBy _group = widget.rule?.group ?? const SalesGroupBy(SalesDim.customer);
+  late bool _exclude = widget.rule?.exclude ?? true;
+  late Set<String> _picked = {...?widget.rule?.values};
+  late List<(String, int)> _values = widget.valuesOf(_group);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    // Values ticked before that aren't among the lines now stay in the rule.
+    final known = {for (final v in _values) v.$1};
+    final values = [..._values, for (final k in _picked) if (!known.contains(k)) (k, 0)];
+    return AlertDialog(
+      title: Text(widget.rule == null ? l10n.srAddRule : l10n.srEditRule),
+      content: SizedBox(
+        width: 480,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: _group.id,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l10n.srRuleField, border: const OutlineInputBorder(), isDense: true),
+                items: [for (final g in widget.groups) DropdownMenuItem(value: g.id, child: Text(widget.groupLabel(g)))],
+                onChanged: (id) => setState(() {
+                  _group = SalesGroupBy.parse(id!)!;
+                  _values = widget.valuesOf(_group);
+                  _picked = {};
+                }),
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: true, icon: const Icon(Icons.block, size: 18), label: Text(l10n.srRuleLeaveOut)),
+                  ButtonSegment(value: false, icon: const Icon(Icons.filter_alt_outlined, size: 18), label: Text(l10n.srRuleKeepOnly)),
+                ],
+                selected: {_exclude},
+                onSelectionChanged: (s) => setState(() => _exclude = s.first),
+              ),
+              const SizedBox(height: 12),
+              _ValuesList(
+                key: ValueKey(_group.id),
+                values: values,
+                picked: _picked,
+                labelOf: (k) => widget.labelOf(_group, k),
+                onChanged: (v) => setState(() => _picked = v),
+              ),
+              if (_picked.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(l10n.srPickValue, style: Theme.of(context).textTheme.bodySmall),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.srCancel)),
+        FilledButton(
+          onPressed: _picked.isEmpty ? null : () => Navigator.pop(context, SalesRule(_group, _picked, exclude: _exclude, enabled: widget.rule?.enabled ?? true)),
+          child: Text(l10n.srSave),
+        ),
+      ],
+    );
+  }
 }

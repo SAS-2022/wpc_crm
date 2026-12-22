@@ -98,6 +98,8 @@ class OdooOrder {
         companyId = (m['companyId'] as num?)?.toInt(),
         salespersonId = (m['salespersonId'] as num?)?.toInt(),
         team = _str(m['team']),
+        country = _str(m['country']),
+        region = _str(m['region']),
         products = _str(m['products']),
         toDeliver = _num(m['toDeliver']),
         toInvoiceValue = _num(m['toInvoice']),
@@ -162,6 +164,9 @@ class OdooOrder {
   final int? companyId, salespersonId;
   final String team;
 
+  /// Customer's country / state in Odoo (sales mirror, 2026-12-22).
+  final String country, region;
+
   /// Product refs / decors / names for searching (mirror only).
   final String products;
 
@@ -195,6 +200,7 @@ class OdooOrder {
   Map<String, Object?> get _raw => {
         'id': id, 'name': name, 'state': state, 'date': _iso(date), 'validity': _iso(validity),
         'commitment': _iso(commitment), 'salesperson': salesperson, 'salespersonId': salespersonId, 'team': team,
+        'country': country, 'region': region,
         'company': company, 'companyId': companyId, 'contact': contact, 'customer': customer, 'clientId': clientId,
         'customerRef': customerRef, 'untaxed': untaxed, 'tax': tax, 'total': total, 'currency': currency,
         'invoiceStatus': invoiceStatus, 'deliveryStatus': deliveryStatus, 'hasPdf': hasPdf, 'products': products,

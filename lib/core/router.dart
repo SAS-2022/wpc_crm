@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'app_user.dart';
 import 'erp_access.dart';
+import '../features/tracking/people_map_access.dart';
 import '../features/erp/erp_access_providers.dart';
 import '../features/erp/people/erp_access_screen.dart';
 import '../features/erp/sales/erp_quote_screens.dart';
@@ -146,6 +147,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Department heads: Live tracking / Route history of their people (2026-11-14).
           !(me.seesLiveTracking && loc == '/live') &&
           !(me.seesRouteHistory && loc == '/history') &&
+          !((me.seesLiveTracking || me.seesRouteHistory || me.seesEmployeesMap) && loc == '/people') &&
           !(me.can.managesVehicles && loc.startsWith('/vehicles')) &&
           !(me.seesPhoneStatus && loc == '/phone-status') &&
           !(me.can.seesCompanyDocs && loc.startsWith('/documents')) &&
@@ -158,6 +160,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (loc == '/phone-status' && !me.seesPhoneStatus) return '/';
       if (loc == '/live' && !me.seesLiveTracking) return '/';
       if (loc == '/history' && !me.seesRouteHistory) return '/';
+      if (loc == '/people' && !(me.seesLiveTracking || me.seesRouteHistory || me.seesEmployeesMap)) return '/';
       if (loc.startsWith('/vehicles') && !me.can.managesVehicles) return '/';
       if (loc.startsWith('/documents') && !me.can.seesCompanyDocs) return '/';
       // Projects (2026-11-17): the sales team, SM and GM.
@@ -330,13 +333,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(path: 'loan/:id/edit', builder: (_, state) => LoanForm(id: state.pathParameters['id']!)),
               ],
             ),
+            // People map (2026-12-22): Live tracking, Route history and the
+            // Employee Map in one page; their old addresses lead here.
             GoRoute(
-              path: '/live',
+              path: '/people',
               builder: (_, state) => PeopleMapScreen(
-                mode: PeopleMapMode.live,
+                mode: PeopleMapMode.people,
                 onlyIds: state.uri.queryParameters['ids']?.split(',').where((id) => id.isNotEmpty).toSet(),
+                personId: state.uri.queryParameters['uid'],
+                date: state.uri.queryParameters['route'],
               ),
             ),
+            GoRoute(path: '/live', redirect: (_, state) => peopleMapRedirect(state.uri, today: DateTime.now())),
             // Phones' GPS, internet and permissions (2026-11-01).
             GoRoute(path: '/phone-status', builder: (_, _) => const PhoneStatusScreen()),
             // Drivers only (sales manager, GM, logistics manager).
@@ -345,6 +353,8 @@ final routerProvider = Provider<GoRouter>((ref) {
               builder: (_, state) => PeopleMapScreen(
                 mode: PeopleMapMode.drivers,
                 onlyIds: state.uri.queryParameters['ids']?.split(',').where((id) => id.isNotEmpty).toSet(),
+                personId: state.uri.queryParameters['uid'],
+                date: state.uri.queryParameters['route'],
               ),
             ),
             // Vehicles: sales manager, GM, logistics manager (2026-10-24).
@@ -423,15 +433,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
               ],
             ),
-            GoRoute(
-              path: '/history',
-              // Everyone on the people map; `uid` opens that person's route.
-              builder: (_, state) => PeopleMapScreen(
-                mode: PeopleMapMode.history,
-                personId: state.uri.queryParameters['uid'],
-                date: state.uri.queryParameters['date'],
-              ),
-            ),
+            GoRoute(path: '/history', redirect: (_, state) => peopleMapRedirect(state.uri, today: DateTime.now())),
             GoRoute(path: '/visit-rules', builder: (_, _) => const VisitRulesScreen()),
             GoRoute(path: '/given-items', builder: (_, _) => const GivenItemRulesScreen()),
             GoRoute(path: '/client-tags', builder: (_, _) => const ClientTagsScreen()),
@@ -684,7 +686,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               path: '/attendance',
               builder: (_, state) => AttendanceScreen(initialDate: DateTime.tryParse(state.uri.queryParameters['date'] ?? '')),
             ),
-            GoRoute(path: '/attendance/map', builder: (_, _) => const PeopleMapScreen(mode: PeopleMapMode.employees)),
+            GoRoute(path: '/attendance/map', redirect: (_, state) => peopleMapRedirect(state.uri, today: DateTime.now())),
             GoRoute(path: '/attendance/overtime', builder: (_, _) => const OvertimePermissionScreen()),
             GoRoute(path: '/attendance/report', builder: (_, _) => const AttendanceReportScreen()),
             GoRoute(

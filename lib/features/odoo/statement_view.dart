@@ -12,6 +12,44 @@ import 'odoo_specs.dart';
 import 'statement_pdf.dart';
 import '../whatsapp/wa_send_doc.dart';
 
+/// The Statement PDF in the app's language; [rows] oldest first.
+Future<Uint8List> buildOdooStatementPdf(
+  BuildContext context, {
+  required String name,
+  List<String> odooNames = const [],
+  required List<OdooLedgerRow> rows,
+  double opening = 0,
+  DateTime? from,
+  DateTime? to,
+  bool openOnly = false,
+  required double due,
+  required double overdue,
+  required DateTime today,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final locale = Localizations.localeOf(context).toString();
+  final fonts = await loadReportFonts();
+  final logo = await loadReportLogo();
+  return buildStatementPdf(
+    StatementPdfInput(
+      l10n: l10n,
+      locale: locale,
+      clientName: name,
+      odooNames: odooNames,
+      rows: rows,
+      opening: opening,
+      from: from,
+      to: to,
+      openOnly: openOnly,
+      due: due,
+      overdue: overdue,
+      today: today,
+      fonts: fonts,
+      logo: logo,
+    ),
+  );
+}
+
 /// Statement of account on the ERP kit (journal items, period, open items,
 /// opening / closing balance, Statement PDF). Used by the client page's
 /// Statement tab, Accounting → Statements (customers and suppliers) and the
@@ -54,27 +92,18 @@ class _OdooStatementViewState extends State<OdooStatementView> {
     bool openOnly,
     DateTime today,
   ) async {
-    final l10n = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toString();
-    final fonts = await loadReportFonts();
-    final logo = await loadReportLogo();
-    return buildStatementPdf(
-      StatementPdfInput(
-        l10n: l10n,
-        locale: locale,
-        clientName: widget.name,
-        odooNames: widget.odooNames,
-        rows: rows,
-        opening: opening,
-        from: from,
-        to: to,
-        openOnly: openOnly,
-        due: widget.due,
-        overdue: widget.overdue,
-        today: today,
-        fonts: fonts,
-        logo: logo,
-      ),
+    return buildOdooStatementPdf(
+      context,
+      name: widget.name,
+      odooNames: widget.odooNames,
+      rows: rows,
+      opening: opening,
+      from: from,
+      to: to,
+      openOnly: openOnly,
+      due: widget.due,
+      overdue: widget.overdue,
+      today: today,
     );
   }
 

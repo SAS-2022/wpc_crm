@@ -1,11 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { syncModel } = require('./engine');
-const { toOrderDocs, toDeliveryDocs, saudiDay, searchText, customerOf, typeParts, saleOrdersSpec } = require('./sales');
+const { toOrderDocs, toDeliveryDocs, saudiDay, searchText, customerOf, placeOf, typeParts, saleOrdersSpec } = require('./sales');
 
 const partners = new Map([
   [11, { id: 11, display_name: 'ACME, Ali', commercial_partner_id: [10, 'ACME'] }],
-  [10, { id: 10, display_name: 'ACME', commercial_partner_id: [10, 'ACME'] }],
+  [10, { id: 10, display_name: 'ACME', commercial_partner_id: [10, 'ACME'], country_id: [192, 'Saudi Arabia'], state_id: [1, 'Riyadh'] }],
   [20, { id: 20, display_name: 'Solo', commercial_partner_id: [20, 'Solo'] }],
 ]);
 
@@ -20,6 +20,13 @@ test('customerOf: linked partner, else the commercial partner; name of the comme
   assert.deepEqual(customerOf(11, { partners, links: new Map([[10, 'c1']]) }), { customerId: 10, customer: 'ACME', clientId: 'c1' });
   assert.deepEqual(customerOf(11, { partners, links: new Map([[11, 'c2'], [10, 'c1']]) }).clientId, 'c2');
   assert.deepEqual(customerOf(20, { partners, links: new Map() }), { customerId: 20, customer: 'Solo', clientId: null });
+});
+
+test('placeOf: the commercial partner\'s country / state, else the contact\'s', () => {
+  assert.deepEqual(placeOf(11, partners), { country: 'Saudi Arabia', region: 'Riyadh' });
+  const own = new Map([[30, { id: 30, commercial_partner_id: [31, 'X'], country_id: [5, 'Jordan'] }]]);
+  assert.deepEqual(placeOf(30, own), { country: 'Jordan', region: '' });
+  assert.deepEqual(placeOf(99, partners), { country: '', region: '' });
 });
 
 test('searchText drops repeats and stops at 600 characters', () => {

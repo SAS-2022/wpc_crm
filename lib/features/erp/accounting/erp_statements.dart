@@ -186,10 +186,13 @@ int? _int(Object? v) => v is num ? v.toInt() : null;
 
 /// Read from Odoo when a statement opens; kept for the session (refresh
 /// re-reads: `ref.invalidate`).
-final erpStatementProvider = FutureProvider.family<ErpStatement, (StatementKind, int)>((ref, key) async {
+final erpStatementProvider = FutureProvider.family<ErpStatement, (StatementKind, int)>((ref, key) => fetchErpStatement(key.$1, key.$2));
+
+/// Reads the statement from Odoo now.
+Future<ErpStatement> fetchErpStatement(StatementKind kind, int partnerId) async {
   final res = await FirebaseFunctions.instance
       .httpsCallable('odooPartnerStatement', options: HttpsCallableOptions(timeout: const Duration(minutes: 2)))
-      .call<Object?>({'partnerId': key.$2, 'kind': key.$1.value});
+      .call<Object?>({'partnerId': partnerId, 'kind': kind.value});
   // Round-trip through JSON: the callable hands back nested maps of Object?.
   return ErpStatement(_map(jsonDecode(jsonEncode(res.data))));
-});
+}

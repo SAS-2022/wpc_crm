@@ -180,24 +180,34 @@ class _Kpi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Phones (2026-12-21, user: overviews crowded): two a row, smaller
+    // (the overview's ListView pads 8 a side, the Wrap spaces them 12).
+    final screen = MediaQuery.sizeOf(context).width;
+    final small = screen < 600;
     return SizedBox(
-      width: 220,
+      width: small ? (screen - 16 - 12) / 2 - 0.5 : 220,
       child: Card(
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(small ? 10 : 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text(label,
+                  maxLines: small ? 1 : null,
+                  overflow: small ? TextOverflow.ellipsis : null,
+                  style: (small ? theme.textTheme.labelMedium : theme.textTheme.labelLarge)?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
-                child: Text(value, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: erpToneColor(context, tone))),
+                child: Text(value,
+                    style: (small ? theme.textTheme.titleMedium : theme.textTheme.headlineSmall)
+                        ?.copyWith(fontWeight: FontWeight.w700, color: erpToneColor(context, tone))),
               ),
-              if (sub.isNotEmpty) Text(sub, style: theme.textTheme.bodySmall),
+              if (sub.isNotEmpty)
+                Text(sub, maxLines: small ? 1 : null, overflow: small ? TextOverflow.ellipsis : null, style: theme.textTheme.bodySmall),
             ]),
           ),
         ),

@@ -72,19 +72,29 @@ class _ErpSalesOverviewScreenState extends ConsumerState<ErpSalesOverviewScreen>
     final body = _emptyState(context, ordersV) ??
         LayoutBuilder(builder: (context, box) {
           final wide = box.maxWidth >= 900;
+          // Phones (2026-12-21, user: the overview was crowded): KPIs two a
+          // row, companies on one scrolling row, shorter cards.
+          final phone = box.maxWidth < 600;
           final cardWidth = wide ? (box.maxWidth - 64 - 16) / 2 : box.maxWidth - 16;
           Widget sized(Widget w) => SizedBox(width: cardWidth, child: w);
+          final companyChips = [
+            ChoiceChip(label: Text(l10n.erpAllCompanies), selected: _company == null, onSelected: (_) => setState(() => _company = null)),
+            for (final e in companies.entries)
+              ChoiceChip(label: Text(e.value), selected: _company == e.key, onSelected: (_) => setState(() => _company = e.key)),
+          ];
           return ListView(padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 8, vertical: 12), children: [
             if (companies.length > 1)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Wrap(spacing: 6, runSpacing: 6, children: [
-                  ChoiceChip(label: Text(l10n.erpAllCompanies), selected: _company == null, onSelected: (_) => setState(() => _company = null)),
-                  for (final e in companies.entries)
-                    ChoiceChip(label: Text(e.value), selected: _company == e.key, onSelected: (_) => setState(() => _company = e.key)),
-                ]),
+                child: phone
+                    ? SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: [for (final c in companyChips) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: c)]),
+                      )
+                    : Wrap(spacing: 6, runSpacing: 6, children: companyChips),
               ),
-            Wrap(spacing: 12, runSpacing: 12, children: [
+            Wrap(spacing: phone ? 8 : 12, runSpacing: phone ? 8 : 12, children: [
+              for (final k in <_Kpi>[
               _Kpi(l10n.erpQuotedThisMonth, money(ov.quotedValue), '${l10n.erpNQuotations(ov.quotedCount)} · ${l10n.erpExclVat}',
                   onTap: () => context.go('/erp/sales/quotations')),
               _Kpi(l10n.erpOrderedThisMonth, money(ov.orderedValue), '${l10n.erpNOrders(ov.orderedCount)} · ${l10n.erpExclVat}',
@@ -97,9 +107,10 @@ class _ErpSalesOverviewScreenState extends ConsumerState<ErpSalesOverviewScreen>
                   tone: ov.toInvoice.isEmpty ? null : ErpTone.waiting, onTap: () => context.go('/erp/accounting/to-invoice')),
               _Kpi(l10n.erpLateDeliveries, '${ov.lateDeliveries.length}', '${l10n.erpNDeliveries(ov.readyDeliveries.length)} · ${l10n.erpDeliveryReady}',
                   tone: ov.lateDeliveries.isEmpty ? null : ErpTone.danger, onTap: () => context.go('/erp/sales/deliveries?f=late')),
+              ]) phone ? k.compact((box.maxWidth - 16 - 8) / 2) : k,
             ]),
-            const SizedBox(height: 16),
-            Wrap(spacing: 16, runSpacing: 16, children: [
+            SizedBox(height: phone ? 12 : 16),
+            Wrap(spacing: 16, runSpacing: phone ? 12 : 16, children: [
               sized(_OrderCard(
                 title: l10n.erpExpiringQuotations,
                 orders: ov.expiring,
@@ -141,29 +152,41 @@ class _ErpSalesOverviewScreenState extends ConsumerState<ErpSalesOverviewScreen>
 }
 
 class _Kpi extends StatelessWidget {
-  const _Kpi(this.label, this.value, this.sub, {this.tone, this.onTap});
+  const _Kpi(this.label, this.value, this.sub, {this.tone, this.onTap, this.width = 220, this.small = false});
   final String label, value, sub;
   final ErpTone? tone;
   final VoidCallback? onTap;
+  final double width;
+  final bool small;
+
+  /// Phone size: [w] wide (two a row), the amount shrinks to fit one line.
+  _Kpi compact(double w) => _Kpi(label, value, sub, tone: tone, onTap: onTap, width: w, small: true);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final valueStyle = (small ? theme.textTheme.titleMedium : theme.textTheme.headlineSmall)
+        ?.copyWith(fontWeight: FontWeight.w700, color: erpToneColor(context, tone));
     return SizedBox(
-      width: 220,
+      width: width,
       child: Card(
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(small ? 10 : 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text(label,
+                  maxLines: small ? 1 : null,
+                  overflow: small ? TextOverflow.ellipsis : null,
+                  style: (small ? theme.textTheme.labelMedium : theme.textTheme.labelLarge)?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 4),
-              Text(value,
-                  style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: erpToneColor(context, tone))),
-              Text(sub, style: theme.textTheme.bodySmall),
+              if (small)
+                FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(value, maxLines: 1, style: valueStyle))
+              else
+                Text(value, style: valueStyle),
+              Text(sub, maxLines: small ? 1 : null, overflow: small ? TextOverflow.ellipsis : null, style: theme.textTheme.bodySmall),
             ]),
           ),
         ),
@@ -214,7 +237,7 @@ class _OrderCard extends StatelessWidget {
         count: orders.length,
         viewAll: viewAll,
         rows: [
-          for (final o in orders.take(6))
+          for (final o in orders.take(MediaQuery.sizeOf(context).width < 600 ? 4 : 6))
             ListTile(
               dense: true,
               contentPadding: const EdgeInsets.only(right: 8),
@@ -238,7 +261,7 @@ class _DeliveryCard extends StatelessWidget {
         count: deliveries.length,
         viewAll: viewAll,
         rows: [
-          for (final d in deliveries.take(6))
+          for (final d in deliveries.take(MediaQuery.sizeOf(context).width < 600 ? 4 : 6))
             ListTile(
               dense: true,
               contentPadding: const EdgeInsets.only(right: 8),

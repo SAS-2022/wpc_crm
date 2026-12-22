@@ -4,7 +4,6 @@ import '../../../l10n/app_localizations.dart';
 import '../../odoo/odoo_client_data.dart' show odooDate;
 import '../kit/erp_spec.dart';
 import '../products/erp_product.dart';
-import 'erp_purchase.dart';
 
 // Min / max and purchase planning (ERP phase 2, Purchasing, 2026-12-17; user
 // decisions the same day): from the sold quantity, keep 3 months of stock.
@@ -189,6 +188,17 @@ class LastBuy {
   return null;
 }
 
+/// One transfer between our own locations holding stock (erp_reorder.inTransfer.moves).
+class InTransferMove {
+  InTransferMove(Map<String, Object?> m)
+      : ref = '${m['ref'] ?? ''}',
+        from = '${m['from'] ?? ''}',
+        to = '${m['to'] ?? ''}',
+        qty = _num(m['qty']);
+  final String ref, from, to;
+  final double qty;
+}
+
 /// erp_reorder/{productId}.
 class ErpReorder {
   ErpReorder(Map<String, Object?> m)
@@ -201,6 +211,8 @@ class ErpReorder {
         quoteQty = _num(_map(m['quotes'])['qty']),
         vendors = [for (final r in _list(m['vendors'])) VendorPrice(r)],
         lastBuys = [for (final r in _list(m['lastBuys'])) LastBuy(r)],
+        inTransferQty = _num(_map(m['inTransfer'])['qty']),
+        inTransfer = [for (final r in _list(m['inTransfer'] is Map ? (m['inTransfer'] as Map)['moves'] : null)) InTransferMove(r)],
         gone = m['gone'] == true;
 
   ErpReorder.empty(this.productId)
@@ -212,6 +224,8 @@ class ErpReorder {
         quoteQty = 0,
         vendors = const [],
         lastBuys = const [],
+        inTransferQty = 0,
+        inTransfer = const [],
         gone = false;
 
   final int productId;
@@ -221,6 +235,12 @@ class ErpReorder {
   final int quoteOrders, quoteCustomers;
   final double quoteQty;
   final List<VendorPrice> vendors;
+
+  /// Held by Odoo for transfers between our own locations (e.g. the Saudi
+  /// Warehouse's KSA/Input → KSA/Stock step): Odoo calls it reserved, but it
+  /// is ours and promised to no customer (2026-12-21).
+  final double inTransferQty;
+  final List<InTransferMove> inTransfer;
 
   /// Newest first, one per vendor.
   final List<LastBuy> lastBuys;
@@ -270,7 +290,7 @@ MinMax suggestMinMax({required double average, required ReorderSettings settings
 
 /// One product on the Min / max page and on the RFQ form.
 class ReorderRow {
-  ReorderRow({required this.product, required this.data, required this.settings, required this.today, this.testApplied, this.testOrders = const []}) {
+  ReorderRow({required this.product, required this.data, required this.settings, required this.today, this.testApplied}) {
     average = averageMonthly(data.sold, today, settings.salesMonths);
     final rule = data.ruleAt(settings.warehouseId);
     odoo = rule == null ? null : MinMax(rule.min, rule.max);
@@ -287,8 +307,6 @@ class ReorderRow {
   /// Min / max last written to the TEST database from WPC.
   final MinMax? testApplied;
 
-  /// Open lines of RFQs / POs written from WPC (test database).
-  final List<OnOrderLine> testOrders;
 
   late final double average;
   late final MinMax? odoo;
@@ -296,10 +314,19 @@ class ReorderRow {
   late final int leadDays;
   late final MinMax suggested;
 
-  /// Free stock in every warehouse (on hand − reserved), company-wide.
-  double get free => product.total.free;
+  /// Free stock in every warehouse, company-wide: Odoo's free (on hand −
+  /// reserved) + what Odoo holds only for transfers between our own
+  /// locations (not promised to customers), never above on hand.
+  double get free {
+    final t = product.total;
+    final f = t.free + data.inTransferQty;
+    return t.onHand > 0 && f > t.onHand ? t.onHand : f;
+  }
 
-  List<OnOrderLine> get openLines => [...data.onOrder, ...testOrders];
+  /// Open RFQ / PO lines in the LIVE Odoo only: test-database orders never
+  /// enter these figures (2026-12-21, user: "keep the live figure separate
+  /// from the test figures, testing is only for write calls").
+  List<OnOrderLine> get openLines => data.onOrder;
 
   /// Still to arrive on confirmed purchase orders.
   double get onOrder => openLines.where((l) => !l.isRfq).fold(0.0, (s, l) => s + l.open);
@@ -331,42 +358,18 @@ List<ReorderRow> reorderRows({
   required ReorderSettings settings,
   required DateTime today,
   Map<int, MinMax> testApplied = const {},
-  Map<int, List<OnOrderLine>> testOrders = const {},
 }) => [
       for (final p in products)
-        if (!p.gone && p.active && !p.service && (data.containsKey(p.id) || testOrders.containsKey(p.id)))
+        if (!p.gone && p.active && !p.service && data.containsKey(p.id))
           ReorderRow(
             product: p,
             data: data[p.id] ?? ErpReorder.empty(p.id),
             settings: settings,
             today: today,
             testApplied: testApplied[p.id],
-            testOrders: testOrders[p.id] ?? const [],
           ),
     ];
 
-/// Open product lines of RFQs / POs written from WPC (test database), per
-/// product. Cancelled and fully received orders left out.
-Map<int, List<OnOrderLine>> testOpenLines(List<ErpPurchaseOrder> orders) {
-  final out = <int, List<OnOrderLine>>{};
-  for (final o in orders) {
-    if (o.isCancelled || o.gone || o.receiptStatus == 'full') continue;
-    for (final l in o.lineQty) {
-      if (l.qty - l.received <= 0) continue;
-      out.putIfAbsent(l.productId, () => []).add(OnOrderLine.of(
-            orderId: o.id,
-            name: o.name,
-            state: o.state,
-            vendor: o.vendor.isEmpty ? o.contact : o.vendor,
-            qty: l.qty,
-            received: l.received,
-            planned: o.planned,
-            test: true,
-          ));
-    }
-  }
-  return out;
-}
 
 /// Min / max page list (kit spec).
 ErpListSpec<ReorderRow> reorderSpec(AppLocalizations l10n, {required String Function(double v) qty}) {

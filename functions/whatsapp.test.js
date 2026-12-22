@@ -188,3 +188,15 @@ test('a reply from the phone clears unread; later customer messages count again'
   assert.equal(unreadAfter([inn(5)], [false], null), 0);
   assert.equal(unreadAfter([{ ...inn(6), type: 'reaction' }], [true], null), 0);
 });
+
+test('a reply or reaction from the phone proves the chat was read; history does not', () => {
+  const { readProofAt, unreadAfter } = require('./whatsapp');
+  const m = (dir, at, o = {}) => ({ dir, via: dir === 'in' ? 'live' : 'phone', type: 'text', at, ...o });
+  assert.equal(readProofAt([m('in', 1)], [true]), null);
+  assert.equal(readProofAt([m('in', 1), m('out', 3)], [true, true]), 3);
+  const list = [m('in', 1), m('out', 2, { type: 'reaction' }), m('in', 5)];
+  assert.equal(readProofAt(list, [true, true, true]), 2);
+  assert.equal(unreadAfter(list, [true, true, true], 2), 1);
+  assert.equal(readProofAt([m('out', 3, { via: 'history' })], [true]), null);
+  assert.equal(readProofAt([m('out', 3)], [false]), null);
+});

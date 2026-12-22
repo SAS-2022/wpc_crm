@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../hr/leave_repository.dart';
 import '../hr/leave_rules.dart';
 import '../tracking/work_hours.dart';
+import '../users/users_repository.dart';
 import 'package:go_router/go_router.dart';
 
 import 'absence.dart';
@@ -49,6 +50,10 @@ class _MyAttendanceCalendarState extends ConsumerState<MyAttendanceCalendar> {
     final time = DateFormat.jm(locale);
     final d = r == null ? null : _result(r, hours);
     final sites = {for (final s in ref.read(workSitesProvider).value ?? const <WorkSite>[]) s.id: s.name};
+    final corrector = (ref.read(usersProvider).value ?? const <AppUser>[])
+        .where((u) => u.id == r?.correction?.byId)
+        .firstOrNull
+        ?.name;
     showModalBottomSheet<void>(
       context: context,
       builder: (_) => SafeArea(
@@ -72,7 +77,7 @@ class _MyAttendanceCalendarState extends ConsumerState<MyAttendanceCalendar> {
               else ...[
                 Text(l10n.checkedInSince(time.format(d.checkInAt!), sites[d.siteId] ?? '')),
                 if (d.checkInEventAt != null) Text(l10n.arrivedByGps(time.format(d.checkInEventAt!))),
-                if (d.closed) Text('${l10n.checkedOutAt(time.format(d.checkOutAt!))} · ${checkOutTypeLabel(l10n, d.checkOutType)}'),
+                if (d.closed) Text('${l10n.checkedOutAt(time.format(d.checkOutAt!))} · ${checkOutTypeLabel(l10n, d.checkOutType, correctedBy: corrector)}'),
                 if (d.countedMin != null) Text(l10n.workedTime(formatMinutes(d.countedMin!))),
                 if ((d.lateMin ?? 0) > 0) Text(l10n.lateBy(formatMinutes(d.lateMin!))),
                 if ((d.overtimeMin ?? 0) > 0) Text(l10n.overtimeTime(formatMinutes(d.overtimeMin!))),

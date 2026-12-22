@@ -21,7 +21,7 @@ enum OvertimeState { approved, pending, rejected }
 
 class AttendanceReportDay {
   const AttendanceReportDay(this.date, this.mark, this.result,
-      [this.absence, this.approvedOvertimeMin, this.overtimeRejected = false]);
+      [this.absence, this.approvedOvertimeMin, this.overtimeRejected = false, this.correctedBy]);
 
   final DateTime date;
   final DayMark mark;
@@ -37,6 +37,9 @@ class AttendanceReportDay {
 
   /// A manager turned the day's overtime down (2026-10-27).
   final bool overtimeRejected;
+
+  /// Name of who corrected the day, if someone did (2026-12-22).
+  final String? correctedBy;
 
   /// Also a driver's assigned overtime on a day without a check-in (2026-11-25).
   int get recordedOvertimeMin => result?.overtimeMin ?? 0;
@@ -116,6 +119,7 @@ AttendanceReportRow reportRow({
   Map<String, Absence> absences = const {},
   Map<String, int> approvedOvertime = const {},
   Set<String> rejectedOvertime = const {},
+  Map<String, String> correctedBy = const {},
   required DateTime today,
 }) {
   final attended = {for (final MapEntry(:key, :value) in results.entries) if (value.checkedIn) key};
@@ -143,6 +147,7 @@ AttendanceReportRow reportRow({
           absences[_key.format(d)],
           approvedOvertime[_key.format(d)],
           rejectedOvertime.contains(_key.format(d)),
+          correctedBy[_key.format(d)],
         ),
     ],
   );
@@ -291,7 +296,7 @@ List<int> buildAttendanceXlsx(List<AttendanceReportRow> rows, AttendanceReportCo
         TextCellValue(x.siteNames[res?.siteId] ?? ''),
         res?.checkInAt == null ? null : TextCellValue(clock.format(res!.checkInAt!)),
         res?.checkOutAt == null ? null : TextCellValue(clock.format(res!.checkOutAt!)),
-        res?.checkOutType == null ? null : TextCellValue(checkOutTypeLabel(l10n, res!.checkOutType)),
+        res?.checkOutType == null ? null : TextCellValue(checkOutTypeLabel(l10n, res!.checkOutType, correctedBy: d.correctedBy)),
         res?.lateMin == null ? null : IntCellValue(res!.lateMin!),
         res?.countedMin == null ? null : DoubleCellValue(hoursOf(res!.countedMin!)),
         res?.overtimeMin == null ? null : DoubleCellValue(hoursOf(res!.overtimeMin!)),

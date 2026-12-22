@@ -550,7 +550,8 @@ class LeaveRepository {
 
   /// The current approver approves (the request moves to the next step, or is
   /// approved after the last) or rejects (it ends). In a transaction, so two
-  /// managers with the same role can't both decide the same step.
+  /// managers with the same role can't both decide the same step. A sales
+  /// manager may also reject out of turn ([canRejectOutOfTurn]).
   Future<void> decide({
     required String id,
     required AppUser me,
@@ -561,7 +562,15 @@ class LeaveRepository {
     final next = await _db.runTransaction<(LeaveRequest, ApprovalStep?)?>((tx) async {
       final snap = await tx.get(_requests.doc(id));
       final r = LeaveRequest.fromDoc(snap);
-      if (!canDecide(me: me, requesterId: r.uid, awaitingKey: r.awaitingKey)) return null;
+      final myTurn = canDecide(me: me, requesterId: r.uid, awaitingKey: r.awaitingKey);
+      final outOfTurn = !approve &&
+          canRejectOutOfTurn(
+            me: me,
+            requester: users.where((u) => u.id == r.uid).firstOrNull,
+            isLeave: r.isLeave,
+            awaitingKey: r.awaitingKey,
+          );
+      if (!myTurn && !outOfTurn) return null;
       final steps = [...r.steps];
       steps[r.stepIndex] = steps[r.stepIndex].decide(approve: approve, byId: me.id, at: DateTime.now(), comment: comment);
       final nextStep = approve && r.stepIndex + 1 < steps.length ? steps[r.stepIndex + 1] : null;
@@ -582,8 +591,18 @@ class LeaveRepository {
     // The approver's note goes with every notice: the person, the next step
     // (HR) and those informed (2026-11-21, user).
     final note = comment.trim().isEmpty ? null : comment.trim();
+    // Rejected out of turn: whoever it was waiting for hears it's over.
+    final step = r.currentStep;
+    final passedOver = canDecide(me: me, requesterId: r.uid, awaitingKey: r.awaitingKey) || step == null
+        ? const <String>[]
+        : [
+            if (step.uid != null)
+              step.uid!
+            else
+              for (final u in users) if (u.active && u.role == step.role && u.id != r.uid) u.id,
+          ];
     await _notifyWatchers(
-      r.watcherIds,
+      {...r.watcherIds, ...passedOver}.where((id) => id != me.id).toList(),
       nextStep != null ? LeaveUpdate.stepApproved : (approve ? LeaveUpdate.approved : LeaveUpdate.rejected),
       fromId: me.id,
       ownerId: r.uid,

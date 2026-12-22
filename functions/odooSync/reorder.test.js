@@ -74,3 +74,19 @@ test('lastBuys: newest price per vendor, discount taken off, Saudi day', () => {
   assert.deepEqual(p9.lastBuys.map((b) => [b.order, b.price, b.currency, b.day]), [['P00041', 25.2, 'EUR', '2026-11-01'], ['P00042', 90, 'SAR', '2026-08-01']]);
   assert.equal(toReorderDoc(p9).doc.lastBuys.length, 2);
 });
+
+test('stock held for our own transfers is listed per product (2026-12-21)', () => {
+  const rows = buildReorderRows({
+    internalMoves: [
+      { product_id: [850, 'SW 291'], quantity: 1052, reference: 'KSA/STOCK/00023', location_id: [1, 'KSA/Input - KSA'], location_dest_id: [2, 'KSA/Stock - KSA'] },
+      { product_id: [850, 'SW 291'], quantity: 50, reference: 'WHJ/INT/00147', location_id: [3, 'WHJ/Stock'], location_dest_id: [4, 'WHD/Stock'] },
+      { product_id: [9, 'x'], quantity: 0, reference: 'n', location_id: [1, 'a'], location_dest_id: [2, 'b'] },
+    ],
+    today: '2026-12-21',
+  });
+  const r = rows.find((x) => x.id === 850);
+  assert.equal(r.inTransfer.qty, 1102);
+  assert.equal(r.inTransfer.moves.length, 2);
+  assert.equal(rows.find((x) => x.id === 9), undefined);
+  assert.deepEqual(toReorderDoc(r, {}).doc.inTransfer, r.inTransfer);
+});

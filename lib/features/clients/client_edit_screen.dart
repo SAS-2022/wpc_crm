@@ -13,6 +13,7 @@ import '../attachments/attachments.dart';
 import '../import/import_service.dart';
 import '../users/users_repository.dart';
 import 'client.dart';
+import 'client_contacts_editor.dart';
 import 'client_documents.dart';
 import 'client_documents_section.dart';
 import 'client_locations_section.dart';
@@ -79,6 +80,9 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
   final _notes = TextEditingController();
   String? _assignedTo;
 
+  /// Contact people besides the main one.
+  final _contacts = <ContactDraft>[];
+
   /// The client as loaded (null when adding); a changed assignment is saved
   /// as a transfer of it.
   Client? _original;
@@ -122,6 +126,9 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
     for (final c in _controllers) {
       c.dispose();
     }
+    for (final c in _contacts) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -138,6 +145,7 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
     _assignedTo = c.assignedTo;
     _original = c;
     _contactPerson.text = c.contactPerson;
+    _contacts.addAll([for (final p in c.contacts) ContactDraft(p)]);
     _email.text = c.email;
     _vat.text = c.vat;
     _companyId.text = c.companyId;
@@ -250,7 +258,7 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
     final messenger = ScaffoldMessenger.of(context);
     if (!_form.currentState!.validate()) {
       // Show the first field that needs filling in (the form is long).
-      final first = [_nameKey, _typeKey, _contactKey, _phoneKey, _latKey, _lngKey]
+      final first = [_nameKey, _typeKey, _contactKey, _phoneKey, for (final c in _contacts) ...c.keys, _latKey, _lngKey]
           .where((k) => k.currentState?.hasError ?? false)
           .firstOrNull;
       if (first?.currentContext case final ctx?) {
@@ -261,10 +269,13 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
     }
     final me = ref.read(currentUserProvider).value!;
     final manage = me.can.isSupervisor;
+    final contacts = [for (final c in _contacts) c.value];
     final data = <String, dynamic>{
       'name': _name.text.trim(),
       'contactPerson': _contactPerson.text.trim(),
       'phone': _phone.text.trim(),
+      // Only when changed.
+      if (!sameContacts(contacts, _original?.contacts ?? const [])) 'contacts': [for (final c in contacts) c.toMap()],
       'mobile': _mobile.text.trim(),
       'email': _email.text.trim(),
       'address': _address.text.trim(),
@@ -518,6 +529,15 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
               validator: (v) => v == null || v.trim().isEmpty || v.contains('@')
                   ? null
                   : l10n.invalidEmail,
+            ),
+            ClientContactsEditor(
+              drafts: _contacts,
+              onAdd: () => setState(() => _contacts.add(ContactDraft())),
+              onRemove: (d) {
+                setState(() => _contacts.remove(d));
+                // Its fields still use the controllers until the next frame.
+                WidgetsBinding.instance.addPostFrameCallback((_) => d.dispose());
+              },
             ),
             section(l10n.locationSection),
             field(_address, l10n.address),

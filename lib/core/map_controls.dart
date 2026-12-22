@@ -184,7 +184,8 @@ class MarkerIcons {
   /// [fill] circle with [text] in [textColor], inside a [ring] of [ringWidth].
   /// [size] is the size at street level; [scaled] false keeps it at any zoom.
   /// [gap]: a thin white circle between the fill and the ring; [striped]:
-  /// diagonal white stripes over the fill (key account managers, 2026-11-16).
+  /// diagonal white stripes over the fill (key account managers, 2026-11-16);
+  /// [stripeColor] other stripes (GPS off: dark grey on grey, 2026-12-22).
   BitmapDescriptor circle({
     required BuildContext context,
     required Color fill,
@@ -196,16 +197,17 @@ class MarkerIcons {
     bool scaled = true,
     bool gap = false,
     bool striped = false,
+    Color? stripeColor,
   }) {
     final factor = scaled ? _scale : 1.0;
     final drawn = size * factor;
     final shown = drawn < _minTextSize ? '' : text;
     final ringDrawn = factor == 1 ? ringWidth : math.max(1.0, ringWidth * factor);
-    final key = 'c|${fill.toARGB32()}|$shown|${textColor.toARGB32()}|${ring.toARGB32()}|$ringDrawn|$drawn|$gap|$striped';
+    final key = 'c|${fill.toARGB32()}|$shown|${textColor.toARGB32()}|${ring.toARGB32()}|$ringDrawn|$drawn|$gap|$striped|${stripeColor?.toARGB32()}';
     return _get(
         key,
         context,
-        (ratio) => _drawCircle(fill, shown, textColor, ring, ringDrawn, drawn, ratio, gap: gap, striped: striped),
+        (ratio) => _drawCircle(fill, shown, textColor, ring, ringDrawn, drawn, ratio, gap: gap, striped: striped, stripeColor: stripeColor),
         () => BitmapDescriptor.defaultMarkerWithHue(HSVColor.fromColor(fill).hue));
   }
 
@@ -246,6 +248,7 @@ class MarkerIcons {
     double ratio, {
     bool gap = false,
     bool striped = false,
+    Color? stripeColor,
   }) async {
     const shadow = 2.0;
     final full = size + shadow * 2;
@@ -265,7 +268,7 @@ class MarkerIcons {
     if (gap) canvas.drawCircle(center, radius - ringWidth, Paint()..color = Colors.white);
     final inner = radius - ringWidth - gapWidth;
     canvas.drawCircle(center, inner, Paint()..color = fill);
-    if (striped) paintStripes(canvas, center, inner);
+    if (striped) paintStripes(canvas, center, inner, color: stripeColor);
     if (text.isNotEmpty) {
       final painter = TextPainter(
         text: TextSpan(
@@ -324,11 +327,11 @@ class MarkerIcons {
 
 /// Diagonal white stripes inside the circle at [center] with [radius]
 /// (key account managers' pins and avatars).
-void paintStripes(Canvas canvas, Offset center, double radius) {
+void paintStripes(Canvas canvas, Offset center, double radius, {Color? color}) {
   canvas.save();
   canvas.clipPath(Path()..addOval(Rect.fromCircle(center: center, radius: radius)));
   final paint = Paint()
-    ..color = Colors.white.withValues(alpha: 0.55)
+    ..color = color ?? Colors.white.withValues(alpha: 0.55)
     ..strokeWidth = math.max(1.5, radius * 0.18);
   final step = math.max(4.0, radius * 0.5);
   for (var d = -radius * 2; d <= radius * 2; d += step) {
@@ -339,13 +342,16 @@ void paintStripes(Canvas canvas, Offset center, double radius) {
 
 /// [paintStripes] as a widget painter (list avatars).
 class StripesPainter extends CustomPainter {
-  const StripesPainter();
+  const StripesPainter({this.color});
+
+  final Color? color;
 
   @override
-  void paint(Canvas canvas, Size size) => paintStripes(canvas, size.center(Offset.zero), size.shortestSide / 2);
+  void paint(Canvas canvas, Size size) =>
+      paintStripes(canvas, size.center(Offset.zero), size.shortestSide / 2, color: color);
 
   @override
-  bool shouldRepaint(StripesPainter oldDelegate) => false;
+  bool shouldRepaint(StripesPainter oldDelegate) => oldDelegate.color != color;
 }
 
 /// Map view, my location, zoom in, zoom out and (optionally) show-all buttons, stacked

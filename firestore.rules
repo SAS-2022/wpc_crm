@@ -182,7 +182,7 @@ service cloud.firestore {
         || (active() && resource.data.assignedTo == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'lastVisitAt', 'lat', 'lng', 'mainLocationType', 'mainLocationName', 'extraLocations', 'name', 'contactPerson',
-              'phone', 'mobile', 'email', 'address', 'city', 'notes', 'updatedAt', 'given', 'givenLog',
+              'phone', 'mobile', 'contacts', 'email', 'address', 'city', 'notes', 'updatedAt', 'given', 'givenLog',
               'statusRequest', 'tagIds', 'changedBy', 'changedAt'])
             // Asks for a status change (closed / not working) as themselves,
             // or withdraws it; KAM / managers approve and set `status`.
@@ -796,6 +796,17 @@ service cloud.firestore {
             && resource.data.status == 'approved'
             && request.resource.data.status == 'cancelled'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'hrChanges', 'updatedAt']))
+        // The sales manager rejects a sales executive's waiting leave at any
+        // step (2026-12-22, user); approving keeps its order.
+        || (active() && hasRole(['sales_manager']) && resource.data.uid != request.auth.uid
+            && resource.data.status == 'pending'
+            && resource.data.get('isLeave', true) == true
+            && get(/databases/$(database)/documents/users/$(resource.data.uid)).data.role == 'sales_exec'
+            && request.resource.data.status == 'rejected'
+            && request.resource.data.awaitingKey == null
+            && request.resource.data.steps.size() == resource.data.steps.size()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['steps', 'awaitingKey', 'status', 'updatedAt', 'decidedAt']))
         || (ownsRequest() && resource.data.status == 'pending'
             && request.resource.data.status == 'cancelled'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'awaitingKey', 'updatedAt']))

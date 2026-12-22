@@ -25,7 +25,7 @@ import '../tracking/work_hours.dart';
 import '../users/users_repository.dart';
 import 'absence.dart';
 import 'absence_sheet.dart' show absenceReasonLabel;
-import 'attendance_card.dart' show checkOutTypeLabel;
+import 'attendance_card.dart' show checkOutTypeLabel, correctedByText;
 import 'attendance_correction.dart';
 import 'attendance_day.dart';
 import 'attendance_repository.dart';
@@ -253,9 +253,32 @@ String employeeRowLine(BuildContext context, AppLocalizations l10n, EmployeeOnMa
 /// A person's details: attendance today, position, phone (people map's pane /
 /// phone sheet in Employee Map mode); watches the data itself so it stays current.
 class EmployeeDetails extends ConsumerWidget {
-  const EmployeeDetails({super.key, required this.uid});
+  const EmployeeDetails({
+    super.key,
+    required this.uid,
+    this.actions = true,
+    this.liveLine,
+    this.phoneOpen,
+    this.onTogglePhone,
+    this.phoneKey,
+  });
 
   final String uid;
+
+  /// Call / Open in Maps / Route history at the bottom. The People map
+  /// (2026-12-22) draws them at the top instead.
+  final bool actions;
+
+  /// The live state ("Live · Driving", "Offline 40 min"), first under Position.
+  final String? liveLine;
+
+  /// Null: the phone section always open; false: folded to one line (opened
+  /// by itself when the phone has a problem), [onTogglePhone] opens / folds it.
+  final bool? phoneOpen;
+  final VoidCallback? onTogglePhone;
+
+  /// On the phone section, so "Phone status" can scroll to it.
+  final Key? phoneKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -302,6 +325,11 @@ class EmployeeDetails extends ConsumerWidget {
       ),
     );
 
+    final corrector = (ref.watch(usersProvider).value ?? const <AppUser>[])
+        .where((x) => x.id == p.record?.correction?.byId)
+        .firstOrNull
+        ?.name;
+
     // Attendance today.
     final attendance = <Widget>[
       if (day == null)
@@ -341,7 +369,7 @@ class EmployeeDetails extends ConsumerWidget {
             line(
               [
                 l10n.checkedOutAt(time.format(d.checkOutAt!)),
-                checkOutTypeLabel(l10n, d.checkOutType),
+                checkOutTypeLabel(l10n, d.checkOutType, correctedBy: corrector),
               ].where((s) => s.isNotEmpty).join(' · '),
             ),
           if (day.workedMin > 0) line('${l10n.workedSoFar}: ${formatMinutes(day.workedMin)}'),
@@ -350,7 +378,7 @@ class EmployeeDetails extends ConsumerWidget {
         if (p.absence != null)
           line([absenceReasonLabel(l10n, p.absence!.reason), p.absence!.note].where((s) => s.isNotEmpty).join(' · ')),
         if (p.leave != null) line(p.leave!.typeName(Localizations.localeOf(context).languageCode)),
-        if (p.record?.correction != null) line(l10n.correctedByHr, color: theme.colorScheme.outline),
+        if (p.record?.correction != null) line(correctedByText(l10n, corrector), color: theme.colorScheme.outline),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
@@ -374,6 +402,7 @@ class EmployeeDetails extends ConsumerWidget {
     // Position.
     final loc = p.loc;
     final location = <Widget>[
+      if (liveLine != null && liveLine!.isNotEmpty) line(liveLine!, bold: true),
       if (loc == null)
         line(
           u.locationTracked ? l10n.noLocationYet : l10n.noPositionRecordedToday,
@@ -459,8 +488,19 @@ class EmployeeDetails extends ConsumerWidget {
         children: [
           section(l10n.attendanceToday, Icons.how_to_reg_outlined, attendance),
           section(l10n.locationTitle, Icons.location_on_outlined, location),
-          section(l10n.phoneStatus, Icons.phone_android, phone),
-          Padding(
+          if (phoneOpen == null || phoneOpen! || r.problemCount > 0 || r.quiet != null)
+            KeyedSubtree(key: phoneKey, child: section(l10n.phoneStatus, Icons.phone_android, phone))
+          else
+            Padding(
+              key: phoneKey,
+              padding: const EdgeInsets.fromLTRB(4, 8, 16, 0),
+              child: TextButton.icon(
+                onPressed: onTogglePhone,
+                icon: const Icon(Icons.phone_android, size: 18),
+                label: Text(l10n.pmPhoneAllGood),
+              ),
+            ),
+          if (actions) Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Wrap(
               spacing: 8,

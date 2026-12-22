@@ -5734,10 +5734,11 @@ async function storeWhatsapp(parsed) {
       ...(chat.exists ? {} : { firstAt: waTs(Math.min(...list.map((m) => m.at || Date.now()))), unread: 0, messageCount: 0 }),
     };
     let added = 0, unread = 0;
-    // A reply from the phone app (or WPC) means the chat was read there
+    // A reply or reaction from the phone app (or WPC) means the chat was read there
     // (2026-12-21, user; Meta sends no "read on the phone" event): unread =
     // only the customer's messages that came after our newest reply.
-    let repliedAt = null;
+    const isNewMsg = existing.map((e) => !e.exists || e.get('stub') === true);
+    const repliedAt = wa.readProofAt(list, isNewMsg);
     const batch = db.batch();
     list.forEach((m, i) => {
       const { key: _k, phoneNumberId: _p, waId: _w, at, ...rest } = m;
@@ -5748,7 +5749,6 @@ async function storeWhatsapp(parsed) {
       }, { merge: true });
       if (!isNew) return;
       added++;
-      if (m.dir === 'out' && m.via !== 'history' && m.type !== 'reaction') repliedAt = Math.max(repliedAt ?? 0, at || 0);
       if (m.profileName) upd.profileName = m.profileName;
       if ((at || 0) >= lastAtMs && m.type !== 'reaction') {
         lastAtMs = at || 0;
@@ -5760,7 +5760,7 @@ async function storeWhatsapp(parsed) {
     const stop = list.find((m) => waT.isStopReply(m));
     if (stop) Object.assign(upd, { optedOut: true, optedOutAt: waTs(stop.at) });
     if (added) upd.messageCount = admin.firestore.FieldValue.increment(added);
-    unread = wa.unreadAfter(list, existing.map((e) => !e.exists || e.get('stub') === true), repliedAt);
+    unread = wa.unreadAfter(list, isNewMsg, repliedAt);
     if (repliedAt != null) upd.unread = unread;
     else if (unread) upd.unread = admin.firestore.FieldValue.increment(unread);
     batch.set(chatRef, upd, { merge: true });
@@ -6563,7 +6563,14 @@ exports.waSendNews = onCall({ maxInstances: 2, timeoutSeconds: 540, memory: '512
 /** Opening a chat in WPC clears its unread count (no read receipt to the customer yet). */
 exports.waMarkRead = onCall({ maxInstances: 5 }, async (req) => {
   await requireWaUser(req);
-  const ref = admin.firestore().doc(`wa_chats/${String(req.data?.chatId || '')}`);
-  if ((await ref.get()).get('unread')) await ref.update({ unread: 0 });
+  // One chat, or several ("Mark all as read", 2026-12-22).
+  const ids = [...new Set((Array.isArray(req.data?.chatIds) ? req.data.chatIds : [req.data?.chatId]).map((x) => String(x || '')))]
+    .filter((id) => id && !id.includes('/')).slice(0, 300);
+  if (!ids.length) throw new HttpsError('invalid-argument', 'chatId');
+  const db = admin.firestore();
+  const snaps = await db.getAll(...ids.map((id) => db.doc(`wa_chats/${id}`)));
+  const batch = db.batch();
+  for (const d of snaps) if (d.get('unread')) batch.update(d.ref, { unread: 0 });
+  await batch.commit();
   return { ok: true };
 });

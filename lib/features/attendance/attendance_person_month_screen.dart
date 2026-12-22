@@ -7,7 +7,7 @@ import 'attendance_rules.dart' show formatMinutes;
 import '../tracking/work_hours_editor.dart';
 import 'attendance_calendar.dart';
 import 'attendance_calendar_view.dart' show dayMarkColor;
-import 'attendance_card.dart' show checkOutTypeLabel;
+import 'attendance_card.dart' show checkOutTypeLabel, correctedByText;
 import 'attendance_report.dart';
 import 'attendance_report_screen.dart' show watchAttendanceReport;
 import 'work_sites.dart';
@@ -57,7 +57,7 @@ class _AttendancePersonMonthScreenState extends ConsumerState<AttendancePersonMo
       if (res.checkOutAt != null)
         (
           label: l10n.calOut,
-          value: '${time.format(res.checkOutAt!)} · ${checkOutTypeLabel(l10n, res.checkOutType)}',
+          value: '${time.format(res.checkOutAt!)} · ${checkOutTypeLabel(l10n, res.checkOutType, correctedBy: d.correctedBy)}',
           color: null,
         ),
       if (res.countedMin != null) (label: l10n.calWorked, value: formatMinutes(res.countedMin!), color: null),
@@ -79,7 +79,7 @@ class _AttendancePersonMonthScreenState extends ConsumerState<AttendancePersonMo
         (label: l10n.arrivedByGps(time.format(res.checkInEventAt!)), value: '', color: null),
       if (res.overtimeEndUnknown && res.lastSeenAt != null)
         (label: l10n.overtimeEndUnknown(time.format(res.lastSeenAt!)), value: '', color: warn),
-      if (res.checkInSource == 'hr') (label: l10n.correctedByHr, value: '', color: null),
+      if (res.checkInSource == 'hr') (label: correctedByText(l10n, d.correctedBy), value: '', color: null),
     ];
   }
 

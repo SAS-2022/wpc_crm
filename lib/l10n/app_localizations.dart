@@ -1922,6 +1922,18 @@ abstract class AppLocalizations {
   /// **'Contact person'**
   String get contactPerson;
 
+  /// No description provided for @addAnotherContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another contact'**
+  String get addAnotherContact;
+
+  /// No description provided for @contactNumbered.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact {n}'**
+  String contactNumbered(int n);
+
   /// No description provided for @locationSection.
   ///
   /// In en, this message translates to:
@@ -7070,12 +7082,6 @@ abstract class AppLocalizations {
   /// **'{name} won\'t be at work on {day} – {reason}'**
   String notifAbsenceReported(String name, String day, String reason);
 
-  /// No description provided for @checkOutHr.
-  ///
-  /// In en, this message translates to:
-  /// **'corrected by HR'**
-  String get checkOutHr;
-
   /// No description provided for @asSickLeave.
   ///
   /// In en, this message translates to:
@@ -7250,11 +7256,17 @@ abstract class AppLocalizations {
   /// **'{name} is on leave: {dates}'**
   String notifTeamOnLeave(String name, String dates);
 
-  /// No description provided for @correctedByHr.
+  /// No description provided for @corrected.
   ///
   /// In en, this message translates to:
-  /// **'Corrected by HR'**
-  String get correctedByHr;
+  /// **'Corrected'**
+  String get corrected;
+
+  /// No description provided for @checkOutInFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'This check-out time hasn\'t come yet. Leave it empty: the phone records when they leave.'**
+  String get checkOutInFuture;
 
   /// No description provided for @overtimeEndUnknown.
   ///
@@ -22621,6 +22633,60 @@ abstract class AppLocalizations {
   /// **'Visits and calls'**
   String get waPanelVisits;
 
+  /// No description provided for @waPanelStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement'**
+  String get waPanelStatement;
+
+  /// No description provided for @waPanelStatementRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Statement of account'**
+  String get waPanelStatementRow;
+
+  /// No description provided for @waPanelStatementHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from Odoo when you send it'**
+  String get waPanelStatementHint;
+
+  /// No description provided for @waPanelDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a document onto the chat to send it as a PDF'**
+  String get waPanelDragHint;
+
+  /// No description provided for @waPanelNoPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo has no PDF for this one yet: print or send it in Odoo first'**
+  String get waPanelNoPdf;
+
+  /// No description provided for @waDropHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop to send {name}'**
+  String waDropHere(String name);
+
+  /// No description provided for @waPreparingDoc.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing {name}…'**
+  String waPreparingDoc(String name);
+
+  /// No description provided for @waMarkRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get waMarkRead;
+
+  /// No description provided for @waMarkAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read ({n})'**
+  String waMarkAllRead(int n);
+
   /// No description provided for @waPanelNone.
   ///
   /// In en, this message translates to:
@@ -22698,6 +22764,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tip: choose one number for news on the WhatsApp numbers page.'**
   String get waBroadcastPickHint;
+
+  /// No description provided for @reorderInTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'In transfer between our warehouses'**
+  String get reorderInTransfer;
+
+  /// No description provided for @reorderInTransferNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Odoo holds this stock for transfers between our own locations (for example KSA/Input → KSA/Stock). It is promised to no customer, so it counts as free here.'**
+  String get reorderInTransferNote;
 
   /// No description provided for @waFromPhone.
   ///
@@ -23028,6 +23106,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your manager poked you'**
   String get pokeTitle;
+
+  /// No description provided for @srRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules'**
+  String get srRules;
+
+  /// No description provided for @srRulesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules ({n})'**
+  String srRulesCount(int n);
+
+  /// No description provided for @srAddRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Add rule'**
+  String get srAddRule;
+
+  /// No description provided for @srNoRules.
+  ///
+  /// In en, this message translates to:
+  /// **'No rules yet. A rule keeps only some customers, countries, salespeople … or leaves them out of the report.'**
+  String get srNoRules;
+
+  /// No description provided for @srRuleKeepOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep only'**
+  String get srRuleKeepOnly;
+
+  /// No description provided for @srRuleLeaveOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out'**
+  String get srRuleLeaveOut;
+
+  /// No description provided for @srRuleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{field}: only {values}'**
+  String srRuleOnly(String field, String values);
+
+  /// No description provided for @srRuleWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'{field}: without {values}'**
+  String srRuleWithout(String field, String values);
+
+  /// No description provided for @srMoreValues.
+  ///
+  /// In en, this message translates to:
+  /// **'+{n} more'**
+  String srMoreValues(int n);
+
+  /// No description provided for @srSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get srSelectAll;
+
+  /// No description provided for @srClearValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get srClearValues;
+
+  /// No description provided for @srOnlyThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Only'**
+  String get srOnlyThis;
+
+  /// No description provided for @srAllValues.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get srAllValues;
+
+  /// No description provided for @srPickedOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{picked} of {total}'**
+  String srPickedOf(int picked, int total);
+
+  /// No description provided for @srSearchValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get srSearchValues;
+
+  /// No description provided for @srApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get srApply;
+
+  /// No description provided for @srDeleteRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete rule'**
+  String get srDeleteRule;
+
+  /// No description provided for @srEditRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit rule'**
+  String get srEditRule;
+
+  /// No description provided for @srRuleField.
+  ///
+  /// In en, this message translates to:
+  /// **'Field'**
+  String get srRuleField;
+
+  /// No description provided for @srPickValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick at least one value'**
+  String get srPickValue;
+
+  /// No description provided for @srSplitBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Split by'**
+  String get srSplitBy;
+
+  /// No description provided for @srCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get srCountry;
+
+  /// No description provided for @srState.
+  ///
+  /// In en, this message translates to:
+  /// **'State / region'**
+  String get srState;
+
+  /// No description provided for @srRuleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off'**
+  String get srRuleOff;
+
+  /// No description provided for @srRulesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules apply to the pivot, the list and the graph, and are kept in favorites.'**
+  String get srRulesNote;
+
+  /// No description provided for @peopleMap.
+  ///
+  /// In en, this message translates to:
+  /// **'People map'**
+  String get peopleMap;
+
+  /// No description provided for @pmLiveNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Live now'**
+  String get pmLiveNow;
+
+  /// No description provided for @pmNotLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Not live'**
+  String get pmNotLive;
+
+  /// No description provided for @pmPhoneProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone problem'**
+  String get pmPhoneProblem;
+
+  /// No description provided for @pmAllDepartments.
+  ///
+  /// In en, this message translates to:
+  /// **'All departments'**
+  String get pmAllDepartments;
+
+  /// No description provided for @pmPhoneAllGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone: all good'**
+  String get pmPhoneAllGood;
+
+  /// No description provided for @pmOpenGoogleMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Maps'**
+  String get pmOpenGoogleMaps;
 }
 
 class _AppLocalizationsDelegate

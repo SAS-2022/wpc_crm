@@ -1,5 +1,6 @@
 import '../../core/app_user.dart';
 import '../clients/client.dart';
+import '../clients/client_contacts_editor.dart' show mergeContacts;
 import 'odoo_parser.dart';
 
 typedef Coords = ({double lat, double lng});
@@ -230,6 +231,8 @@ ImportPlan buildPlan({
       for (final m in match.mergedFrom)
         if (m.nameKey != primary.nameKey) m.name,
     }.toList();
+    // People added or corrected in the app stay (2026-12-22).
+    odooFields['contacts'] = mergeContacts(match.contacts, (odooFields['contacts'] as List).cast<Map<String, dynamic>>());
     final changes = <String, dynamic>{
       for (final e in odooFields.entries)
         if (e.key == 'aliases'

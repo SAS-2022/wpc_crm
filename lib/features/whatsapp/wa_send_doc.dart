@@ -65,12 +65,14 @@ class WaSendDocButton extends ConsumerWidget {
   }
 }
 
-Future<void> showWaSendDocDialog(BuildContext context, WaSendDocRequest req) =>
-    showDialog<void>(context: context, builder: (_) => _SendDocDialog(req: req));
+/// [chat]: opened from a chat (dropped on it): its number and customer are picked.
+Future<void> showWaSendDocDialog(BuildContext context, WaSendDocRequest req, {WaChat? chat}) =>
+    showDialog<void>(context: context, builder: (_) => _SendDocDialog(req: req, chat: chat));
 
 class _SendDocDialog extends ConsumerStatefulWidget {
-  const _SendDocDialog({required this.req});
+  const _SendDocDialog({required this.req, this.chat});
 
+  final WaChat? chat;
   final WaSendDocRequest req;
 
   @override
@@ -78,12 +80,12 @@ class _SendDocDialog extends ConsumerStatefulWidget {
 }
 
 class _SendDocDialogState extends ConsumerState<_SendDocDialog> {
-  String? _to; // waId picked from the client's numbers; '' = typed
+  late String? _to = widget.chat?.waId; // waId picked from the client's numbers; '' = typed
   final _typed = TextEditingController();
   final _name = TextEditingController();
   late final List<TextEditingController> _values =
       [for (final v in widget.req.values) TextEditingController(text: v)];
-  String? _from;
+  late String? _from = widget.chat?.phoneNumberId;
   String? _lang;
   bool _sending = false;
   String _error = '';
@@ -98,6 +100,17 @@ class _SendDocDialogState extends ConsumerState<_SendDocDialog> {
     super.dispose();
   }
 
+  /// The greeting WPC filled in (a typed one is kept).
+  String _autoName = '';
+
+  /// Who has the chosen number, else the main contact person, else the customer.
+  String _greet(Client? client) {
+    if (client == null) return widget.req.customer;
+    final person = _to == null || _to!.isEmpty ? '' : waPersonOf(_to!, client);
+    if (person.isNotEmpty) return person;
+    return client.contactPerson.trim().isNotEmpty ? client.contactPerson.trim() : widget.req.customer;
+  }
+
   String get _toId => _to == null || _to!.isEmpty ? waIdFromPhone(_typed.text) : _to!;
 
   @override
@@ -109,11 +122,16 @@ class _SendDocDialogState extends ConsumerState<_SendDocDialog> {
     final clients = ref.watch(allClientsProvider).value ?? const <Client>[];
     final client = req.clientId == null ? null : clients.where((c) => c.id == req.clientId).firstOrNull;
     final me = ref.watch(currentUserProvider).value;
-    final numbers = client == null ? const <({String waId, String label})>[] : clientWaNumbers(client);
+    final chatTo = widget.chat?.waId;
+    final known = client == null ? const <({String waId, String label})>[] : clientWaNumbers(client);
+    final numbers = [
+      // The chat's number, also when the client has it written another way.
+      if (chatTo != null && !known.any((n) => n.waId == chatTo)) (waId: chatTo, label: '+$chatTo'),
+      ...known,
+    ];
     _to ??= numbers.isEmpty ? '' : numbers.first.waId;
     if (_name.text.isEmpty && _lang == null) {
-      final contact = client?.contactPerson.trim() ?? '';
-      _name.text = contact.isNotEmpty ? contact : req.customer;
+      _name.text = _autoName = _greet(client);
     }
     _lang ??= guessWaLang('${_name.text} ${req.customer}');
 
@@ -153,7 +171,11 @@ class _SendDocDialogState extends ConsumerState<_SendDocDialog> {
           const SizedBox(height: 4),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final n in numbers)
-              ChoiceChip(label: Text(n.label), selected: _to == n.waId, onSelected: (_) => setState(() => _to = n.waId)),
+              ChoiceChip(label: Text(n.label), selected: _to == n.waId, onSelected: (_) => setState(() {
+                _to = n.waId;
+                // The greeting follows the person, unless it was typed.
+                if (_name.text == _autoName) _name.text = _autoName = _greet(client);
+              })),
             ChoiceChip(label: Text(l10n.waOtherNumber), selected: _to == '', onSelected: (_) => setState(() => _to = '')),
           ]),
           if (_to == '')
@@ -285,7 +307,9 @@ class _SendDocDialogState extends ConsumerState<_SendDocDialog> {
       Navigator.pop(context);
       messenger.showSnackBar(SnackBar(
         content: Text(r.template ? l10n.waSentAsTemplate : l10n.waSentAsMessage),
-        action: SnackBarAction(label: l10n.waOpenChat, onPressed: () => router.push('/whatsapp?chat=${r.chatId}')),
+        action: widget.chat?.id == r.chatId
+            ? null
+            : SnackBarAction(label: l10n.waOpenChat, onPressed: () => router.push('/whatsapp?chat=${r.chatId}')),
       ));
     } on WaTemplateNotApproved {
       if (mounted) setState(() => _error = l10n.waTemplateNotApprovedYet);

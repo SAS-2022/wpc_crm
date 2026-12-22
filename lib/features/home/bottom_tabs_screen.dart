@@ -37,17 +37,8 @@ List<TabOption> bottomTabOptions(WidgetRef ref, AppLocalizations l10n) {
       (path: '/transfers', icon: Icons.swap_horiz_outlined, selected: Icons.swap_horiz, label: l10n.transferredClients),
       (path: '/catalogs', icon: Icons.style_outlined, selected: Icons.style, label: l10n.catalogsPage),
     ],
-    if (me.seesRouteHistory)
-      (path: '/history', icon: Icons.route_outlined, selected: Icons.route, label: l10n.routeHistory),
-    if (me.seesLiveTracking)
-      (path: '/live', icon: Icons.my_location_outlined, selected: Icons.my_location, label: l10n.liveTracking),
-    if (me.seesEmployeesMap)
-      (
-        path: '/attendance/map',
-        icon: Icons.person_pin_circle_outlined,
-        selected: Icons.person_pin_circle,
-        label: l10n.employeesMap,
-      ),
+    if (me.seesLiveTracking || me.seesRouteHistory || me.seesEmployeesMap)
+      (path: '/people', icon: Icons.person_pin_circle_outlined, selected: Icons.person_pin_circle, label: l10n.peopleMap),
     if (me.seesTeamAttendance)
       (path: '/attendance', icon: Icons.how_to_reg_outlined, selected: Icons.how_to_reg, label: l10n.attendance),
     if (myLeaveEnabled)

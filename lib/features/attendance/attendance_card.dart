@@ -30,14 +30,20 @@ import 'identity_check.dart';
 import 'overtime_widgets.dart';
 import 'work_sites.dart';
 
-String checkOutTypeLabel(AppLocalizations l10n, String? type) => switch (type) {
+/// "Corrected by" and the name: whoever did it, HR, GM or SM (2026-12-22, user: it
+/// always said HR). Name unknown (deleted user): just "Corrected".
+String correctedByText(AppLocalizations l10n, String? name) =>
+    name == null || name.isEmpty ? l10n.corrected : l10n.correctedBy(name);
+
+/// [correctedBy] = the name of who corrected the day, for a corrected check-out.
+String checkOutTypeLabel(AppLocalizations l10n, String? type, {String? correctedBy}) => switch (type) {
   'left' => l10n.checkOutLeft,
   'manual' => l10n.checkOutManual,
   'leftSite' => l10n.checkOutLeftSite,
   'leftEarly' => l10n.checkOutLeftEarly,
   'endOfDay' => l10n.checkOutEndOfDay,
   'auto' => l10n.checkOutAuto,
-  'hr' => l10n.checkOutHr,
+  'hr' => correctedByText(l10n, correctedBy),
   'arrivedHome' => l10n.checkOutArrivedHome,
   'arrivedSite' => l10n.checkOutArrivedSite,
   'overtimeCap' => l10n.checkOutOvertimeCap,
@@ -552,7 +558,7 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> with WidgetsBin
     } else {
       title = l10n.checkedOutAt(time.format(day.checkOutAt!));
       detail = [
-        checkOutTypeLabel(l10n, day.checkOutType),
+        checkOutTypeLabel(l10n, day.checkOutType, correctedBy: byId[record?.correction?.byId]?.name),
         l10n.workedTime(formatMinutes(day.countedMin ?? 0)),
         if ((day.overtimeMin ?? 0) > 0) l10n.overtimeTime(formatMinutes(day.overtimeMin!)),
         if ((day.afterHoursMin ?? 0) > 0) l10n.stayedAfterTime(formatMinutes(day.afterHoursMin!)),

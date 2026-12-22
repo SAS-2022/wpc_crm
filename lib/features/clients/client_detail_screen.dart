@@ -34,6 +34,7 @@ import 'client_visitors_widgets.dart';
 import '../projects/project.dart' show canUseProjects;
 import '../projects/project_widgets.dart';
 import '../history/change_log_pane.dart';
+import '../whatsapp/wa_open.dart';
 
 /// Digits only, with Saudi local numbers (05…) turned into 9665… (WhatsApp links).
 String whatsAppNumber(String phone) {
@@ -327,7 +328,7 @@ class ClientDetailScreen extends ConsumerWidget {
                   'WhatsApp',
                   phone.isEmpty
                       ? null
-                      : () => launchUrl(Uri.parse('https://wa.me/${whatsAppNumber(phone)}'), mode: LaunchMode.externalApplication),
+                      : () => openWhatsappFor(context, ref, phone),
                 ),
                 action(
                   Icons.directions,
@@ -352,11 +353,18 @@ class ClientDetailScreen extends ConsumerWidget {
                 subtitle: Text([c.mobile, c.phone].where((p) => p.isNotEmpty).toSet().join(' · ')),
                 trailing: c.mobile.isEmpty && c.phone.isEmpty
                     ? null
-                    : IconButton(
-                        icon: const Icon(Icons.call),
-                        tooltip: l10n.callPhone,
-                        onPressed: () => dial(c.mobile.isNotEmpty ? c.mobile : c.phone),
-                      ),
+                    : Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(
+                          icon: const Icon(Icons.chat_outlined),
+                          tooltip: 'WhatsApp',
+                          onPressed: () => openWhatsappFor(context, ref, c.mobile.isNotEmpty ? c.mobile : c.phone),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.call),
+                          tooltip: l10n.callPhone,
+                          onPressed: () => dial(c.mobile.isNotEmpty ? c.mobile : c.phone),
+                        ),
+                      ]),
               ),
             if (client.contactPerson.isEmpty &&
                 client.phone.isEmpty &&

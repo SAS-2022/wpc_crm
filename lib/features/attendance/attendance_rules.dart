@@ -477,6 +477,20 @@ class AttendanceCorrection {
   final String byId;
 }
 
+/// The check-out the correction dialog starts with (null = the phone records
+/// it). A day still running gets none: prefilling the end of the work day
+/// checked people out before they left (2026-12-22, user).
+DateTime? correctionCheckOut({
+  required AttendanceCorrection? correction,
+  required DayResult? result,
+  required DateTime end,
+  required DateTime now,
+}) {
+  final today = end.year == now.year && end.month == now.month && end.day == now.day;
+  final out = correction != null ? correction.checkOutAt : result?.checkOutAt ?? (today ? null : end);
+  return out != null && out.isAfter(now) ? null : out;
+}
+
 /// The day's events with HR's correction applied: checked in at its time;
 /// out at its check-out when given, else the phone's events after the
 /// check-in go on. Same as `correctedEvents` in functions/attendance.js.

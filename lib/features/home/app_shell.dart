@@ -177,19 +177,10 @@ List<Workspace> webWorkspaces(WidgetRef ref, AppUser me, AppLocalizations l10n) 
       pages: [
         if (me.seesTeamAttendance)
           MenuPage(path: '/attendance', icon: Icons.how_to_reg_outlined, selected: Icons.how_to_reg, label: l10n.attendance),
-        // Employee map (2026-11-04): employees only, apart from the client map.
-        if (me.seesEmployeesMap)
-          MenuPage(
-            path: '/attendance/map',
-            icon: Icons.person_pin_circle_outlined,
-            selected: Icons.person_pin_circle,
-            label: l10n.employeesMap,
-          ),
-        // Department heads too, with their own people (2026-11-14).
-        if (me.seesLiveTracking)
-          MenuPage(path: '/live', icon: Icons.my_location_outlined, selected: Icons.my_location, label: l10n.liveTracking),
-        if (me.seesRouteHistory)
-          MenuPage(path: '/history', icon: Icons.route_outlined, selected: Icons.route, label: l10n.routeHistory),
+        // People map (2026-12-22): Live tracking, Route history and the
+        // Employee Map in one tab (Page access decides what it shows).
+        if (me.seesLiveTracking || me.seesRouteHistory || me.seesEmployeesMap)
+          MenuPage(path: '/people', icon: Icons.person_pin_circle_outlined, selected: Icons.person_pin_circle, label: l10n.peopleMap),
         if (me.seesPhoneStatus)
           MenuPage(path: '/phone-status', icon: Icons.phonelink_setup_outlined, selected: Icons.phonelink_setup, label: l10n.phoneStatus),
         // Absences to decide live in the HR area (2026-10-22).

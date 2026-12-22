@@ -240,7 +240,7 @@ function clientValue(c, f, names) {
     case 'extraLocations':
       return fmt((c.extraLocations || []).map((l) => [name(l.typeId), l.name].filter(Boolean).join(' · ') || 'location'));
     case 'contacts':
-      return fmt((c.contacts || []).map((x) => [x.name, x.phone || x.mobile].filter(Boolean).join(' ')));
+      return fmt((c.contacts || []).map((x) => [x.name, x.mobile, x.phone].filter(Boolean).join(' ')));
     case 'statusRequest':
       return c.statusRequest ? fmt(`${c.statusRequest.status || ''} ${c.statusRequest.note || ''}`) : '';
     default:

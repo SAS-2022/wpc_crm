@@ -89,8 +89,17 @@ object PokeAlarm {
         } catch (_: Exception) {
         }
         player = null
+        // Android cancels a vibration only through the same Vibrator(Manager)
+        // that started it (the call carries that instance's token): a vibrator
+        // from another context was ignored and the buzz went on until the
+        // screen locked (2026-12-21). So cancel the one that started it.
         try {
-            vibrator(context).cancel()
+            buzzing?.cancel()
+        } catch (_: Exception) {
+        }
+        buzzing = null
+        try {
+            vibrator(context.applicationContext).cancel()
         } catch (_: Exception) {
         }
         val done = onDone
@@ -106,9 +115,13 @@ object PokeAlarm {
             context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
 
+    /** The vibrator that started the current buzz (see [stop]). */
+    private var buzzing: Vibrator? = null
+
     private fun vibrate(context: Context) {
         try {
             val vibrator = vibrator(context)
+            buzzing = vibrator
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 vibrator.vibrate(VibrationEffect.createWaveform(VIBRATION, 1))
             } else {

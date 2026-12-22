@@ -11,7 +11,7 @@ import '../tracking/work_hours.dart';
 import '../users/users_repository.dart';
 import 'absence.dart';
 import 'absence_sheet.dart' show absenceReasonLabel, absenceStatusText;
-import 'attendance_card.dart' show checkOutTypeLabel;
+import 'attendance_card.dart' show checkOutTypeLabel, correctedByText;
 import 'attendance_repository.dart';
 import 'attendance_rules.dart';
 import 'break_widgets.dart';
@@ -83,7 +83,7 @@ Future<void> showAttendanceDaySheet(
                     Align(alignment: AlignmentDirectional.centerStart, child: PokeButton(uid: person.id, name: person.name)),
                   if (d.checkInEventAt != null) Text(l10n.arrivedByGps(time.format(d.checkInEventAt!))),
                   if (d.closed)
-                    Text('${l10n.checkedOutAt(time.format(d.checkOutAt!))} · ${checkOutTypeLabel(l10n, d.checkOutType)}'),
+                    Text('${l10n.checkedOutAt(time.format(d.checkOutAt!))} · ${checkOutTypeLabel(l10n, d.checkOutType, correctedBy: users[c?.byId]?.name)}'),
                   if (d.countedMin != null) Text(l10n.workedTime(formatMinutes(d.countedMin!))),
                   if ((d.awayMin ?? 0) > 0) Text(l10n.awayTime(formatMinutes(d.awayMin!))),
                   if (person.requestsBreaks && (exits.isNotEmpty || (record?.breaks.isNotEmpty ?? false))) ...[
@@ -130,7 +130,7 @@ Future<void> showAttendanceDaySheet(
                 if (c != null) ...[
                   const SizedBox(height: 8),
                   Text(
-                    [l10n.correctedBy(users[c.byId]?.name ?? ''), if (c.note.isNotEmpty) '“${c.note}”'].join(' · '),
+                    [correctedByText(l10n, users[c.byId]?.name), if (c.note.isNotEmpty) '“${c.note}”'].join(' · '),
                     style: TextStyle(color: Theme.of(sheet).colorScheme.primary),
                   ),
                 ],
@@ -239,6 +239,9 @@ class _CorrectionDialogState extends ConsumerState<_CorrectionDialog> {
   final _note = TextEditingController();
   late TimeOfDay _in;
   TimeOfDay? _out;
+
+  /// The end of their work day.
+  late TimeOfDay _end;
   String? _site;
   bool _busy = false;
 
@@ -251,11 +254,9 @@ class _CorrectionDialogState extends ConsumerState<_CorrectionDialog> {
     TimeOfDay of(DateTime t) => TimeOfDay.fromDateTime(t);
     TimeOfDay minutes(int m) => TimeOfDay(hour: m ~/ 60, minute: m % 60);
     _in = c != null ? of(c.checkInAt) : d?.checkInAt != null ? of(d!.checkInAt!) : minutes(hours.startMinute);
-    _out = c != null
-        ? (c.checkOutAt == null ? null : of(c.checkOutAt!))
-        : d?.checkOutAt != null
-            ? of(d!.checkOutAt!)
-            : minutes(hours.endMinute);
+    _end = minutes(hours.endMinute);
+    final out = correctionCheckOut(correction: c, result: d, end: _at(_end), now: DateTime.now());
+    _out = out == null ? null : of(out);
     _site = c?.siteId ?? d?.siteId ?? widget.person.workSiteIds.firstOrNull;
     _note.text = c?.note ?? '';
   }
@@ -265,6 +266,9 @@ class _CorrectionDialogState extends ConsumerState<_CorrectionDialog> {
     _note.dispose();
     super.dispose();
   }
+
+  /// Offered when adding a check-out: the end of their day, now if that's still to come.
+  TimeOfDay get _suggestedOut => _at(_end).isAfter(DateTime.now()) ? TimeOfDay.now() : _end;
 
   DateTime _at(TimeOfDay t) => DateTime(widget.day.year, widget.day.month, widget.day.day, t.hour, t.minute);
 
@@ -278,6 +282,10 @@ class _CorrectionDialogState extends ConsumerState<_CorrectionDialog> {
     }
     if (_out != null && !_at(_out!).isAfter(_at(_in))) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.endAfterStart)));
+      return;
+    }
+    if (_out != null && _at(_out!).isAfter(DateTime.now())) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.checkOutInFuture)));
       return;
     }
     final me = ref.read(currentUserProvider).value;
@@ -336,12 +344,12 @@ class _CorrectionDialogState extends ConsumerState<_CorrectionDialog> {
                   IconButton(
                     tooltip: _out == null ? l10n.add : l10n.clear,
                     icon: Icon(_out == null ? Icons.add : Icons.close),
-                    onPressed: () => setState(() => _out = _out == null ? const TimeOfDay(hour: 17, minute: 0) : null),
+                    onPressed: () => setState(() => _out = _out == null ? _suggestedOut : null),
                   ),
                 ],
               ),
               onTap: () async {
-                final t = await pick(_out ?? const TimeOfDay(hour: 17, minute: 0));
+                final t = await pick(_out ?? _suggestedOut);
                 if (t != null) setState(() => _out = t);
               },
             ),

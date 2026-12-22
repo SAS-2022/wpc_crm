@@ -3,18 +3,23 @@ import 'package:wpc_crm/features/home/bottom_tabs.dart';
 
 void main() {
   const defaults = ['/', '/clients', '/visits'];
-  const available = ['/', '/clients', '/map', '/visits', '/attendance', '/attendance/map', '/live'];
+  const available = ['/', '/clients', '/map', '/visits', '/attendance', '/people'];
 
   test('resolve: saved tabs still available, max 4, More never in the list', () {
     expect(resolveBottomTabs(saved: null, available: available, defaults: defaults), defaults);
-    expect(resolveBottomTabs(saved: ['/map', '/live'], available: available, defaults: defaults), ['/map', '/live']);
+    expect(resolveBottomTabs(saved: ['/map', '/people'], available: available, defaults: defaults), ['/map', '/people']);
+    // Saved before the People map (2026-12-22): the old pages' tabs show it, once.
+    expect(
+      resolveBottomTabs(saved: ['/live', '/history', '/attendance/map', '/map'], available: available, defaults: defaults),
+      ['/people', '/map'],
+    );
     expect(
       resolveBottomTabs(
-        saved: ['/', '/map', '/visits', '/live', '/attendance'],
+        saved: ['/', '/map', '/visits', '/people', '/attendance'],
         available: available,
         defaults: defaults,
       ),
-      ['/', '/map', '/visits', '/live'],
+      ['/', '/map', '/visits', '/people'],
     );
     expect(resolveBottomTabs(saved: ['/more', '/map', '/map', '/reports'], available: available, defaults: defaults), [
       '/map',

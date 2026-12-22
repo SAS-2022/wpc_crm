@@ -331,7 +331,7 @@ class NotificationsScreen extends ConsumerWidget {
                       case NotificationType.clientsTransferredIn || NotificationType.clientsTransferredOut:
                         context.go('/clients');
                       case NotificationType.trackingIssue:
-                        context.push('/live');
+                        context.push('/people');
                       case NotificationType.leaveRequested ||
                             NotificationType.leaveApproved ||
                             NotificationType.leaveRejected ||

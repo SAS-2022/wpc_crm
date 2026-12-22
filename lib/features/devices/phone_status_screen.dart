@@ -126,7 +126,7 @@ class _PhoneStatusScreenState extends ConsumerState<PhoneStatusScreen> {
     // The map: the live map for KAM / managers / department heads, else the
     // drivers' map (warehouse supervisor).
     final mapPath = me.seesLiveTracking && access.allowsUser(me, AppPage.liveTracking)
-        ? '/live'
+        ? '/people'
         : me.can.seesDrivers && access.allowsUser(me, AppPage.drivers)
             ? '/drivers'
             : null;

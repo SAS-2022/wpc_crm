@@ -148,6 +148,9 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
     // own (the developer may, for testing). Absence leave: on the absence page.
     final canFix = r.status == LeaveStatus.approved && r.isLeave && me.can.canManageHr && (!mine || isDeveloper(me));
     final canAct = canDecide(me: me, requesterId: r.uid, awaitingKey: r.awaitingKey);
+    // The sales manager rejects a sales executive's leave at any step (2026-12-22, user).
+    final canReject = !canAct &&
+        canRejectOutOfTurn(me: me, requester: users[r.uid], isLeave: r.isLeave, awaitingKey: r.awaitingKey);
     final fmt = DateFormat.yMMMd(locale).add_jm();
     final dates = leaveDatesText(r, locale, l10n);
     // A type that needs a document (sick leave: medical report) can't be
@@ -364,6 +367,16 @@ class _LeaveRequestScreenState extends ConsumerState<LeaveRequestScreen> {
                   ),
                 ),
               ]),
+            ),
+          if (canReject)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error),
+                onPressed: _busy ? null : () => _decide(me, approve: false),
+                icon: busyIcon(_busy, const Icon(Icons.close)),
+                label: Text(l10n.rejectRequest),
+              ),
             ),
           if (canFix && r.absenceId != null)
             Padding(

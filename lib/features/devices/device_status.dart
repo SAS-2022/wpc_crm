@@ -363,6 +363,14 @@ DateTime? quietReportAt({required DeviceStatus? device, required Presence? prese
 /// [device] the phone's last own report, [presence] the tracker's (tracked
 /// roles only), [lastPosition] the newest position (live or recorded). Null
 /// when the phone never reported anything.
+bool _presenceNewer(DeviceStatus? device, Presence? presence) =>
+    presence != null && (device?.at == null || (presence.lastSeen?.isAfter(device!.at!) ?? false));
+
+/// GPS on / off as the newest of the phone's two reports last said (null =
+/// unknown). Used for the grey striped "GPS off" pins (2026-12-22).
+bool? gpsSetting({required DeviceStatus? device, required Presence? presence}) =>
+    _presenceNewer(device, presence) ? presence!.gpsOn : (device?.gps ?? presence?.gpsOn);
+
 QuietReason? quietReason({
   required DeviceStatus? device,
   required Presence? presence,
@@ -372,10 +380,10 @@ QuietReason? quietReason({
   if (device == null && presence == null) return null;
   bool fresh(DateTime? t) => t != null && now.difference(t) < stoppedAfter;
   // The newest of the two reports decides the settings.
-  final presenceNewer = presence != null && (device?.at == null || (presence.lastSeen?.isAfter(device!.at!) ?? false));
-  final gps = presenceNewer ? presence.gpsOn : (device?.gps ?? presence?.gpsOn);
+  final presenceNewer = _presenceNewer(device, presence);
+  final gps = gpsSetting(device: device, presence: presence);
   final permission = presenceNewer
-      ? (presence.permission.isEmpty ? device?.location : presence.permission)
+      ? (presence!.permission.isEmpty ? device?.location : presence.permission)
       : (device?.location ?? (presence?.permission.isEmpty ?? true ? null : presence!.permission));
   if (gps == false) return QuietReason.gpsOff;
   if (permission != null && permission != 'always') return QuietReason.noPermission;

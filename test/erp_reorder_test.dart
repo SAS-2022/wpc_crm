@@ -104,24 +104,16 @@ void main() {
     expect(row.monthsOfStock, isNull);
   });
 
-  test('test RFQs count as on order; cancelled / received ones not', () {
-    final orders = [
-      ErpPurchaseOrder({'id': 7, 'name': 'P00007', 'state': 'draft', 'vendor': 'Starwood', 'lineQty': [{'productId': 1419, 'qty': 50, 'received': 0}]}),
-      ErpPurchaseOrder({'id': 8, 'name': 'P00008', 'state': 'cancel', 'lineQty': [{'productId': 1419, 'qty': 70}]}),
-      ErpPurchaseOrder({'id': 9, 'name': 'P00009', 'state': 'purchase', 'receiptStatus': 'full', 'lineQty': [{'productId': 1419, 'qty': 70, 'received': 70}]}),
-    ];
-    final open = testOpenLines(orders);
-    expect(open[1419]!.single.name, 'P00007');
-    expect(open[1419]!.single.test, isTrue);
+  test('only live Odoo orders are counted: test-database RFQs never (2026-12-21)', () {
     final rows = reorderRows(
       products: [product(1419), product(2)],
       data: {1419: data(sold: sold)},
       settings: const ReorderSettings(),
       today: today,
-      testOrders: open,
     );
     expect(rows.map((r) => r.product.id), [1419]);
-    expect(rows.single.onRfq, 50);
+    expect(rows.single.onRfq, 0);
+    expect(rows.single.openLines, isEmpty);
   });
 
   test('poProblems, poActions, vendors, common vendor', () {
@@ -177,5 +169,26 @@ void main() {
     expect(suggestedPoPrice(d, 77, vendorCurrency: 'USD'), isNull);
     expect(suggestedPoPrice(ErpReorder({'productId': 1}), 77), isNull);
     expect(suggestedPoPrice(null, 2427), isNull);
+  });
+
+  test('stock held for transfers between our warehouses counts as free (SW 291, 2026-12-21)', () {
+    final p = ErpProduct.fromMap('850', {'odooId': 850, 'name': 'SW 291', 'uom': 'Pnl', 'purchaseOk': true, 'storable': true, 'onHand': 1170, 'free': 61});
+    final data = ErpReorder({
+      'productId': 850,
+      'inTransfer': {
+        'qty': 1102,
+        'moves': [
+          {'ref': 'KSA/STOCK/00023', 'from': 'KSA/Input', 'to': 'KSA/Stock', 'qty': 1052},
+          {'ref': 'WHJ/INT/00147', 'from': 'WHJ/Stock', 'to': 'WHD/Stock', 'qty': 50},
+        ],
+      },
+    });
+    final row = ReorderRow(product: p, data: data, settings: const ReorderSettings(), today: today);
+    expect(row.free, 1163);
+    expect(data.inTransfer.first.ref, 'KSA/STOCK/00023');
+    // Never above on hand; old docs without the field = Odoo's free.
+    final over = ReorderRow(product: p, data: ErpReorder({'productId': 850, 'inTransfer': {'qty': 5000}}), settings: const ReorderSettings(), today: today);
+    expect(over.free, 1170);
+    expect(ReorderRow(product: p, data: ErpReorder({'productId': 850}), settings: const ReorderSettings(), today: today).free, 61);
   });
 }

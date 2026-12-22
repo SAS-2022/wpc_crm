@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/app_user.dart';
 import '../../l10n/app_localizations.dart';
 import '../tracking/work_hours.dart';
+import '../users/users_repository.dart' show usersProvider;
 import 'hr_people.dart';
 import 'leave_repository.dart';
 import 'leave_rules.dart';
@@ -147,7 +148,9 @@ class _LeaveRecordDialogState extends ConsumerState<LeaveRecordDialog> {
                   value: _halfDay,
                   onChanged: (v) => setState(() => _halfDay = v),
                 ),
-              if (type.id == wfhLeaveTypeId)
+              // Managers only (mayWorkFromHome); a saved WFH leave stays editable.
+              if (type.id == wfhLeaveTypeId &&
+                  (widget.existing?.workFromHome == true || mayWorkFromHome(widget.person, ref.watch(usersProvider).value ?? const [])))
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.workFromHome),

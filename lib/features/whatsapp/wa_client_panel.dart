@@ -17,6 +17,8 @@ import '../users/users_repository.dart';
 import '../visits/call_chip.dart' show callColor;
 import '../visits/visit.dart';
 import '../visits/visits_repository.dart';
+import 'wa_chat.dart';
+import 'wa_doc_drag.dart';
 
 /// The client next to a WhatsApp chat (2026-12-21, user: "when we open the
 /// chat of a client's number show on the right the quotations, sales orders,
@@ -50,7 +52,10 @@ final clientSaleOrdersProvider = StreamProvider.family<List<OdooOrder>, String>(
 }
 
 class WaClientPanel extends ConsumerStatefulWidget {
-  const WaClientPanel({super.key, required this.clients, this.onClose});
+  const WaClientPanel({super.key, required this.clients, this.chat, this.onClose});
+
+  /// The chat beside the panel: documents are sent to it.
+  final WaChat? chat;
 
   /// The clients with this number (usually one).
   final List<Client> clients;
@@ -80,6 +85,8 @@ class _WaClientPanelState extends ConsumerState<WaClientPanel> {
     String nameOf(String uid) => users.where((u) => u.id == uid).firstOrNull?.name ?? '';
     final today = DateTime.now();
     final locale = Localizations.localeOf(context).toString();
+    final partners = waStatementPartners(r.invoices);
+    final hasDocs = r.quotations.any((o) => o.hasPdf) || r.invoices.any((v) => v.hasPdf && !v.refund) || partners.isNotEmpty;
 
     return Material(
       color: theme.colorScheme.surfaceContainerLow,
@@ -117,6 +124,15 @@ class _WaClientPanelState extends ConsumerState<WaClientPanel> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
               children: [
+                if (widget.chat != null && widget.onClose != null && hasDocs)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                    child: Row(children: [
+                      Icon(Icons.drag_indicator, size: 16, color: theme.colorScheme.outline),
+                      const SizedBox(width: 4),
+                      Expanded(child: Text(l10n.waPanelDragHint, style: theme.textTheme.bodySmall)),
+                    ]),
+                  ),
                 if (seesSales) ...[
                   _Section(
                     key: ValueKey('q${client.id}'),
@@ -125,6 +141,9 @@ class _WaClientPanelState extends ConsumerState<WaClientPanel> {
                     rows: [
                       for (final o in r.quotations)
                         _Row(
+                          chat: widget.chat,
+                          sendable: true,
+                          doc: o.hasPdf ? waQuotationDoc(o, client) : null,
                           title: o.name,
                           subtitle: erpDay(context, o.date),
                           amount: erpMoney(context, o.total, o.currency),
@@ -157,11 +176,32 @@ class _WaClientPanelState extends ConsumerState<WaClientPanel> {
                     rows: [
                       for (final v in r.invoices)
                         _Row(
+                          chat: widget.chat,
+                          // Credit notes have no template.
+                          sendable: !v.refund,
+                          doc: v.hasPdf && !v.refund ? waInvoiceDoc(v, client) : null,
                           title: v.name,
                           subtitle: erpDay(context, v.day),
                           amount: erpMoney(context, v.refund ? -v.total : v.total, v.currency),
                           status: invoiceStatuses(l10n, v, today).lastOrNull,
                           onTap: () => context.push('/erp/accounting/invoices/${v.id}'),
+                        ),
+                    ],
+                  ),
+                if (seesInvoices && partners.isNotEmpty)
+                  _Section(
+                    key: ValueKey('s${client.id}'),
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: l10n.waPanelStatement,
+                    rows: [
+                      for (final p in partners)
+                        _Row(
+                          chat: widget.chat,
+                          sendable: true,
+                          doc: waStatementDoc(p.id, p.name, client, l10n.waPanelStatementRow),
+                          title: partners.length > 1 ? p.name : l10n.waPanelStatementRow,
+                          subtitle: l10n.waPanelStatementHint,
+                          onTap: () => context.push('/erp/accounting/statements/c/${p.id}'),
                         ),
                     ],
                   ),
@@ -250,7 +290,13 @@ class _SectionState extends State<_Section> {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.title, required this.subtitle, required this.onTap, this.amount, this.status, this.leading});
+  const _Row({required this.title, required this.subtitle, required this.onTap, this.amount, this.status, this.leading, this.chat, this.doc, this.sendable = false});
+
+  /// The PDF this row stands for: draggable onto the chat, or sent with the
+  /// button. [sendable] without a [doc] = Odoo has no PDF yet.
+  final WaChat? chat;
+  final WaDoc? doc;
+  final bool sendable;
 
   final String title;
   final String subtitle;
@@ -262,7 +308,7 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
+    final row = InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -287,9 +333,11 @@ class _Row extends StatelessWidget {
                   if (status != null) ...[const SizedBox(height: 2), ErpPill(status!)],
                 ],
               ),
+            if (chat != null && sendable) WaDocSendIcon(doc: doc, chat: chat!),
           ],
         ),
       ),
     );
+    return doc == null || chat == null ? row : WaDocDraggable(doc: doc!, child: row);
   }
 }

@@ -52,12 +52,10 @@ class MoreScreen extends ConsumerWidget {
         if (role.isSales) item(Icons.palette_outlined, l10n.products, '/products'),
         if (role.isSupervisor) ...[
           item(Icons.groups, l10n.teamPlans, '/team-plans'),
-          item(Icons.my_location, l10n.liveTracking, '/live'),
           item(Icons.table_chart, l10n.reports, '/reports'),
           item(Icons.swap_horiz, l10n.transferredClients, '/transfers'),
           item(Icons.style, l10n.catalogsPage, '/catalogs'),
           item(Icons.handshake_outlined, l10n.kamMeetings, '/kam-meetings'),
-          item(Icons.route, l10n.routeHistory, '/history'),
         ],
       ]),
       (l10n.moreSectionPeople, [
@@ -67,12 +65,12 @@ class MoreScreen extends ConsumerWidget {
         // it from their Home card.
         // Department heads: Live tracking and Route history of their own
         // people (2026-11-14; KAM / SM / GM have them under Sales).
-        if (!role.isSupervisor && me.seesLiveTracking) item(Icons.my_location, l10n.liveTracking, '/live'),
-        if (!role.isSupervisor && me.seesRouteHistory) item(Icons.route, l10n.routeHistory, '/history'),
+        // People map (2026-12-22): Live tracking, Route history, Employee Map.
+        if (me.seesLiveTracking || me.seesRouteHistory || me.seesEmployeesMap)
+          item(Icons.person_pin_circle, l10n.peopleMap, '/people'),
         if (me.seesPhoneStatus) item(Icons.phonelink_setup, l10n.phoneStatus, '/phone-status'),
         if (role.managesVehicles) item(Icons.directions_car_outlined, l10n.vehicles, '/vehicles'),
         if (me.seesTeamAttendance) item(Icons.how_to_reg, l10n.attendance, '/attendance'),
-        if (me.seesEmployeesMap) item(Icons.person_pin_circle, l10n.employeesMap, '/attendance/map'),
         // Department heads / managers allow overtime per person (2026-11-05;
         // the Attendance app-bar icon alone was missed by the user).
         if (users.any((u) => u.checksAttendance && canSetOvertimeFor(me, u, users)))
@@ -111,6 +109,20 @@ class MoreScreen extends ConsumerWidget {
         ],
         if (seesReceiving(erp)) item(Icons.inventory_outlined, l10n.receiveTitle, '/erp/purchase/receive'),
         if (erp.receipts) item(Icons.sailing_outlined, l10n.atSeaTitle, '/erp/purchase/at-sea'),
+      ]),
+      // Accounting on phones too (2026-12-21, user: "sales, purchasing and
+      // accounts on the GM phone as well as my phone").
+      (l10n.workspaceAccounting, [
+        if (erpOnPhone && erp.can(ErpArea.accounting)) ...[
+          item(Icons.space_dashboard_outlined, l10n.erpSalesOverview, '/erp/accounting'),
+          item(Icons.description_outlined, l10n.erpInvoices, '/erp/accounting/invoices'),
+          item(Icons.payments_outlined, l10n.erpPayments, '/erp/accounting/payments'),
+          item(Icons.hourglass_bottom_outlined, l10n.erpAging, '/erp/accounting/aging'),
+          if (erp.can(ErpArea.sales)) item(Icons.pending_actions_outlined, l10n.erpToInvoiceTitle, '/erp/accounting/to-invoice'),
+          item(Icons.request_page_outlined, l10n.erpCollections, '/erp/accounting/collections'),
+        ],
+        if (erpOnPhone && (erp.can(ErpArea.accounting) || erp.can(ErpArea.purchasing)))
+          item(Icons.receipt_long_outlined, l10n.erpStatements, '/erp/accounting/statements'),
       ]),
       (l10n.moreSectionCompany, [
         if (role.seesCompanyDocs) item(Icons.folder_copy_outlined, l10n.companyDocs, '/documents'),

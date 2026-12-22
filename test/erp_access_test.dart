@@ -39,7 +39,7 @@ void main() {
     final a = ErpAccess.none.withLevel(ErpArea.sales, ErpLevel.team);
     // Developer only for now (erpForEveryone false, 2026-12-20): saved levels wait.
     expect(erpAccessOf(u(UserRole.salesExec, access: a)), erpForEveryone ? a : ErpAccess.none);
-    expect(erpAccessOf(u(UserRole.gm)).any, isFalse); // nothing until set
+    expect(erpAccessOf(u(UserRole.gm)), ErpAccess.full); // GM = developer (2026-12-21)
     expect(erpAccessOf(u(UserRole.salesManager, email: 'wissam.b@woodpanelsco.com')), ErpAccess.full);
   });
 
@@ -57,7 +57,7 @@ void main() {
     expect(erpAllowsLocation(me, stock, '/erp/sales/orders'), isFalse);
     expect(erpAllowsLocation(me, stock, '/erp/purchase/receipts/3'), isTrue);
     expect(erpAllowsLocation(me, stock, '/erp/purchase/orders'), isFalse);
-    expect(erpAllowsLocation(u(UserRole.gm), ErpAccess.none, '/erp/access'), erpForEveryone);
+    expect(erpAllowsLocation(u(UserRole.gm), ErpAccess.none, '/erp/access'), isTrue);
     expect(erpAllowsLocation(u(UserRole.gm, email: 'wissam.b@woodpanelsco.com'), ErpAccess.none, '/erp/access'), isTrue);
   });
 

@@ -56,7 +56,7 @@ enum SalesMeasure {
   bool get isPercent => this == discountPct;
 }
 
-enum SalesDim { orderDate, salesperson, team, customer, order, product, category, brand, decor, color, uom, company, status }
+enum SalesDim { orderDate, salesperson, team, customer, country, state, order, product, category, brand, decor, color, uom, company, status }
 
 enum DateStep { year, quarter, month, week, day }
 
@@ -130,6 +130,55 @@ List<SalesFact> salesFacts(List<OdooOrder> orders, Map<int, SalesReportRows> row
 /// cancelled (left out unless ticked).
 enum SalesStateFilter { quotations, orders, cancelled }
 
+/// A rule like Odoo's custom filter (2026-12-22, user: leave out the sales of
+/// some customers, countries or people): the lines whose [group] value is one
+/// of [values] are kept only ([exclude] false) or left out ([exclude] true).
+/// Also what a row group's value picker sets ("Salesperson: 2 of 9").
+class SalesRule {
+  const SalesRule(this.group, this.values, {this.exclude = false, this.enabled = true});
+  final SalesGroupBy group;
+  final Set<String> values;
+  final bool exclude;
+
+  /// Switched off rules stay in the list but filter nothing.
+  final bool enabled;
+
+  bool keeps(SalesFact f) {
+    if (!enabled) return true;
+    final hit = values.contains(salesGroupKey(f, group));
+    return exclude ? !hit : hit;
+  }
+
+  SalesRule copyWith({SalesGroupBy? group, Set<String>? values, bool? exclude, bool? enabled}) =>
+      SalesRule(group ?? this.group, values ?? this.values, exclude: exclude ?? this.exclude, enabled: enabled ?? this.enabled);
+
+  Map<String, Object?> toMap() => {'g': group.id, 'v': values.toList(), 'x': exclude, 'on': enabled};
+
+  static SalesRule? fromMap(Object? m) {
+    if (m is! Map) return null;
+    final g = SalesGroupBy.parse('${m['g']}');
+    if (g == null) return null;
+    return SalesRule(g, {for (final v in (m['v'] as List? ?? const [])) '$v'}, exclude: m['x'] == true, enabled: m['on'] != false);
+  }
+}
+
+/// The values of [group] among [facts] with their line counts, most lines
+/// first (dates in time order) — the value picker's list.
+List<(String, int)> salesGroupValues(List<SalesFact> facts, SalesGroupBy group) {
+  final counts = <String, int>{};
+  for (final f in facts) {
+    final k = salesGroupKey(f, group);
+    counts[k] = (counts[k] ?? 0) + 1;
+  }
+  final list = counts.entries.map((e) => (e.key, e.value)).toList();
+  list.sort((a, b) {
+    if (group.isDate) return _byKey(a.$1, b.$1);
+    final c = b.$2.compareTo(a.$2);
+    return c != 0 ? c : _byKey(a.$1, b.$1);
+  });
+  return list;
+}
+
 class SalesReportFilter {
   const SalesReportFilter({
     this.states = const {SalesStateFilter.orders},
@@ -137,7 +186,11 @@ class SalesReportFilter {
     this.to,
     this.companyId,
     this.query = '',
+    this.rules = const [],
   });
+
+  /// Every enabled rule must keep a line.
+  final List<SalesRule> rules;
 
   /// Empty = every state but cancelled.
   final Set<SalesStateFilter> states;
@@ -145,14 +198,27 @@ class SalesReportFilter {
   final int? companyId;
   final String query;
 
-  SalesReportFilter copyWith({Set<SalesStateFilter>? states, DateTime? from, DateTime? to, bool clearDates = false, int? companyId, bool clearCompany = false, String? query}) =>
+  SalesReportFilter copyWith({
+    Set<SalesStateFilter>? states,
+    DateTime? from,
+    DateTime? to,
+    bool clearDates = false,
+    int? companyId,
+    bool clearCompany = false,
+    String? query,
+    List<SalesRule>? rules,
+  }) =>
       SalesReportFilter(
         states: states ?? this.states,
         from: clearDates ? null : from ?? this.from,
         to: clearDates ? null : to ?? this.to,
         companyId: clearCompany ? null : companyId ?? this.companyId,
         query: query ?? this.query,
+        rules: rules ?? this.rules,
       );
+
+  /// The same filter without [rules] (what the value pickers list from).
+  SalesReportFilter get withoutRules => copyWith(rules: const []);
 
   bool _state(OdooOrder o) {
     final s = o.isCancelled
@@ -177,7 +243,7 @@ class SalesReportFilter {
     if (words.isEmpty) return true;
     final o = f.order;
     final p = f.product;
-    final text = [o.name, o.customer, o.contact, o.salesperson, o.team, f.uom, if (p != null) ...[p.name, p.ref, p.decorCode, p.color, p.brandName, p.category]]
+    final text = [o.name, o.customer, o.contact, o.salesperson, o.team, o.country, o.region, f.uom, if (p != null) ...[p.name, p.ref, p.decorCode, p.color, p.brandName, p.category]]
         .join(' ')
         .toLowerCase();
     return words.every(text.contains);
@@ -185,7 +251,11 @@ class SalesReportFilter {
 
   List<SalesFact> apply(List<SalesFact> facts) {
     final words = query.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    return [for (final f in facts) if (keepsOrder(f.order) && keepsFact(f, words)) f];
+    final on = [for (final r in rules) if (r.enabled) r];
+    return [
+      for (final f in facts)
+        if (keepsOrder(f.order) && keepsFact(f, words) && on.every((r) => r.keeps(f))) f,
+    ];
   }
 }
 
@@ -218,6 +288,8 @@ String salesGroupKey(SalesFact f, SalesGroupBy g) {
     SalesDim.salesperson => o.salesperson,
     SalesDim.team => o.team,
     SalesDim.customer => o.customer.isNotEmpty ? o.customer : o.contact,
+    SalesDim.country => o.country,
+    SalesDim.state => o.region,
     SalesDim.order => o.name,
     SalesDim.uom => f.uom,
     SalesDim.product => p?.name ?? (f.productId == 0 ? '' : '#${f.productId}'),
@@ -292,11 +364,18 @@ class PivotNode {
   }
 }
 
+/// Joins the keys of several column groups into one column key.
+const colSep = '\u001f';
+
+/// The column groups' keys of a column key.
+List<String> colParts(String key) => key.split(colSep);
+
 class SalesPivot {
   SalesPivot(this.root, this.colKeys);
   final PivotNode root;
 
-  /// Column group keys in order (empty without a column group).
+  /// Column keys in order (empty without a column group); with several column
+  /// groups each key is their keys joined by [colSep] (see [colParts]).
   final List<String> colKeys;
 }
 
@@ -316,17 +395,25 @@ int _byKey(String a, String b) {
 SalesPivot buildSalesPivot(
   List<SalesFact> facts, {
   required List<SalesGroupBy> rows,
-  SalesGroupBy? col,
+  List<SalesGroupBy> cols = const [],
   SalesSort sort = const SalesSort(SalesMeasure.untaxed),
 }) {
   final root = PivotNode('', 0);
-  final colTotals = <String, SalesCell>{};
+  // Totals of every column prefix (level by level), to order the columns.
+  final prefixTotals = <String, SalesCell>{};
   for (final f in facts) {
-    final ck = col == null ? null : salesGroupKey(f, col);
+    String? ck;
+    if (cols.isNotEmpty) {
+      final parts = <String>[];
+      for (final g in cols) {
+        parts.add(salesGroupKey(f, g));
+        prefixTotals.putIfAbsent(parts.join(colSep), SalesCell.new).add(f);
+      }
+      ck = parts.join(colSep);
+    }
     var node = root;
     node.total.add(f);
     if (ck != null) node.cols.putIfAbsent(ck, SalesCell.new).add(f);
-    if (ck != null) colTotals.putIfAbsent(ck, SalesCell.new);
     for (final (i, g) in rows.indexed) {
       final k = salesGroupKey(f, g);
       node = node._children.putIfAbsent(k, () => PivotNode(k, i + 1));
@@ -356,16 +443,21 @@ SalesPivot buildSalesPivot(
   }
 
   order(root);
-  final keys = colTotals.keys.toList();
-  if (col != null && col.isDate) {
-    keys.sort(_byKey);
-  } else {
-    final m = sort.measure ?? SalesMeasure.untaxed;
-    keys.sort((a, b) {
-      final c = root.cell(b).value(m).compareTo(root.cell(a).value(m));
-      return c != 0 ? c : _byKey(a, b);
-    });
-  }
+  final keys = root.cols.keys.toList();
+  final m = sort.measure ?? SalesMeasure.untaxed;
+  // Level by level: dates in time order, other groups biggest first.
+  keys.sort((a, b) {
+    final pa = colParts(a), pb = colParts(b);
+    for (var i = 0; i < cols.length; i++) {
+      if (pa[i] == pb[i]) continue;
+      if (cols[i].isDate) return _byKey(pa[i], pb[i]);
+      final ta = prefixTotals[pa.take(i + 1).join(colSep)]?.value(m) ?? 0;
+      final tb = prefixTotals[pb.take(i + 1).join(colSep)]?.value(m) ?? 0;
+      final c = tb.compareTo(ta);
+      return c != 0 ? c : _byKey(pa[i], pb[i]);
+    }
+    return 0;
+  });
   return SalesPivot(root, keys);
 }
 

@@ -90,7 +90,7 @@ class _AttendanceReportScreenState extends ConsumerState<AttendanceReportScreen>
                       ].join(' – '),
                       ?siteNames[res.siteId],
                       if ((res.lateMin ?? 0) > 0) l10n.lateBy(formatMinutes(res.lateMin!)),
-                      if (res.checkOutType != null) checkOutTypeLabel(l10n, res.checkOutType),
+                      if (res.checkOutType != null) checkOutTypeLabel(l10n, res.checkOutType, correctedBy: d.correctedBy),
                       if (d.overtimeState case final s?)
                         switch (s) {
                           OvertimeState.approved => l10n.overtimeApprovedText(formatMinutes(d.approvedOvertimeMin!)),
@@ -243,9 +243,12 @@ class _AttendanceReportScreenState extends ConsumerState<AttendanceReportScreen>
   final approved = <String, Map<String, int>>{};
   final rejected = <String, Set<String>>{};
   final users = {for (final u in people) u.id: u};
+  final names = {for (final u in allUsers) u.id: u.name};
+  final corrected = <String, Map<String, String>>{};
   for (final r in records.value ?? const <AttendanceRecord>[]) {
     final u = users[r.uid];
     if (u != null) (byUser[r.uid] ??= {})[r.date] = r.best(u, company);
+    if (names[r.correction?.byId] case final name?) (corrected[r.uid] ??= {})[r.date] = name;
     if (u != null && r.review != null) {
       if (r.review!.rejected) {
         (rejected[r.uid] ??= {}).add(r.date);
@@ -280,6 +283,7 @@ class _AttendanceReportScreenState extends ConsumerState<AttendanceReportScreen>
         absences: absences[u.id] ?? const {},
         approvedOvertime: approved[u.id] ?? const {},
         rejectedOvertime: rejected[u.id] ?? const {},
+        correctedBy: corrected[u.id] ?? const {},
         today: now,
       ),
   ];

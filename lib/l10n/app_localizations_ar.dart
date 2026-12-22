@@ -1060,6 +1060,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get contactPerson => 'الشخص المسؤول';
 
   @override
+  String get addAnotherContact => 'إضافة جهة اتصال أخرى';
+
+  @override
+  String contactNumbered(int n) {
+    return 'جهة الاتصال $n';
+  }
+
+  @override
   String get locationSection => 'الموقع';
 
   @override
@@ -4244,9 +4252,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get checkOutHr => 'صحّحته الموارد البشرية';
-
-  @override
   String get asSickLeave => 'إجازة مرضية';
 
   @override
@@ -4358,7 +4363,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get correctedByHr => 'صحّحته الموارد البشرية';
+  String get corrected => 'تم التصحيح';
+
+  @override
+  String get checkOutInFuture =>
+      'وقت الانصراف هذا لم يحن بعد. اتركه فارغًا: يسجّل الهاتف وقت المغادرة.';
 
   @override
   String overtimeEndUnknown(String time) {
@@ -13993,6 +14002,40 @@ class AppLocalizationsAr extends AppLocalizations {
   String get waPanelVisits => 'الزيارات والمكالمات';
 
   @override
+  String get waPanelStatement => 'كشف الحساب';
+
+  @override
+  String get waPanelStatementRow => 'كشف الحساب';
+
+  @override
+  String get waPanelStatementHint => 'يُقرأ من أودو عند الإرسال';
+
+  @override
+  String get waPanelDragHint => 'اسحب مستندًا إلى المحادثة لإرساله بصيغة PDF';
+
+  @override
+  String get waPanelNoPdf =>
+      'لا يوجد ملف PDF لهذا المستند في أودو بعد: اطبعه أو أرسله من أودو أولًا';
+
+  @override
+  String waDropHere(String name) {
+    return 'أفلت لإرسال $name';
+  }
+
+  @override
+  String waPreparingDoc(String name) {
+    return 'جارٍ تحضير $name…';
+  }
+
+  @override
+  String get waMarkRead => 'تحديد كمقروء';
+
+  @override
+  String waMarkAllRead(int n) {
+    return 'تحديد الكل كمقروء ($n)';
+  }
+
+  @override
   String get waPanelNone => 'لا يوجد بعد';
 
   @override
@@ -14037,6 +14080,13 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get waBroadcastPickHint =>
       'نصيحة: اختر رقمًا واحدًا للأخبار من صفحة أرقام واتساب.';
+
+  @override
+  String get reorderInTransfer => 'قيد التحويل بين مستودعاتنا';
+
+  @override
+  String get reorderInTransferNote =>
+      'يحجز أودو هذا المخزون لتحويلات بين مواقعنا (مثل KSA/Input ← KSA/Stock). غير محجوز لأي عميل، لذلك يُحسب هنا كمخزون متاح.';
 
   @override
   String get waFromPhone => 'أُرسلت من الهاتف';
@@ -14239,4 +14289,112 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pokeTitle => 'مديرك ينبهك';
+
+  @override
+  String get srRules => 'القواعد';
+
+  @override
+  String srRulesCount(int n) {
+    return 'القواعد ($n)';
+  }
+
+  @override
+  String get srAddRule => 'إضافة قاعدة';
+
+  @override
+  String get srNoRules =>
+      'لا توجد قواعد بعد. القاعدة تُبقي بعض العملاء أو الدول أو مندوبي المبيعات فقط … أو تستبعدهم من التقرير.';
+
+  @override
+  String get srRuleKeepOnly => 'إبقاء فقط';
+
+  @override
+  String get srRuleLeaveOut => 'استبعاد';
+
+  @override
+  String srRuleOnly(String field, String values) {
+    return '$field: فقط $values';
+  }
+
+  @override
+  String srRuleWithout(String field, String values) {
+    return '$field: بدون $values';
+  }
+
+  @override
+  String srMoreValues(int n) {
+    return '+$n أخرى';
+  }
+
+  @override
+  String get srSelectAll => 'تحديد الكل';
+
+  @override
+  String get srClearValues => 'مسح';
+
+  @override
+  String get srOnlyThis => 'فقط';
+
+  @override
+  String get srAllValues => 'الكل';
+
+  @override
+  String srPickedOf(int picked, int total) {
+    return '$picked من $total';
+  }
+
+  @override
+  String get srSearchValues => 'بحث';
+
+  @override
+  String get srApply => 'تطبيق';
+
+  @override
+  String get srDeleteRule => 'حذف القاعدة';
+
+  @override
+  String get srEditRule => 'تعديل القاعدة';
+
+  @override
+  String get srRuleField => 'الحقل';
+
+  @override
+  String get srPickValue => 'اختر قيمة واحدة على الأقل';
+
+  @override
+  String get srSplitBy => 'تقسيم حسب';
+
+  @override
+  String get srCountry => 'الدولة';
+
+  @override
+  String get srState => 'المنطقة / الولاية';
+
+  @override
+  String get srRuleOff => 'متوقفة';
+
+  @override
+  String get srRulesNote =>
+      'تُطبَّق القواعد على الجدول المحوري والقائمة والرسم البياني، وتُحفظ في المفضلة.';
+
+  @override
+  String get peopleMap => 'خريطة الأفراد';
+
+  @override
+  String get pmLiveNow => 'مباشر الآن';
+
+  @override
+  String get pmNotLive => 'غير مباشر';
+
+  @override
+  String get pmPhoneProblem => 'مشكلة في الهاتف';
+
+  @override
+  String get pmAllDepartments => 'كل الأقسام';
+
+  @override
+  String get pmPhoneAllGood => 'الهاتف: كل شيء سليم';
+
+  @override
+  String get pmOpenGoogleMaps => 'خرائط Google';
 }

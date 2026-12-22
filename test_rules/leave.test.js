@@ -117,6 +117,26 @@ describe('approval in order', () => {
     await assertFails(updateDoc(doc(fs('sm'), 'leave_requests/own'), { status: 'approved', awaitingKey: null }));
   });
 
+  test('the sales manager rejects a sales exec\'s waiting leave at any step, never approves out of turn', async () => {
+    const rejected = { status: 'rejected', awaitingKey: null, steps: steps.map((s, i) => (i === 0 ? { ...s, status: 'rejected', byId: 'sm' } : s)) };
+    for (const uid of ['gm', 'hr', 'kam2', 'exec', 'exec2']) await assertFails(updateDoc(r1(uid), rejected));
+    await assertFails(updateDoc(r1('sm'), { ...rejected, status: 'approved' }));
+    await assertFails(updateDoc(r1('sm'), { ...rejected, days: 0 }));
+    await assertFails(updateDoc(r1('sm'), { ...rejected, awaitingKey: 'uid:kam' }));
+    await assertSucceeds(updateDoc(r1('sm'), rejected));
+    // Decided already: an approved leave can't be turned into a rejected one.
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'leave_requests/done'), request('exec', { status: 'approved', awaitingKey: null })));
+    await assertFails(updateDoc(doc(fs('sm'), 'leave_requests/done'), rejected));
+    // Not other staff, nor requests that aren't leave.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'leave_requests/acc1'), request('acc'));
+      await setDoc(doc(ctx.firestore(), 'leave_requests/letter'), request('exec', { isLeave: false }));
+    });
+    await assertFails(updateDoc(doc(fs('sm'), 'leave_requests/acc1'), rejected));
+    await assertFails(updateDoc(doc(fs('sm'), 'leave_requests/letter'), rejected));
+  });
+
   test('owner cancels while pending, can\'t approve it', async () => {
     await assertFails(updateDoc(r1('exec'), { status: 'approved', awaitingKey: null }));
     await assertSucceeds(updateDoc(r1('exec'), { status: 'cancelled', awaitingKey: null }));

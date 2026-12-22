@@ -10,6 +10,10 @@ const maxChosenTabs = 4;
 /// those tabs switch branch and keep their own back stack.
 const branchRoots = {'/': 0, '/clients': 1, '/visits': 2, '/more': 3};
 
+/// Pages joined into another (2026-12-22: Live tracking, Route history and
+/// the Employee Map → the People map): a saved tab of the old page shows the new.
+const movedTabs = {'/live': '/people', '/history': '/people', '/attendance/map': '/people'};
+
 /// The tabs to show (More not included): the [saved] ones still [available]
 /// (Page access, role), at most [maxChosenTabs]; nothing saved or nothing of
 /// it left = [defaults].
@@ -22,7 +26,7 @@ List<String> resolveBottomTabs({
   final ok = available.toSet();
   final seen = <String>{};
   final tabs = [
-    for (final p in saved)
+    for (final p in saved.map((p) => movedTabs[p] ?? p))
       if (p != '/more' && ok.contains(p) && seen.add(p)) p,
   ].take(maxChosenTabs).toList();
   return tabs.isEmpty ? defaults : tabs;

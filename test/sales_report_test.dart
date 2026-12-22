@@ -83,7 +83,7 @@ void main() {
     final kept = const SalesReportFilter().apply(facts);
     final p = buildSalesPivot(kept,
         rows: const [SalesGroupBy(SalesDim.salesperson), SalesGroupBy(SalesDim.product)],
-        col: const SalesGroupBy(SalesDim.orderDate, DateStep.month));
+        cols: const [SalesGroupBy(SalesDim.orderDate, DateStep.month)]);
     expect(p.colKeys, ['2026-11', '2026-12']);
     expect(p.root.total.value(SalesMeasure.untaxed), 390);
     expect(p.root.total.value(SalesMeasure.orders), 3);
@@ -116,7 +116,7 @@ void main() {
 
   test('chart: first row level × column groups, the rest as others', () {
     final p = buildSalesPivot(const SalesReportFilter().apply(facts),
-        rows: const [SalesGroupBy(SalesDim.salesperson)], col: const SalesGroupBy(SalesDim.customer));
+        rows: const [SalesGroupBy(SalesDim.salesperson)], cols: const [SalesGroupBy(SalesDim.customer)]);
     final c = salesChart(p, SalesMeasure.untaxed, maxSeries: 1);
     expect(c.x, ['Sami', 'Eddy']);
     expect(c.series, ['ACME', null]);
@@ -124,5 +124,42 @@ void main() {
       [250, 0],
       [40, 100],
     ]);
+  });
+
+  test('rules keep or leave out values; switched off rules filter nothing', () {
+    const sp = SalesGroupBy(SalesDim.salesperson);
+    const cu = SalesGroupBy(SalesDim.customer);
+    final all = const SalesReportFilter().apply(facts);
+    final noAcme = const SalesReportFilter(rules: [SalesRule(cu, {'ACME'}, exclude: true)]).apply(facts);
+    expect(noAcme.map((f) => f.order.customer).toSet(), {'Beta', 'Gamma'});
+    final onlySami = const SalesReportFilter(rules: [SalesRule(sp, {'Sami'})]).apply(facts);
+    expect(onlySami.every((f) => f.order.salesperson == 'Sami'), isTrue);
+    final both = const SalesReportFilter(rules: [SalesRule(sp, {'Sami'}), SalesRule(cu, {'ACME'}, exclude: true)]).apply(facts);
+    expect(both.map((f) => f.order.customer).toSet(), {'Gamma'});
+    final off = const SalesReportFilter(rules: [SalesRule(sp, {'Sami'}, enabled: false)]).apply(facts);
+    expect(off.length, all.length);
+    final r = SalesRule.fromMap(const SalesRule(SalesGroupBy(SalesDim.orderDate, DateStep.day), {'2026-12-01'}, exclude: true).toMap())!;
+    expect(r.group.id, 'orderDate:day');
+    expect(r.values, {'2026-12-01'});
+    expect(r.exclude, isTrue);
+    expect(SalesRule.fromMap('x'), isNull);
+  });
+
+  test('value list: most lines first, dates in time order', () {
+    final kept = const SalesReportFilter().apply(facts);
+    expect(salesGroupValues(kept, const SalesGroupBy(SalesDim.salesperson)), [('Sami', 3), ('Eddy', 1)]);
+    expect(salesGroupValues(kept, const SalesGroupBy(SalesDim.orderDate, DateStep.month)).map((e) => e.$1), ['2026-11', '2026-12']);
+  });
+
+  test('several column groups: keys joined, ordered level by level', () {
+    final p = buildSalesPivot(const SalesReportFilter().apply(facts),
+        rows: const [SalesGroupBy(SalesDim.salesperson)],
+        cols: const [SalesGroupBy(SalesDim.orderDate, DateStep.month), SalesGroupBy(SalesDim.customer)]);
+    expect(p.colKeys.map(colParts), [
+      ['2026-11', 'ACME'],
+      ['2026-12', 'Beta'],
+      ['2026-12', 'Gamma'],
+    ]);
+    expect(p.root.cell('2026-12${colSep}Beta').value(SalesMeasure.untaxed), 100);
   });
 }

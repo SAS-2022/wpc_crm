@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,8 +18,10 @@ import '../../core/time_ago.dart';
 import '../../l10n/app_localizations.dart';
 import '../attendance/attendance_day.dart' show DayStatus;
 import '../attendance/employee_map_data.dart';
+import '../attendance/poke.dart' show PokeButton;
 import '../attendance/site_markers.dart';
 import '../settings/app_settings.dart';
+import '../settings/page_access.dart';
 import '../attendance/site_now.dart';
 import '../attendance/work_sites.dart';
 import '../clients/client_tags.dart';
@@ -35,30 +38,42 @@ import '../users/company_filter.dart';
 import '../users/people_filter.dart';
 import '../users/users_repository.dart';
 import 'live_data.dart';
+import 'people_map_access.dart';
 import 'motion.dart';
 import 'tracking_schedule.dart';
 import 'work_hours.dart';
 
-// One people map for Live tracking, Drivers, Route history and the Employee
-// Map (user 2026-11-11: "they could all be the same with a few different
-// functions for each"). Shared: the map, the filter card (regions, companies,
-// sites), the list / details pane on the right (web) or the sheet (phones),
-// selecting a person and the ✕ next to their name that goes back to the list.
-// Per mode:
-// - live / drivers: live positions, Sales team / Drivers / Other employees;
-//   a person's details = live state, Call, Open in Maps, Route history.
-// - history: the same people plus department chips; a person's details = their
-//   route of the day (drawn on the map), day arrows, visits, time split.
-// - employees: the Attendance page's people coloured by today's attendance,
-//   status chips; details = attendance, position, phone.
+// The People map (2026-12-22, user: Live tracking, the Employee Map and Route
+// history "are all the same and don't need three tabs"): one page at /people
+// (the old addresses lead here) and the logistics manager's Drivers page.
+// - The map, the filter card (regions, companies, sites), the list / details
+//   pane on the right (web) or the sheet (phones).
+// - The list: group chips (All / Sales / Drivers / Other employees, a
+//   department menu), attendance chips (on site, left, not checked in …) and
+//   live chips (live now, not live, phone problem); within a row any of the
+//   ticked, across rows both. Each row: attendance and live state.
+// - A person: ← back, then Route history · Phone status · Google Maps · Call,
+//   then attendance today, position, phone (folded unless something's wrong).
+// - Route history opens in the pane (today), drawn on the map; ← steps back
+//   route → person → list. The address follows (?uid=&route=) on the web, so
+//   the browser's Back works; phones' back button steps back the same way.
+// What shows follows the old pages' rights + Page access (people_map_access.dart).
 
-enum PeopleMapMode { live, drivers, history, employees }
+enum PeopleMapMode { people, drivers }
+
+/// Live chips (2026-12-22).
+enum _LiveFilter { live, notLive, problem }
 
 /// Live tracking's groups (drivers apart 2026-10-20, other employees
 /// 2026-11-01); everyone together is the default (user 2026-11-16).
 enum _Group { all, sales, drivers, staff }
 
 /// A person as the map and the list show them, whatever the mode.
+/// GPS switched off: last position as a grey circle with darker stripes.
+final gpsOffFill = Colors.grey.shade400;
+final gpsOffStripes = Colors.grey.shade700.withValues(alpha: 0.6);
+final gpsOffText = Colors.grey.shade900;
+
 class _Pin {
   const _Pin({
     required this.user,
@@ -75,13 +90,28 @@ class _Pin {
     this.status,
     this.gap = false,
     this.striped = false,
+    this.stripeColor,
+    this.live,
+    this.problem = false,
+    this.hasRoute = false,
   });
+
+  /// Live chips: live now / not live (null = neither is known).
+  final _LiveFilter? live;
+
+  /// A phone problem (live chip "Phone problem").
+  final bool problem;
+
+  /// GPS is kept for them (Route history).
+  final bool hasRoute;
 
   /// Managers: a thin white circle between the blue and the ring.
   final bool gap;
 
-  /// Key account managers: diagonal white stripes over the blue.
+  /// Key account managers: diagonal white stripes over the blue; GPS off:
+  /// dark grey stripes on grey ([stripeColor]).
   final bool striped;
+  final Color? stripeColor;
 
   final AppUser user;
   final LiveLocation? loc;
@@ -113,10 +143,11 @@ class PeopleMapScreen extends ConsumerStatefulWidget {
   final PeopleMapMode mode;
 
   /// Opened from Phone status with a search or "Problems only" on: just the
-  /// people that page showed (`/live?ids=a,b`; user 2026-11-02).
+  /// people that page showed (`/people?ids=a,b`; user 2026-11-02).
   final Set<String>? onlyIds;
 
-  /// Route history: the person (`/history?uid=`) and day ('yyyy-MM-dd') to open.
+  /// The person to open (`?uid=`) and, with [date] ('yyyy-MM-dd', `?route=`),
+  /// their route of that day.
   final String? personId;
   final String? date;
 
@@ -156,23 +187,28 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
   _Group _group = _Group.all;
   late Set<String>? _onlyIds = widget.onlyIds;
 
-  /// Route history: department id, '' = no department, null = all.
+  /// Department id, '' = no department, null = all.
   String? _department;
 
-  /// Employee Map status chips.
+  /// Attendance chips and live chips.
   final _statuses = <EmployeeFilter>{};
+  final _live = <_LiveFilter>{};
 
-  /// The person whose details are open (pane / sheet).
+  /// The person whose details are open (pane / sheet) and the day of their
+  /// route when it's open.
   late String? _selected = widget.personId;
-  late DateTime _day = _parseDay(widget.date);
+  late DateTime? _routeDay = _parseDay(widget.personId, widget.date);
 
-  static DateTime _parseDay(String? s) {
+  /// The phone section opened by hand (folded when all is well).
+  bool _phoneOpen = false;
+  final _phoneKey = GlobalKey();
+
+  static DateTime? _parseDay(String? uid, String? s) => uid == null ? null : DateTime.tryParse(s ?? '');
+
+  static DateTime get _today {
     final now = DateTime.now();
-    return DateTime.tryParse(s ?? '') ?? DateTime(now.year, now.month, now.day);
+    return DateTime(now.year, now.month, now.day);
   }
-
-  bool get _history => widget.mode == PeopleMapMode.history;
-  bool get _employees => widget.mode == PeopleMapMode.employees;
 
   @override
   void initState() {
@@ -184,10 +220,11 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
   @override
   void didUpdateWidget(PeopleMapScreen old) {
     super.didUpdateWidget(old);
-    // Opened again with another person or day (e.g. from the Visits list).
+    // Opened again with another person or day (e.g. from the Visits list),
+    // or the browser's Back / Forward.
     if (widget.personId != old.personId || widget.date != old.date) {
       _selected = widget.personId;
-      _day = _parseDay(widget.date);
+      _routeDay = _parseDay(widget.personId, widget.date);
     }
   }
 
@@ -201,14 +238,37 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
   }
 
   /// A filter changed: back to the list (the person may not be in it).
-  void _filtered(VoidCallback change) => setState(() {
-    change();
-    _selected = null;
-  });
+  void _filtered(VoidCallback change) {
+    setState(change);
+    if (_selected != null) _show(null);
+  }
+
+  /// Opens [uid] (null = the list) and, with [route], their route of that day.
+  /// On the web the address follows, so the browser's Back steps back too
+  /// (not when the page was pushed: going would drop the pages under it).
+  void _show(String? uid, {DateTime? route}) {
+    setState(() {
+      if (uid != _selected) _phoneOpen = false;
+      _selected = uid;
+      _routeDay = uid == null ? null : route;
+      if (uid == null) _fitKey = null; // back to everyone shown
+    });
+    if (!kIsWeb || context.canPop()) return;
+    final q = {
+      if (_onlyIds != null) 'ids': _onlyIds!.join(','),
+      'uid': ?uid,
+      if (uid != null && route != null) 'route': dayKeyOf(route),
+    };
+    final target = Uri(path: widget.mode == PeopleMapMode.drivers ? '/drivers' : '/people', queryParameters: q.isEmpty ? null : q);
+    if (GoRouterState.of(context).uri.toString() != target.toString()) context.go(target.toString());
+  }
+
+  /// One step back: route → person → list.
+  void _back() => _routeDay != null ? _show(_selected) : _show(null);
 
   void _select(_Pin p, bool wide) {
-    setState(() => _selected = p.user.id);
-    if (!_history && p.loc != null) {
+    _show(p.user.id);
+    if (p.loc != null) {
       _map?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(p.loc!.lat, p.loc!.lng), _focusZoom));
     }
     if (!wide && _sheet.isAttached) {
@@ -263,25 +323,17 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
     final territory = ref.watch(territoryRegionsProvider);
     bool ofCompany(AppUser u) => companyId == null || u.companyId == companyId;
 
-    // ---- The mode's people (before region / site / search) ----
-    var candidates = <_Pin>[]; // everyone the filter card counts companies of
-    var pins = <_Pin>[];
-    Widget? groupChips;
-    String? note;
-    var noneText = l10n.noOneMatches;
-    LiveLocation? Function(String id) locOf = (_) => null;
-    Presence? Function(String id) presenceOf = (_) => null;
-    String Function(String id) statusOf = (_) => '';
-    // Live modes: the group a person is in, and the chips built over the
-    // filtered people (counts follow region / company / site / search,
-    // user 2026-11-16).
-    _Group? Function(AppUser u)? groupOf;
-    _Group? group;
-    Widget? Function(List<_Pin> scoped)? buildGroupChips;
+    // ---- What this person may see (the old pages' rights + Page access) ----
+    final access = ref.watch(pageAccessProvider).value ?? PageAccess.defaults;
+    final driversOnly = widget.mode == PeopleMapMode.drivers;
+    final views = me == null ? (live: false, history: false, attendance: false) : peopleMapViews(me, access);
+    // Positions + live chips (Live tracking or Route history), attendance
+    // chips and details (Employee Map).
+    final positions = driversOnly || views.live || views.history;
+    final attendanceOn = !driversOnly && views.attendance;
 
     // Today's attendance of the people [me] may see: the same colours on
-    // every people map (user 2026-11-16: yellow on the Employee Map = yellow
-    // on Live tracking and Route history).
+    // every people map (user 2026-11-16).
     final everyone = employeePeople(ref, now);
     final attendanceOf = {for (final p in everyone) p.user.id: p};
     String? at(EmployeeOnMap p) => siteNow(
@@ -296,7 +348,7 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
     );
 
     /// The one colour rule: attendance status (on site green, out yellow,
-    /// not checked in red, checked out indigo, …, no attendance blue-grey);
+    /// not checked in red, checked out burgundy, …, no attendance blue-grey);
     /// managers / department heads blue (2026-11-14) with the ring green at
     /// a site, yellow elsewhere (2026-11-16); grey fill = older position.
     ({Color color, Color fill, Color? textColor}) look(
@@ -322,43 +374,18 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
       );
     }
 
-    if (_employees) {
-      candidates = [
-        for (final p in everyone)
-          _Pin(
-            user: p.user,
-            loc: p.loc,
-            gap: showsAsManager(p.user),
-            striped: stripedPin(p.user),
-            color: look(p.user, p, live: p.live).color,
-            fill: look(p.user, p, live: p.live).fill,
-            textColor: look(p.user, p, live: p.live).textColor,
-            faded: !p.live,
-            line: [employeeRowLine(context, l10n, p), p.siteName].where((s) => s.isNotEmpty).join(' · '),
-            trailing: p.report.problemCount > 0
-                ? Tooltip(
-                    message: p.report.quiet != null
-                        ? quietLine(context, p.report.quiet!, p.report.lastPosition, now, reportAt: p.report.quietAt)
-                        : l10n.phoneStatusProblems(p.report.problemCount),
-                    child: Icon(Icons.phonelink_erase, color: theme.colorScheme.error, size: 20),
-                  )
-                : null,
-            siteNow: at(p),
-            // Located first, then by status.
-            order: (p.loc == null ? 100 : 0) + p.filter.index,
-            status: p.filter,
-          ),
-      ];
-      pins = [
-        for (final p in candidates)
-          if (ofCompany(p.user)) p,
-      ];
-      locOf = (id) => everyone.where((p) => p.user.id == id).firstOrNull?.loc;
-    } else {
-      // Live positions (live / drivers / history).
+    // ---- Live positions of the people [me] may follow ----
+    final onlyIds = _onlyIds;
+    var liveUsers = <AppUser>[];
+    var staffIds = <String>{};
+    LiveLocation? Function(String id) liveLoc = (_) => null;
+    LiveState Function(String id) liveStateOf = (_) => LiveState.offline;
+    String Function(String id) liveStatus = (_) => '';
+    String? Function(String id) liveReason = (_) => null;
+    Presence? Function(String id) presenceOf = (_) => null;
+    bool Function(String id) gpsOffOf = (_) => false;
+    if (positions) {
       final presence = ref.watch(presenceProvider).value ?? const <String, Presence>{};
-      final onlyIds = _onlyIds;
-      final driversOnly = widget.mode == PeopleMapMode.drivers;
       // Department heads, logistics / factory managers, warehouse supervisors
       // (2026-11-14): only the people under them (the logistics manager also
       // every driver); KAM: their team; SM / GM: everyone.
@@ -369,7 +396,6 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
       final tracked = users.where((u) {
         if (!u.active || !u.locationTracked) return false;
         if (driversOnly && !u.role.isDriver) return false;
-        if (onlyIds != null && !onlyIds.contains(u.id)) return false;
         // The GM (tracked since 2026-11-17): only department heads and GMs.
         if (u.role == UserRole.gm) return me != null && (u.id == me.id || gmVisible);
         if (me?.kamOnly == true) return u.id == me!.id || u.kamId == me.id;
@@ -381,45 +407,13 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
       final staffGroup = !driversOnly && ((me?.seesAllPeople ?? false) || teamScoped);
       final staffAll = !staffGroup
           ? const <AppUser>[]
-          : users
-                .where(
-                  (u) =>
-                      u.recordsGps &&
-                      !u.locationTracked &&
-                      (onlyIds == null || onlyIds.contains(u.id)) &&
-                      (!teamScoped || team.contains(u.id)),
-                )
-                .toList();
-      final staffIds = {for (final u in staffAll) u.id};
-      final everyone = tracked.where(ofCompany).toList();
-      final staff = staffAll.where(ofCompany).toList();
-      final driverCount = everyone.where((u) => u.role.isDriver).length;
-      final salesCount = everyone.length - driverCount;
-      // Team-scoped: only the groups they have people in.
-      final groupOptions = [
-        _Group.all,
-        if (!teamScoped || salesCount > 0) _Group.sales,
-        if (!teamScoped || driverCount > 0) _Group.drivers,
-        if (staffGroup && (!teamScoped || staff.isNotEmpty)) _Group.staff,
-      ];
-      final showGroups =
-          !driversOnly && (teamScoped ? groupOptions.length > 2 : (driverCount > 0 || (me?.seesAllPeople ?? false)));
-      final picked = driversOnly
-          ? _Group.drivers
-          : showGroups && groupOptions.contains(_group)
-          ? _group
-          : _Group.all;
-      group = picked;
-      _Group personGroup(AppUser u) => staffIds.contains(u.id)
-          ? _Group.staff
-          : u.role.isDriver
-          ? _Group.drivers
-          : _Group.sales;
-      groupOf = personGroup;
+          : users.where((u) => u.recordsGps && !u.locationTracked && (!teamScoped || team.contains(u.id))).toList();
+      staffIds = {for (final u in staffAll) u.id};
+      liveUsers = [...tracked, ...staffAll];
       bool isRecorded(String id) => staffIds.contains(id);
-      final staffKey = (DateFormat('yyyy-MM-dd').format(now), (staff.map((u) => u.id).toList()..sort()).join(','));
+      final staffKey = (DateFormat('yyyy-MM-dd').format(now), (staffIds.toList()..sort()).join(','));
       final liveLocs = ref.watch(liveLocationsProvider).value ?? const <String, LiveLocation>{};
-      final recordedLocs = staff.isEmpty
+      final recordedLocs = staffIds.isEmpty
           ? const <String, LiveLocation>{}
           : ref.watch(recordedLocationsProvider(staffKey)).value ?? const <String, LiveLocation>{};
       LiveLocation? locationOf(String id) => isRecorded(id) ? recordedLocs[id] : liveLocs[id];
@@ -482,103 +476,90 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
             ?_motion(l10n, loc, now),
           ].join(' · '),
           LiveState.stale =>
-            p != null && !p.gpsOn ? l10n.liveGpsOff : l10n.liveNoFix(timeAgo(context, loc?.updatedAt, now)),
+            p != null && !p.gpsOn
+                ? [l10n.liveGpsOff, if (loc != null) l10n.lastPositionRecorded(timeAgo(context, loc.updatedAt, now))].join(' · ')
+                : l10n.liveNoFix(timeAgo(context, loc?.updatedAt, now)),
           LiveState.offDuty => l10n.liveOffDuty,
           LiveState.offline => l10n.liveOffline(timeAgo(context, p?.lastSeen ?? loc?.updatedAt, now)),
         };
       }
 
-      const order = {LiveState.live: 0, LiveState.stale: 1, LiveState.offDuty: 2, LiveState.offline: 3};
-      _Pin pin(AppUser u) {
-        final loc = locationOf(u.id);
-        final here = siteNow(
-          sites: activeSites,
-          lat: loc?.lat,
-          lng: loc?.lng,
-          accuracy: loc?.accuracy,
-          at: loc?.updatedAt,
-          now: now,
-        );
-        // Same colours as the Employee Map (user 2026-11-16).
-        final c = look(u, attendanceOf[u.id], live: stateOf(u.id) == LiveState.live, siteHere: here);
-        return _Pin(
-          user: u,
-          loc: loc,
-          color: c.color,
-          gap: showsAsManager(u),
-          striped: stripedPin(u),
-          fill: c.fill,
-          textColor: c.textColor,
-          faded: stateOf(u.id) != LiveState.live,
-          mocked: loc?.mocked ?? false,
-          line: isRecorded(u.id) ? '${u.role.label(l10n)} · ${status(u.id)}' : status(u.id),
-          siteNow: here,
-          order: order[stateOf(u.id)]!,
-          trailing: _history ? const Icon(Icons.route) : null,
-        );
-      }
-
-      candidates = [
-        for (final u in [...tracked, ...staffAll]) pin(u),
-      ];
-      pins = [
-        for (final u in [...everyone, ...staff]) pin(u),
-      ];
-      locOf = locationOf;
+      liveLoc = locationOf;
+      liveStateOf = stateOf;
+      liveStatus = status;
+      liveReason = reasonOf;
       presenceOf = (id) => isRecorded(id) ? null : presence[id];
-      statusOf = status;
-      if (picked == _Group.staff) note = l10n.productionLogisticsNote;
-      noneText = switch (picked) {
-        _Group.all => l10n.noOneMatches,
-        _Group.sales => l10n.noTrackedStaff,
-        _Group.drivers => l10n.noDriversYet,
-        _Group.staff => l10n.noOtherEmployees,
-      };
-      if (showGroups || onlyIds != null) {
-        buildGroupChips = (scoped) {
-          final counts = <_Group, int>{_Group.all: scoped.length};
-          for (final p in scoped) {
-            final g = personGroup(p.user);
-            counts[g] = (counts[g] ?? 0) + 1;
-          }
-          int n(_Group g) => counts[g] ?? 0;
-          return Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (showGroups)
-                for (final (g, icon, label) in [
-                  (_Group.all, Icons.groups_outlined, '${l10n.all} (${n(_Group.all)})'),
-                  (_Group.sales, Icons.storefront_outlined, l10n.salesTeamCount(n(_Group.sales))),
-                  (_Group.drivers, Icons.local_shipping_outlined, l10n.driversCount(n(_Group.drivers))),
-                  (_Group.staff, Icons.badge_outlined, l10n.otherEmployeesCount(n(_Group.staff))),
-                ])
-                  // Groups with nobody under the other filters are left out.
-                  if (groupOptions.contains(g) && (g == _Group.all || g == picked || n(g) > 0))
-                    ChoiceChip(
-                      avatar: Icon(icon, size: 18),
-                      label: Text(label),
-                      selected: picked == g,
-                      showCheckmark: false,
-                      // A department of the old group means nothing here (user 2026-11-11).
-                      onSelected: (_) => _filtered(() {
-                        _group = g;
-                        _department = null;
-                      }),
-                    ),
-              if (onlyIds != null)
-                InputChip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: const Icon(Icons.phone_android, size: 16),
-                  label: Text(l10n.fromPhoneStatus(onlyIds.length)),
-                  onDeleted: () => _filtered(() => _onlyIds = null),
-                ),
-            ],
-          );
-        };
-      }
+      gpsOffOf = (id) => gpsSetting(device: devices[id], presence: isRecorded(id) ? null : presence[id]) == false;
     }
+    final liveIds = {for (final u in liveUsers) u.id};
+
+    // ---- One pin per person: live and / or attendance ----
+    const stateOrder = {LiveState.live: 0, LiveState.stale: 1, LiveState.offDuty: 2, LiveState.offline: 3};
+    _Pin pin(AppUser u) {
+      final e = attendanceOn ? attendanceOf[u.id] : null;
+      final inLive = liveIds.contains(u.id);
+      final loc = inLive ? liveLoc(u.id) : e?.loc;
+      final isLive = inLive ? liveStateOf(u.id) == LiveState.live : (e?.live ?? false);
+      final here = e != null
+          ? at(e)
+          : siteNow(sites: activeSites, lat: loc?.lat, lng: loc?.lng, accuracy: loc?.accuracy, at: loc?.updatedAt, now: now);
+      // Same colours everywhere (user 2026-11-16).
+      final c = look(u, attendanceOf[u.id], live: isLive, siteHere: here);
+      final phoneTrouble = (e?.report.problemCount ?? 0) > 0 || (inLive && liveReason(u.id) != null);
+      // GPS switched off: the last position stays on the map as a grey
+      // striped circle (user 2026-12-22); the ring keeps the attendance colour.
+      final gpsOff = loc != null &&
+          !isLive &&
+          (inLive
+              ? gpsOffOf(u.id)
+              : e != null && (e.report.quiet == QuietReason.gpsOff || gpsSetting(device: e.report.status, presence: null) == false));
+      return _Pin(
+        user: u,
+        loc: loc,
+        color: c.color,
+        gap: showsAsManager(u),
+        striped: gpsOff || stripedPin(u),
+        stripeColor: gpsOff ? gpsOffStripes : null,
+        fill: gpsOff ? gpsOffFill : c.fill,
+        textColor: gpsOff ? gpsOffText : c.textColor,
+        faded: !isLive,
+        mocked: loc?.mocked ?? false,
+        line: [
+          if (e != null) [employeeRowLine(context, l10n, e), e.siteName].where((s) => s.isNotEmpty).join(' · '),
+          if (inLive) e == null && staffIds.contains(u.id) ? '${u.role.label(l10n)} · ${liveStatus(u.id)}' : liveStatus(u.id),
+        ].join('\n'),
+        trailing: phoneTrouble
+            ? Tooltip(
+                message: e != null && e.report.quiet != null
+                    ? quietLine(context, e.report.quiet!, e.report.lastPosition, now, reportAt: e.report.quietAt)
+                    : e != null && e.report.problemCount > 0
+                    ? l10n.phoneStatusProblems(e.report.problemCount)
+                    : liveReason(u.id) ?? l10n.pmPhoneProblem,
+                child: Icon(Icons.phonelink_erase, color: theme.colorScheme.error, size: 20),
+              )
+            : null,
+        siteNow: here,
+        // Located first, then live state, then attendance status.
+        order: (loc == null ? 1000 : 0) + (inLive ? stateOrder[liveStateOf(u.id)]! * 10 : 40) + (e?.filter.index ?? 9),
+        status: e?.filter,
+        live: inLive || e != null ? (isLive ? _LiveFilter.live : _LiveFilter.notLive) : null,
+        problem: phoneTrouble,
+        hasRoute: inLive || u.locationTracked || u.recordsGps,
+      );
+    }
+
+    final candidates = <_Pin>[
+      for (final u in {
+        ...liveUsers,
+        if (attendanceOn) ...[for (final e in everyone) e.user],
+      })
+        if (onlyIds == null || onlyIds.contains(u.id)) pin(u),
+    ];
+    final pins = [
+      for (final p in candidates)
+        if (ofCompany(p.user)) p,
+    ];
+    final locOf = {for (final p in candidates) p.user.id: p.loc};
 
     // ---- Shared filters: region, company (above), site, search ----
     final region = _region;
@@ -608,100 +589,192 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
             searchHas(p.user.name, q))
           p,
     ];
-    if (buildGroupChips != null) groupChips = buildGroupChips(scoped);
-    final inGroup = group == null || group == _Group.all
+
+    // ---- Groups (All / Sales / Drivers / Other employees) + department ----
+    // By main role, not by live tracking (2026-12-22, user: an operator with
+    // live tracking switched on showed under Sales team).
+    _Group personGroup(AppUser u) => u.role.isDriver
+        ? _Group.drivers
+        : u.role.isSales
+        ? _Group.sales
+        : _Group.staff;
+    final groupCounts = <_Group, int>{_Group.all: scoped.length};
+    for (final p in scoped) {
+      groupCounts[personGroup(p.user)] = (groupCounts[personGroup(p.user)] ?? 0) + 1;
+    }
+    final groupsPresent = {for (final p in pins) personGroup(p.user)};
+    final showGroups = !driversOnly && groupsPresent.length > 1;
+    final group = driversOnly
+        ? _Group.drivers
+        : showGroups && (_group == _Group.all || groupsPresent.contains(_group))
+        ? _group
+        : _Group.all;
+    final inGroup = group == _Group.all
         ? scoped
         : [
             for (final p in scoped)
-              if (groupOf!(p.user) == group) p,
+              if (personGroup(p.user) == group) p,
           ];
-
-    // ---- The mode's own chips over the group's people ----
-    Widget? modeChips;
-    var shown = inGroup;
-    if (_history) {
-      final departments = ref.watch(departmentsProvider).value ?? defaultDepartments;
-      final counts = <String, int>{};
-      for (final p in inGroup) {
-        counts[p.user.departmentId ?? ''] = (counts[p.user.departmentId ?? ''] ?? 0) + 1;
-      }
-      // A department with nobody left counts as not picked.
-      final dept = counts.containsKey(_department) ? _department : null;
-      shown = [
-        for (final p in inGroup)
-          if (dept == null || (p.user.departmentId ?? '') == dept) p,
-      ];
-      final options = [
-        for (final d in departments)
-          if ((counts[d.id] ?? 0) > 0) (d.id, d.label(lang)),
-        if ((counts[''] ?? 0) > 0) ('', l10n.noDepartment),
-      ];
-      if (options.length > 1) {
-        modeChips = Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            // No "All" here: the group chips above have one (user
-            // 2026-11-16); tap a picked department again to clear it.
-            for (final (id, label) in options)
-              ChoiceChip(
-                visualDensity: VisualDensity.compact,
-                showCheckmark: false,
-                avatar: const Icon(Icons.groups_outlined, size: 16),
-                label: Text('$label (${counts[id]})'),
-                selected: dept == id,
-                onSelected: (on) => _filtered(() => _department = on ? id : null),
-              ),
-          ],
-        );
-      }
-      note = [?note, l10n.routeHistoryPickPerson].join('\n');
-    } else if (_employees) {
-      final counts = {for (final f in EmployeeFilter.values) f: inGroup.where((p) => p.status == f).length};
-      List<Color> chipColors(EmployeeFilter f, Color Function(AppUser) of) => [
-        ...{
-          for (final p in inGroup)
-            if (p.status == f && !showsAsManager(p.user)) of(p.user),
-        },
-      ].ifEmpty(Colors.green.shade700);
-      final picked = {
-        for (final f in _statuses)
-          if (counts[f]! > 0) f,
-      };
-      shown = [
-        for (final p in inGroup)
-          if (picked.isEmpty || picked.contains(p.status)) p,
-      ];
-      modeChips = Wrap(
-        spacing: 6,
-        runSpacing: 4,
-        children: [
-          for (final (f, colors, label) in [
-            // On site / out: yellow / green differ by job (2026-11-14), so a
-            // dot per colour of the people counted.
-            (EmployeeFilter.onSite, chipColors(EmployeeFilter.onSite, onSiteColor), l10n.onSite),
-            (EmployeeFilter.away, chipColors(EmployeeFilter.away, awayColor), l10n.leftTheSite),
-            (EmployeeFilter.notIn, [theme.colorScheme.error], l10n.notCheckedIn),
-            (EmployeeFilter.checkedOut, [checkedOutColor], l10n.checkedOutTitle),
-            (EmployeeFilter.noAttendance, [Colors.blueGrey], l10n.notOnAttendance),
-          ])
-            if (counts[f]! > 0)
-              FilterChip(
-                visualDensity: VisualDensity.compact,
-                avatar: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  // The chip's avatar box is 20 px: two dots of 12 overflowed.
-                  children: [for (final c in colors) Icon(Icons.circle, size: colors.length > 1 ? 10 : 12, color: c)],
-                ),
-                label: Text('$label (${counts[f]})'),
-                selected: picked.contains(f),
-                showCheckmark: false,
-                onSelected: (on) => _filtered(() => on ? _statuses.add(f) : _statuses.remove(f)),
-              ),
-        ],
-      );
-      note = [l10n.employeesCount(shown.length), l10n.employeesMapNote].join(' · ');
+    final departments = ref.watch(departmentsProvider).value ?? defaultDepartments;
+    final deptCounts = <String, int>{};
+    for (final p in inGroup) {
+      deptCounts[p.user.departmentId ?? ''] = (deptCounts[p.user.departmentId ?? ''] ?? 0) + 1;
     }
+    // A department with nobody left counts as not picked.
+    final dept = deptCounts.containsKey(_department) ? _department : null;
+    final deptOptions = [
+      for (final d in departments)
+        if ((deptCounts[d.id] ?? 0) > 0) (d.id, d.label(lang)),
+      if ((deptCounts[''] ?? 0) > 0) ('', l10n.noDepartment),
+    ];
+    final base = [
+      for (final p in inGroup)
+        if (dept == null || (p.user.departmentId ?? '') == dept) p,
+    ];
+    int n(_Group g) => groupCounts[g] ?? 0;
+    final groupChips = !showGroups && onlyIds == null && deptOptions.length < 2
+        ? null
+        : Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (showGroups)
+                for (final (g, icon, label) in [
+                  (_Group.all, Icons.groups_outlined, '${l10n.all} (${n(_Group.all)})'),
+                  (_Group.sales, Icons.storefront_outlined, l10n.salesTeamCount(n(_Group.sales))),
+                  (_Group.drivers, Icons.local_shipping_outlined, l10n.driversCount(n(_Group.drivers))),
+                  (_Group.staff, Icons.badge_outlined, l10n.otherEmployeesCount(n(_Group.staff))),
+                ])
+                  // Groups with nobody under the other filters are left out.
+                  if (g == _Group.all || g == group || n(g) > 0)
+                    ChoiceChip(
+                      avatar: Icon(icon, size: 18),
+                      label: Text(label),
+                      selected: group == g,
+                      showCheckmark: false,
+                      // A department of the old group means nothing here (user 2026-11-11).
+                      onSelected: (_) => _filtered(() {
+                        _group = g;
+                        _department = null;
+                      }),
+                    ),
+              if (deptOptions.length > 1)
+                PopupMenuButton<String>(
+                  tooltip: l10n.department,
+                  onSelected: (id) => _filtered(() => _department = id == '*' ? null : id),
+                  itemBuilder: (_) => [
+                    CheckedPopupMenuItem(value: '*', checked: dept == null, child: Text(l10n.pmAllDepartments)),
+                    for (final (id, label) in deptOptions)
+                      CheckedPopupMenuItem(value: id, checked: dept == id, child: Text('$label (${deptCounts[id]})')),
+                  ],
+                  child: Chip(
+                    avatar: const Icon(Icons.apartment, size: 18),
+                    backgroundColor: dept == null ? null : theme.colorScheme.secondaryContainer,
+                    label: Text(
+                      dept == null
+                          ? l10n.pmAllDepartments
+                          : deptOptions.where((o) => o.$1 == dept).firstOrNull?.$2 ?? l10n.department,
+                    ),
+                    deleteIcon: const Icon(Icons.arrow_drop_down),
+                    onDeleted: null,
+                  ),
+                ),
+              if (onlyIds != null)
+                InputChip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: const Icon(Icons.phone_android, size: 16),
+                  label: Text(l10n.fromPhoneStatus(onlyIds.length)),
+                  onDeleted: () => _filtered(() => _onlyIds = null),
+                ),
+            ],
+          );
+
+    // ---- Attendance chips and live chips ----
+    final statusCounts = {for (final f in EmployeeFilter.values) f: base.where((p) => p.status == f).length};
+    final pickedStatus = {
+      for (final f in _statuses)
+        if (statusCounts[f]! > 0) f,
+    };
+    bool liveMatch(_Pin p, _LiveFilter f) => f == _LiveFilter.problem ? p.problem : p.live == f;
+    final liveCounts = {for (final f in _LiveFilter.values) f: base.where((p) => liveMatch(p, f)).length};
+    final pickedLive = {
+      for (final f in _live)
+        if (liveCounts[f]! > 0) f,
+    };
+    var shown = [
+      for (final p in base)
+        if ((pickedStatus.isEmpty || pickedStatus.contains(p.status)) &&
+            (pickedLive.isEmpty || pickedLive.any((f) => liveMatch(p, f))))
+          p,
+    ];
+    List<Color> chipColors(EmployeeFilter f, Color Function(AppUser) of) => [
+      ...{
+        for (final p in base)
+          if (p.status == f && !showsAsManager(p.user)) of(p.user),
+      },
+    ].ifEmpty(Colors.green.shade700);
+    Widget dots(List<Color> colors) => Row(
+      mainAxisSize: MainAxisSize.min,
+      // The chip's avatar box is 20 px: two dots of 12 overflowed.
+      children: [for (final c in colors) Icon(Icons.circle, size: colors.length > 1 ? 10 : 12, color: c)],
+    );
+    final statusChips = !attendanceOn
+        ? null
+        : Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final (f, colors, label) in [
+                // On site / out: the colours differ by job (2026-11-14), so a
+                // dot per colour of the people counted.
+                (EmployeeFilter.onSite, chipColors(EmployeeFilter.onSite, onSiteColor), l10n.onSite),
+                (EmployeeFilter.away, chipColors(EmployeeFilter.away, awayColor), l10n.leftTheSite),
+                (EmployeeFilter.notIn, [theme.colorScheme.error], l10n.notCheckedIn),
+                (EmployeeFilter.checkedOut, [checkedOutColor], l10n.checkedOutTitle),
+                (EmployeeFilter.noAttendance, [Colors.blueGrey], l10n.notOnAttendance),
+              ])
+                if (statusCounts[f]! > 0)
+                  FilterChip(
+                    visualDensity: VisualDensity.compact,
+                    avatar: dots(colors),
+                    label: Text('$label (${statusCounts[f]})'),
+                    selected: pickedStatus.contains(f),
+                    showCheckmark: false,
+                    onSelected: (on) => _filtered(() => on ? _statuses.add(f) : _statuses.remove(f)),
+                  ),
+            ],
+          );
+    final liveChips = Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        for (final (f, icon, color, label) in [
+          (_LiveFilter.live, Icons.wifi_tethering, Colors.green.shade700, l10n.pmLiveNow),
+          (_LiveFilter.notLive, Icons.portable_wifi_off, Colors.grey.shade600, l10n.pmNotLive),
+          (_LiveFilter.problem, Icons.phonelink_erase, theme.colorScheme.error, l10n.pmPhoneProblem),
+        ])
+          if (liveCounts[f]! > 0)
+            FilterChip(
+              visualDensity: VisualDensity.compact,
+              avatar: Icon(icon, size: 16, color: color),
+              label: Text('$label (${liveCounts[f]})'),
+              selected: pickedLive.contains(f),
+              showCheckmark: false,
+              onSelected: (on) => _filtered(() => on ? _live.add(f) : _live.remove(f)),
+            ),
+      ],
+    );
+    final note = [
+      l10n.employeesCount(shown.length),
+      if (group == _Group.staff) l10n.productionLogisticsNote,
+    ].join(' · ');
+    final noneText = switch (group) {
+      _Group.all => l10n.noOneMatches,
+      _Group.sales => l10n.noTrackedStaff,
+      _Group.drivers => l10n.noDriversYet,
+      _Group.staff => l10n.noOtherEmployees,
+    };
     shown = [...shown]
       ..sort((a, b) => a.order != b.order ? a.order.compareTo(b.order) : a.user.name.compareTo(b.user.name));
 
@@ -711,13 +784,13 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
         ? null
         : candidates.where((p) => p.user.id == selected.id).firstOrNull ??
               pins.where((p) => p.user.id == selected.id).firstOrNull;
-    final route = _history && selected != null
+    final route = selected != null && _routeDay != null
         ? _route.build(
             context,
             ref,
             person: selected,
-            day: _day,
-            onDay: (d) => setState(() => _day = d),
+            day: _routeDay!,
+            onDay: (d) => _show(selected.id, route: d),
             map: _map,
             icons: _icons,
           )
@@ -731,7 +804,7 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
     final points = route?.focus ?? [for (final p in located) LatLng(p.loc!.lat, p.loc!.lng)];
     final fitKey = route != null
         ? 'route|${route.fitKey}'
-        : 'list|${widget.mode}|$_group|$region|$companyId|${site?.id}|$_query|$_department|$_statuses|${_onlyIds?.length}|${points.isNotEmpty}';
+        : 'list|${widget.mode}|$_group|$region|$companyId|${site?.id}|$_query|$_department|$_statuses|$_live|${_onlyIds?.length}|${points.isNotEmpty}';
     // Not while one person's live details are open (the map zoomed to them).
     if (_map != null && _fitKey != fitKey && (route != null || _selected == null)) {
       _fitKey = fitKey;
@@ -780,7 +853,7 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
                   strokeColor: Colors.blue.shade700,
                   fillColor: Colors.blue.withValues(alpha: s.id == _siteId ? 0.15 : 0.06),
                 ),
-              if (!_employees)
+              if (positions)
                 for (final p in located)
                   if (p.loc!.accuracy case final accuracy?)
                     Circle(
@@ -816,6 +889,7 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
                     size: p.user.id == _selected ? 46 : 40,
                     gap: p.gap,
                     striped: p.striped,
+                    stripeColor: p.stripeColor,
                   ),
                   onTap: () => _select(p, wide),
                 ),
@@ -900,7 +974,8 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
     );
     List<Widget> listItems() => [
       if (groupChips != null) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: groupChips),
-      if (modeChips != null) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: modeChips),
+      if (statusChips != null) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: statusChips),
+      if (positions) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: liveChips),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         child: TextField(
@@ -914,7 +989,7 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
           onChanged: (v) => setState(() => _query = v),
         ),
       ),
-      if (note != null)
+      if (note.isNotEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
           child: Text(note, style: theme.textTheme.bodySmall),
@@ -939,10 +1014,19 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
             textColor: p.textColor,
             gap: p.gap,
             striped: p.striped,
+            stripeColor: p.stripeColor,
           ),
           title: Text(p.user.name),
-          subtitle: Text(p.line, maxLines: 2, overflow: TextOverflow.ellipsis),
-          trailing: p.trailing,
+          subtitle: Text(p.line, maxLines: 3, overflow: TextOverflow.ellipsis),
+          // Poke shortcut beside each employee (2026-12-21, user); the
+          // Employee Map lists only people the viewer may poke (their own
+          // people, everyone for HR / SM / GM), the server checks again.
+          trailing: attendanceOn && me != null && p.user.id != me.id
+              ? Row(mainAxisSize: MainAxisSize.min, children: [
+                  ?p.trailing,
+                  PokeButton(uid: p.user.id, name: p.user.name, compact: true),
+                ])
+              : p.trailing,
           onTap: () => _select(p, wide),
         ),
       ],
@@ -950,20 +1034,16 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
 
     List<Widget> detailItems(AppUser u) {
       final company = ref.watch(companyNamesProvider)[u.companyId];
+      final e = attendanceOn ? attendanceOf[u.id] : null;
+      final inLive = liveIds.contains(u.id);
+      final loc = locOf[u.id];
       return [
-        // ✕ before the name, back to the list (user 2026-11-11).
+        // ← before the name: one step back, route → person → list (2026-12-22).
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 16, 0),
           child: Row(
             children: [
-              IconButton(
-                tooltip: l10n.close,
-                icon: const Icon(Icons.close),
-                onPressed: () => setState(() {
-                  _selected = null;
-                  _fitKey = null; // back to everyone shown
-                }),
-              ),
+              IconButton(tooltip: MaterialLocalizations.of(context).backButtonTooltip, icon: const BackButtonIcon(), onPressed: _back),
               const SizedBox(width: 4),
               _Avatar(
                 name: u.name,
@@ -974,6 +1054,7 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
                 textColor: selectedPin?.textColor,
                 gap: selectedPin?.gap ?? false,
                 striped: selectedPin?.striped ?? false,
+                stripeColor: selectedPin?.stripeColor,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -985,36 +1066,101 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
                   ],
                 ),
               ),
+              if (attendanceOn && me != null && u.id != me.id) PokeButton(uid: u.id, name: u.name, compact: true),
             ],
           ),
         ),
         if (route != null)
           Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: route.details)
-        else if (_employees)
-          EmployeeDetails(key: ValueKey(u.id), uid: u.id)
-        else
+        else ...[
+          // The actions first (user 2026-12-22: "keep the buttons on top").
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: _LiveDetails(
-              user: u,
-              loc: locOf(u.id),
-              presence: presenceOf(u.id),
-              status: statusOf(u.id),
-              color: selectedPin?.color,
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (views.history && (selectedPin?.hasRoute ?? inLive))
+                  FilledButton.tonalIcon(
+                    onPressed: () => _show(u.id, route: _today),
+                    icon: const Icon(Icons.route),
+                    label: Text(l10n.routeHistory),
+                  ),
+                if (e != null)
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      setState(() => _phoneOpen = true);
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        final c = _phoneKey.currentContext;
+                        if (c != null && c.mounted) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 250));
+                      });
+                    },
+                    icon: const Icon(Icons.phone_android),
+                    label: Text(l10n.phoneStatus),
+                  ),
+                if (loc != null)
+                  OutlinedButton.icon(
+                    onPressed: () => launchUrl(
+                      Uri.parse('https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}'),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    icon: const Icon(Icons.directions),
+                    label: Text(l10n.pmOpenGoogleMaps),
+                  ),
+                // The person's user form (2026-12-22, user); pushed so Back
+                // returns to the map.
+                if (me != null && me.can.managesUsers)
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/users/${u.id}'),
+                    icon: const Icon(Icons.badge_outlined),
+                    label: Text(l10n.openUser),
+                  ),
+                if (u.phone.isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () => launchUrl(Uri.parse('tel:${u.phone}')),
+                    icon: const Icon(Icons.phone),
+                    label: Text(l10n.callPhone),
+                  ),
+              ],
             ),
           ),
+          if (e != null)
+            EmployeeDetails(
+              key: ValueKey(u.id),
+              uid: u.id,
+              actions: false,
+              liveLine: inLive ? liveStatus(u.id) : null,
+              phoneOpen: _phoneOpen,
+              onTogglePhone: () => setState(() => _phoneOpen = true),
+              phoneKey: _phoneKey,
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: _LiveDetails(
+                loc: loc,
+                presence: presenceOf(u.id),
+                status: inLive ? liveStatus(u.id) : '',
+                color: selectedPin?.color,
+              ),
+            ),
+        ],
       ];
     }
 
     final paneItems = selected != null ? detailItems(selected) : listItems();
     final title = switch (widget.mode) {
-      PeopleMapMode.live => l10n.liveTracking,
+      PeopleMapMode.people => l10n.peopleMap,
       PeopleMapMode.drivers => l10n.driversPage,
-      PeopleMapMode.history => l10n.routeHistory,
-      PeopleMapMode.employees => l10n.employeesMap,
     };
 
-    return Scaffold(
+    // Phones' back button (and a pushed page's): one step back first.
+    return PopScope(
+      canPop: _selected == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(title)),
       body: LayoutBuilder(
         builder: (context, c) {
@@ -1035,7 +1181,7 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
           }
           // Phones: the same content in a sheet over the bottom of the map.
           final minSize = (84 / c.maxHeight).clamp(0.08, 0.4);
-          final initial = _employees ? minSize : 0.28.clamp(minSize, 0.7);
+          final initial = 0.28.clamp(minSize, 0.7);
           final sheetTop = c.maxHeight * initial;
           return Stack(
             children: [
@@ -1082,16 +1228,16 @@ class _PeopleMapScreenState extends ConsumerState<PeopleMapScreen> {
           );
         },
       ),
+    ),
     );
   }
 }
 
-/// Live tracking's details: state, accuracy, warnings, Call / Open in Maps /
-/// Route history. [presence] null: recorded GPS (no presence).
+/// A person without attendance details: live state, accuracy, warnings
+/// (the action buttons are above). [presence] null: recorded GPS.
 class _LiveDetails extends StatelessWidget {
-  const _LiveDetails({required this.user, required this.loc, required this.presence, required this.status, this.color});
+  const _LiveDetails({required this.loc, required this.presence, required this.status, this.color});
 
-  final AppUser user;
   final LiveLocation? loc;
   final Presence? presence;
   final String status;
@@ -1106,45 +1252,18 @@ class _LiveDetails extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(Icons.circle, size: 12, color: color),
-            const SizedBox(width: 8),
-            Expanded(child: Text(status)),
-          ],
-        ),
+        if (status.isNotEmpty)
+          Row(
+            children: [
+              Icon(Icons.circle, size: 12, color: color),
+              const SizedBox(width: 8),
+              Expanded(child: Text(status)),
+            ],
+          ),
         if (loc?.accuracy != null) Text(l10n.locationAccuracy(loc!.accuracy!.round())),
         if (loc?.mocked ?? false) Text(l10n.mockedLocationWarning, style: TextStyle(color: error)),
         if (p != null && p.permission.isNotEmpty && p.permission != 'always')
           Text(l10n.liveNotAlways, style: TextStyle(color: error)),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (user.phone.isNotEmpty)
-              OutlinedButton.icon(
-                onPressed: () => launchUrl(Uri.parse('tel:${user.phone}')),
-                icon: const Icon(Icons.phone),
-                label: Text(l10n.callPhone),
-              ),
-            if (loc != null)
-              OutlinedButton.icon(
-                onPressed: () => launchUrl(
-                  Uri.parse('https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}'),
-                  mode: LaunchMode.externalApplication,
-                ),
-                icon: const Icon(Icons.directions),
-                label: Text(l10n.openInMaps),
-              ),
-            // Today's route of this person (also for drivers).
-            FilledButton.tonalIcon(
-              onPressed: () => context.push('/history?uid=${user.id}'),
-              icon: const Icon(Icons.route),
-              label: Text(l10n.routeHistoryToday),
-            ),
-          ],
-        ),
       ],
     );
   }
@@ -1160,9 +1279,11 @@ class _Avatar extends StatelessWidget {
     this.textColor,
     this.gap = false,
     this.striped = false,
+    this.stripeColor,
   });
 
   final String name;
+  final Color? stripeColor;
   final Color color;
   final bool gap;
   final bool striped;
@@ -1196,7 +1317,7 @@ class _Avatar extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(color: inner, shape: BoxShape.circle),
         child: CustomPaint(
-          painter: striped ? const StripesPainter() : null,
+          painter: striped ? StripesPainter(color: stripeColor) : null,
           child: Center(
             child: Text(
               initialsOf(name),

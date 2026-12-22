@@ -130,6 +130,20 @@ void main() {
       expect(canDecide(me: sm, requesterId: 'sm', awaitingKey: 'role:sales_manager'), isFalse);
       expect(canDecide(me: sm, requesterId: 'exec', awaitingKey: null), isFalse);
     });
+
+    test('the sales manager may reject a sales exec\'s waiting leave out of turn', () {
+      AppUser u(String id) => users.firstWhere((u) => u.id == id);
+      bool can(String me, String who, {bool isLeave = true, String? key = 'uid:kam'}) =>
+          canRejectOutOfTurn(me: u(me), requester: u(who), isLeave: isLeave, awaitingKey: key);
+      expect(can('sm', 'exec'), isTrue);
+      expect(can('sm', 'exec', key: 'role:hr'), isTrue);
+      expect(can('sm', 'exec', key: null), isFalse); // decided already
+      expect(can('sm', 'exec', isLeave: false), isFalse);
+      expect(can('sm', 'acc'), isFalse);
+      expect(can('sm', 'sm'), isFalse);
+      expect(can('gm', 'exec'), isFalse);
+      expect(can('kam', 'exec'), isFalse);
+    });
   });
 
   test('balances: entitled (person or type) + adjustments − approved − pending, per year', () {

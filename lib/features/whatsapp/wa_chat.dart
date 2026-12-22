@@ -298,6 +298,17 @@ List<Client> clientsForWaId(String waId, List<Client> clients) {
   ];
 }
 
+/// Whose number [waId] is at [client]: the extra contact with it, else the
+/// main contact person when it's the client's own number; '' = unknown.
+String waPersonOf(String waId, Client client) {
+  final key = phoneKey(waId);
+  if (key.length < 9) return '';
+  for (final k in client.contacts) {
+    if (phoneKey(k.mobile) == key || phoneKey(k.phone) == key) return k.name.trim();
+  }
+  return phoneKey(client.mobile) == key || phoneKey(client.phone) == key ? client.contactPerson.trim() : '';
+}
+
 /// Chats matching [query] by customer name, number or matched client name.
 List<WaChat> filterChats(List<WaChat> chats, String query, String Function(WaChat) clientName) {
   final q = query.trim().toLowerCase();
@@ -347,3 +358,8 @@ Future<void> sendWaText(String chatId, String text, {String? replyTo}) => saving
 
 Future<void> markWaRead(String chatId) =>
     FirebaseFunctions.instance.httpsCallable('waMarkRead').call({'chatId': chatId});
+
+/// "Mark all as read": the phone's own read state never reaches us (Meta
+/// sends no event for it), so badges can be cleared by hand.
+Future<void> markWaAllRead(List<String> chatIds) =>
+    saving(() => FirebaseFunctions.instance.httpsCallable('waMarkRead').call({'chatIds': chatIds}));

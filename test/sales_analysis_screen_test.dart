@@ -67,8 +67,21 @@ void main() {
       expect(tester.takeException(), isNull);
       final l10n = lookupAppLocalizations(Locale(lang));
       expect(find.text(l10n.srTotal), findsWidgets);
+      // Phones: the toolbar sits in a bottom sheet (Icons.tune).
+      final narrow = w < 700;
+      Future<void> openSheet() async {
+        if (!narrow) return;
+        await tester.tap(find.byIcon(Icons.tune));
+        await tester.pumpAndSettle();
+      }
+      Future<void> closeSheet() async {
+        if (!narrow) return;
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+      }
+      await openSheet();
       // All time, so every order is in.
-      await tester.tap(find.textContaining('${l10n.erpPeriod}:'));
+      await tester.tap(find.textContaining('${l10n.erpPeriod}:').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.erpAllTime).last);
       await tester.pumpAndSettle();
@@ -80,6 +93,7 @@ void main() {
       expect(find.text('Pnl'), findsNothing);
       await tester.tap(find.byIcon(Icons.unfold_more));
       await tester.pumpAndSettle();
+      await closeSheet();
       // Odoo: click a last-level header, pick the next group — opened under that row only.
       await tester.tap(find.text('Pnl').first);
       await tester.pumpAndSettle();
@@ -101,6 +115,7 @@ void main() {
       }
       expect(tester.takeException(), isNull);
       // Favorites: save the current view.
+      await openSheet();
       await tester.tap(find.text(l10n.srFavorites));
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.srSaveFavorite));
@@ -110,6 +125,7 @@ void main() {
       await tester.pumpAndSettle();
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('salesAnalysisFavorites'), contains('December Sales'));
+      await closeSheet();
       // List of lines.
       await tester.tap(find.text(l10n.srList));
       await tester.pumpAndSettle();
@@ -118,6 +134,7 @@ void main() {
       await tester.tap(find.text(l10n.srGraph));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      await openSheet();
       for (final icon in [Icons.show_chart, Icons.pie_chart_outline]) {
         await tester.ensureVisible(find.byIcon(icon));
         await tester.tap(find.byIcon(icon));
@@ -126,4 +143,48 @@ void main() {
       }
     });
   }
+
+  testWidgets('swap twice gives back the view; row chip picks values; rules dialog', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await pump(tester, 1400, 'en');
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    // The Columns chip is gone from the toolbar (column groups via the Total header).
+    expect(find.textContaining('${l10n.srColumns}:'), findsNothing);
+    final rowsHead = '${l10n.srOrderDate}: ${l10n.srMonth} › ${l10n.srUom}';
+    expect(find.text(rowsHead), findsWidgets);
+    await tester.tap(find.byIcon(Icons.swap_horiz));
+    await tester.pumpAndSettle();
+    expect(find.text(rowsHead), findsNothing);
+    expect(find.text('Pnl'), findsWidgets); // a column per unit now
+    await tester.tap(find.byIcon(Icons.swap_horiz));
+    await tester.pumpAndSettle();
+    expect(find.text(rowsHead), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    // Unit of measure chip → only "LM".
+    await tester.tap(find.widgetWithText(InputChip, l10n.srUom));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.srAllValues), findsOneWidget);
+    await tester.tap(find.text(l10n.srOnlyThis).last); // values sorted by lines; both have 30
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(InputChip, '${l10n.srUom} (1)'), findsOneWidget);
+    expect(find.text(l10n.srRulesCount(1)), findsOneWidget);
+
+    // Rules dialog lists it; add a rule leaving out a customer.
+    await tester.tap(find.text(l10n.srRulesCount(1)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('${l10n.srUom}: only'), findsOneWidget);
+    await tester.tap(find.text(l10n.srAddRule));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Customer 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.srSave));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('${l10n.erpColCustomer}: without Customer 1'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.srRulesCount(2)), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
+

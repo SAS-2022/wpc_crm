@@ -1064,6 +1064,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactPerson => 'Contact person';
 
   @override
+  String get addAnotherContact => 'Add another contact';
+
+  @override
+  String contactNumbered(int n) {
+    return 'Contact $n';
+  }
+
+  @override
   String get locationSection => 'Location';
 
   @override
@@ -4238,9 +4246,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get checkOutHr => 'corrected by HR';
-
-  @override
   String get asSickLeave => 'sick leave';
 
   @override
@@ -4352,7 +4357,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get correctedByHr => 'Corrected by HR';
+  String get corrected => 'Corrected';
+
+  @override
+  String get checkOutInFuture =>
+      'This check-out time hasn\'t come yet. Leave it empty: the phone records when they leave.';
 
   @override
   String overtimeEndUnknown(String time) {
@@ -13982,6 +13991,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get waPanelVisits => 'Visits and calls';
 
   @override
+  String get waPanelStatement => 'Statement';
+
+  @override
+  String get waPanelStatementRow => 'Statement of account';
+
+  @override
+  String get waPanelStatementHint => 'Read from Odoo when you send it';
+
+  @override
+  String get waPanelDragHint =>
+      'Drag a document onto the chat to send it as a PDF';
+
+  @override
+  String get waPanelNoPdf =>
+      'Odoo has no PDF for this one yet: print or send it in Odoo first';
+
+  @override
+  String waDropHere(String name) {
+    return 'Drop to send $name';
+  }
+
+  @override
+  String waPreparingDoc(String name) {
+    return 'Preparing $name…';
+  }
+
+  @override
+  String get waMarkRead => 'Mark as read';
+
+  @override
+  String waMarkAllRead(int n) {
+    return 'Mark all as read ($n)';
+  }
+
+  @override
   String get waPanelNone => 'None yet';
 
   @override
@@ -14026,6 +14070,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get waBroadcastPickHint =>
       'Tip: choose one number for news on the WhatsApp numbers page.';
+
+  @override
+  String get reorderInTransfer => 'In transfer between our warehouses';
+
+  @override
+  String get reorderInTransferNote =>
+      'Odoo holds this stock for transfers between our own locations (for example KSA/Input → KSA/Stock). It is promised to no customer, so it counts as free here.';
 
   @override
   String get waFromPhone => 'sent from the phone';
@@ -14231,4 +14282,112 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pokeTitle => 'Your manager poked you';
+
+  @override
+  String get srRules => 'Rules';
+
+  @override
+  String srRulesCount(int n) {
+    return 'Rules ($n)';
+  }
+
+  @override
+  String get srAddRule => 'Add rule';
+
+  @override
+  String get srNoRules =>
+      'No rules yet. A rule keeps only some customers, countries, salespeople … or leaves them out of the report.';
+
+  @override
+  String get srRuleKeepOnly => 'Keep only';
+
+  @override
+  String get srRuleLeaveOut => 'Leave out';
+
+  @override
+  String srRuleOnly(String field, String values) {
+    return '$field: only $values';
+  }
+
+  @override
+  String srRuleWithout(String field, String values) {
+    return '$field: without $values';
+  }
+
+  @override
+  String srMoreValues(int n) {
+    return '+$n more';
+  }
+
+  @override
+  String get srSelectAll => 'Select all';
+
+  @override
+  String get srClearValues => 'Clear';
+
+  @override
+  String get srOnlyThis => 'Only';
+
+  @override
+  String get srAllValues => 'All';
+
+  @override
+  String srPickedOf(int picked, int total) {
+    return '$picked of $total';
+  }
+
+  @override
+  String get srSearchValues => 'Search';
+
+  @override
+  String get srApply => 'Apply';
+
+  @override
+  String get srDeleteRule => 'Delete rule';
+
+  @override
+  String get srEditRule => 'Edit rule';
+
+  @override
+  String get srRuleField => 'Field';
+
+  @override
+  String get srPickValue => 'Tick at least one value';
+
+  @override
+  String get srSplitBy => 'Split by';
+
+  @override
+  String get srCountry => 'Country';
+
+  @override
+  String get srState => 'State / region';
+
+  @override
+  String get srRuleOff => 'Switched off';
+
+  @override
+  String get srRulesNote =>
+      'Rules apply to the pivot, the list and the graph, and are kept in favorites.';
+
+  @override
+  String get peopleMap => 'People map';
+
+  @override
+  String get pmLiveNow => 'Live now';
+
+  @override
+  String get pmNotLive => 'Not live';
+
+  @override
+  String get pmPhoneProblem => 'Phone problem';
+
+  @override
+  String get pmAllDepartments => 'All departments';
+
+  @override
+  String get pmPhoneAllGood => 'Phone: all good';
+
+  @override
+  String get pmOpenGoogleMaps => 'Google Maps';
 }

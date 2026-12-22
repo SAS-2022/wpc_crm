@@ -778,7 +778,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
         parts.add(line(Icons.request_quote_outlined, l10n.poQuotedBy(row.data.quoteCustomers, row.data.quoteOrders, q(row.data.quoteQty), p.uom), Colors.blue.shade700, bold: true));
       }
       final stock = [
-        l10n.poFreeStock(q(p.total.free), p.uom),
+        l10n.poFreeStock(q(row?.free ?? p.total.free), p.uom),
         if (row?.monthsOfStock != null) l10n.reorderMonthsShort(row!.monthsOfStock!.toStringAsFixed(1)),
         if (row != null && row.hasSales) l10n.poSoldMonth(q(row.average)),
         if (row != null && row.hasSales) l10n.poMinMax(q(row.suggested.min), q(row.suggested.max)),
@@ -1205,7 +1205,9 @@ Future<void> showPoProductDialog(BuildContext context, ErpProduct p, ReorderRow?
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
                     Wrap(spacing: 10, runSpacing: 10, children: [
                       _Fact(l10n.reorderColAverage, row == null ? '–' : '${q(row.average)} ${p.uom}'),
-                      _Fact(l10n.erpFree, '${q(p.total.free)} ${p.uom}'),
+                      _Fact(l10n.erpFree, '${q(row?.free ?? p.total.free)} ${p.uom}'),
+                      if (row != null && row.data.inTransferQty > 0)
+                        _Fact(l10n.reorderInTransfer, '${q(row.data.inTransferQty)} ${p.uom}'),
                       _Fact(l10n.reorderColOnOrder, row == null ? '–' : q(row.onOrder)),
                       _Fact(l10n.poOnRfqs, row == null ? '–' : q(row.onRfq)),
                       _Fact(l10n.reorderColQuoted, row == null ? '–' : l10n.poQuotedShort(row.data.quoteCustomers, q(row.data.quoteQty))),
@@ -1225,6 +1227,14 @@ Future<void> showPoProductDialog(BuildContext context, ErpProduct p, ReorderRow?
                         row.odoo == null ? l10n.reorderOdooNone : l10n.reorderOdooIs(q(row.odoo!.min), q(row.odoo!.max)),
                         style: theme.textTheme.bodySmall,
                       ),
+                    ],
+                    if (row != null && row.data.inTransfer.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Text(l10n.reorderInTransfer, style: title),
+                      const SizedBox(height: 4),
+                      Text(l10n.reorderInTransferNote, style: theme.textTheme.bodySmall),
+                      for (final m in row.data.inTransfer)
+                        Text('${m.ref}: ${m.from} → ${m.to} · ${q(m.qty)} ${p.uom}', style: theme.textTheme.bodySmall),
                     ],
                     const SizedBox(height: 14),
                     Text(l10n.poOpenOrders, style: title),

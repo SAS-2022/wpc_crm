@@ -291,8 +291,22 @@ function unreadAfter(list, isNew, repliedAt) {
   return n;
 }
 
+/**
+ * When the newest thing we did in this chat happened, or null: a reply from
+ * the phone or WPC, or a reaction (2026-12-22) — nobody answers or reacts
+ * without having the chat open, so everything before it was read. Meta sends
+ * no event for reading alone.
+ */
+function readProofAt(list, isNew) {
+  let at = null;
+  list.forEach((m, i) => {
+    if (isNew[i] && m.dir === 'out' && m.via !== 'history') at = Math.max(at ?? 0, m.at || 0);
+  });
+  return at;
+}
+
 module.exports = {
-  unreadAfter,
+  unreadAfter, readProofAt,
   sendAs, mediaBody, forwardTargets, deletedFields,
   parseDuration, hasLength,
   signatureOk, parseWebhook, previewOf, chatKey, digits, STATUS_RANK,
