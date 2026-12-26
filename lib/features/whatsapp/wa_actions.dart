@@ -7,17 +7,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/providers.dart';
 import '../../core/save_file.dart';
 import '../../core/saving.dart';
 import '../../core/search_text.dart';
 import '../../l10n/app_localizations.dart';
+import 'wa_access.dart';
 import 'wa_chat.dart';
 
 /// Reply / forward / download / delete on a WhatsApp message (2026-12-21).
 
 /// What the thread does with a message's menu.
 class WaMessageActions {
-  const WaMessageActions({required this.chat, required this.onReply, required this.chatTitle});
+  const WaMessageActions({
+    required this.chat,
+    required this.onReply,
+    required this.chatTitle,
+    this.canReply = true,
+    this.canDelete = true,
+  });
+
+  /// False while a KAM reads a team member's chat.
+  final bool canReply;
+
+  /// Managers only: removing a message also takes it from what they review.
+  final bool canDelete;
 
   final WaChat chat;
   final void Function(WaMessage) onReply;
@@ -147,10 +161,12 @@ class _ForwardDialogState extends ConsumerState<_ForwardDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final now = DateTime.now();
+    final me = ref.watch(currentUserProvider).value;
     final title = widget.actions.chatTitle;
     final chats = [
       for (final c in ref.watch(waChatsProvider).value ?? const <WaChat>[])
         if (c.id != widget.actions.chat.id &&
+            writesFromWa(me, c.ownerId) &&
             (_query.isEmpty || searchHas('${title(c)} ${c.profileName} ${c.waId}', _query)))
           c,
     ]..sort((a, b) {

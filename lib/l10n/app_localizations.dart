@@ -6449,14 +6449,8 @@ abstract class AppLocalizations {
   /// No description provided for @mrHowScored.
   ///
   /// In en, this message translates to:
-  /// **'Score out of 100: target {target} points (share reached, up to 100%; without a target compared with the busiest person), efficiency {efficiency}, clients visited {clients}, new clients {newClients} and first visits {first} (each compared with the team\'s best).'**
-  String mrHowScored(
-    int target,
-    int efficiency,
-    int clients,
-    int newClients,
-    int first,
-  );
+  /// **'Score out of 100: each part gives its points × the share of the target reached, up to 100%.'**
+  String get mrHowScored;
 
   /// No description provided for @mrTargetAchieved.
   ///
@@ -6773,7 +6767,7 @@ abstract class AppLocalizations {
   /// No description provided for @scoreInfoIntro.
   ///
   /// In en, this message translates to:
-  /// **'Each sales executive gets up to 100 points from five parts. The ranking is by score, and equal scores share a rank. KAMs are not ranked.'**
+  /// **'Up to 100 points. Each part gives its points × done ÷ target, up to its maximum. Targets are monthly and shrink with shorter periods, holidays and leave. Equal scores share a rank; KAMs are ranked among themselves with their own targets.'**
   String get scoreInfoIntro;
 
   /// No description provided for @scoreInfoPart.
@@ -6800,40 +6794,10 @@ abstract class AppLocalizations {
   /// **'Points'**
   String get scoreInfoPoints;
 
-  /// No description provided for @scorePartTargetHow.
-  ///
-  /// In en, this message translates to:
-  /// **'(Visits + calls) ÷ target, up to 100%. Without a target: compared with the busiest sales executive.'**
-  String get scorePartTargetHow;
-
-  /// No description provided for @scorePartEfficiencyHow.
-  ///
-  /// In en, this message translates to:
-  /// **'Average efficiency of the days with 2 or more visits (see Routing).'**
-  String get scorePartEfficiencyHow;
-
-  /// No description provided for @scorePartClientsHow.
-  ///
-  /// In en, this message translates to:
-  /// **'Clients visited or called, compared with the sales executive who reached the most.'**
-  String get scorePartClientsHow;
-
-  /// No description provided for @scorePartNewHow.
-  ///
-  /// In en, this message translates to:
-  /// **'New clients they added or that were imported for them, compared with the most.'**
-  String get scorePartNewHow;
-
-  /// No description provided for @scorePartFirstHow.
-  ///
-  /// In en, this message translates to:
-  /// **'Clients visited for the first time, compared with the most.'**
-  String get scorePartFirstHow;
-
   /// No description provided for @scoreInfoExample.
   ///
   /// In en, this message translates to:
-  /// **'Example: 54 visits + calls with a target of 60 = 90%, so 0.9 × 35 = 31.5 points. With 10 first visits when the best did 20: 0.5 × 10 = 5 points.'**
+  /// **'Example: 216 visits + calls with a target of 240 = 90%, so 0.9 × 30 = 27 points. The points and targets are set in App settings → Score.'**
   String get scoreInfoExample;
 
   /// No description provided for @scoreFor.
@@ -6857,7 +6821,7 @@ abstract class AppLocalizations {
   /// No description provided for @kamSectionNote.
   ///
   /// In en, this message translates to:
-  /// **'Ranked among the KAMs with the same score as the sales executives (their own visits and calls). Visits with their team and Team (their sales executives\' visits + calls) are shown but not scored.'**
+  /// **'Ranked among the KAMs with the same score as the sales executives (their own visits, calls and sales) and their own targets. Visits with their team and Team (their sales executives\' visits + calls) are shown but not scored.'**
   String get kamSectionNote;
 
   /// No description provided for @kamVisitsWithTeam.
@@ -11100,6 +11064,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Overtime on a day'**
   String get overtimeDays;
+
+  /// No description provided for @overtimeDaysArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get overtimeDaysArchived;
+
+  /// No description provided for @overtimeDaysArchivedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime days move here by themselves one day after the day has passed.'**
+  String get overtimeDaysArchivedHelp;
+
+  /// No description provided for @overtimeDaysArchivedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing archived yet.'**
+  String get overtimeDaysArchivedNone;
+
+  /// No description provided for @overtimeDaysOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Show older'**
+  String get overtimeDaysOlder;
 
   /// No description provided for @overtimeDaysHelp.
   ///
@@ -15410,6 +15398,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Statement PDF'**
   String get odooStatementPdf;
+
+  /// No description provided for @odooStJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get odooStJournal;
+
+  /// No description provided for @odooStDueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get odooStDueDate;
+
+  /// No description provided for @odooStMatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching'**
+  String get odooStMatching;
+
+  /// No description provided for @odooStTaxId.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT No.'**
+  String get odooStTaxId;
+
+  /// No description provided for @odooStPartner.
+  ///
+  /// In en, this message translates to:
+  /// **'Partner'**
+  String get odooStPartner;
+
+  /// No description provided for @odooStPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get odooStPeriod;
+
+  /// No description provided for @odooStCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get odooStCurrency;
 
   /// No description provided for @odooStatementTitle.
   ///
@@ -23298,6 +23328,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Google Maps'**
   String get pmOpenGoogleMaps;
+
+  /// No description provided for @waNoNumberForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'No company WhatsApp number is connected for you yet. Ask your manager to connect it.'**
+  String get waNoNumberForYou;
+
+  /// No description provided for @waViewOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'You can read this chat. Only {name} answers from this number.'**
+  String waViewOnly(String name);
+
+  /// No description provided for @scoreTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time with clients'**
+  String get scoreTime;
+
+  /// No description provided for @scoreSalesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales value'**
+  String get scoreSalesValue;
+
+  /// No description provided for @scoreOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales orders'**
+  String get scoreOrders;
+
+  /// No description provided for @scoreVisitsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits + calls ÷ target. A target on the person\'s user form wins.'**
+  String get scoreVisitsHow;
+
+  /// No description provided for @scoreTimeHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours at clients measured by GPS ÷ target.'**
+  String get scoreTimeHow;
+
+  /// No description provided for @scoreNewClientsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Clients they added that have had a visit, a call or an order ÷ target.'**
+  String get scoreNewClientsHow;
+
+  /// No description provided for @scoreSalesValueHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed orders of their clients in SAR, before VAT ÷ target.'**
+  String get scoreSalesValueHow;
+
+  /// No description provided for @scoreOrdersHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of confirmed orders of their clients ÷ target.'**
+  String get scoreOrdersHow;
+
+  /// No description provided for @scoreTimeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Time with clients (hours)'**
+  String get scoreTimeHours;
+
+  /// No description provided for @scoreSalesValueSar.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales value (SAR before VAT)'**
+  String get scoreSalesValueSar;
+
+  /// No description provided for @scoreSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get scoreSettings;
+
+  /// No description provided for @scoreSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Points and monthly targets of the Reports score'**
+  String get scoreSettingsSubtitle;
+
+  /// No description provided for @scorePoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Points'**
+  String get scorePoints;
+
+  /// No description provided for @scorePointsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The points of each part when its target is reached. They must add up to 100; 0 leaves a part out.'**
+  String get scorePointsHelp;
+
+  /// No description provided for @scorePointsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: {n} of 100'**
+  String scorePointsTotal(int n);
+
+  /// No description provided for @scoreTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly targets'**
+  String get scoreTargets;
+
+  /// No description provided for @scoreTargetsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'What a full month of work needs for all the points. Shorter periods, holidays and leave lower the targets.'**
+  String get scoreTargetsHelp;
+
+  /// No description provided for @scorePersonSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales target per person'**
+  String get scorePersonSales;
+
+  /// No description provided for @scorePersonSalesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'SAR a month before VAT. Empty = the monthly target above.'**
+  String get scorePersonSalesHelp;
+
+  /// No description provided for @scoreDoneTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Done / target'**
+  String get scoreDoneTarget;
+
+  /// No description provided for @scoreNoSales.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no access to sales orders, so the score is out of {max}.'**
+  String scoreNoSales(int max);
+
+  /// No description provided for @rsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales orders by salesperson'**
+  String get rsTitle;
+
+  /// No description provided for @rsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A sale counts for the client\'s salesperson in WPC CRM on the day of the order, whoever is on it in Odoo.'**
+  String get rsHelp;
+
+  /// No description provided for @rsCrmSalesperson.
+  ///
+  /// In en, this message translates to:
+  /// **'Salesperson in WPC'**
+  String get rsCrmSalesperson;
+
+  /// No description provided for @rsOdooSalesperson.
+  ///
+  /// In en, this message translates to:
+  /// **'Salesperson in Odoo'**
+  String get rsOdooSalesperson;
+
+  /// No description provided for @rsNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get rsNobody;
+
+  /// No description provided for @rsSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same'**
+  String get rsSame;
+
+  /// No description provided for @rsDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'Different in Odoo'**
+  String get rsDifferent;
+
+  /// No description provided for @rsNoOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Client has no salesperson'**
+  String get rsNoOwner;
+
+  /// No description provided for @rsNoClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not linked to a WPC client'**
+  String get rsNoClient;
+
+  /// No description provided for @rsIssuesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'To check ({n})'**
+  String rsIssuesCount(int n);
+
+  /// No description provided for @rsNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no access to sales orders.'**
+  String get rsNoAccess;
+
+  /// No description provided for @rsWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 order is} other{{n} orders are}} under another name in Odoo (SAR {value})'**
+  String rsWarning(int n, String value);
+
+  /// No description provided for @rsUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 order counts} other{{n} orders count}} for nobody (SAR {value})'**
+  String rsUnassigned(int n, String value);
+
+  /// No description provided for @rsOrdersShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 order} other{{n} orders}}'**
+  String rsOrdersShort(int n);
+
+  /// No description provided for @rsColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales (SAR)'**
+  String get rsColumn;
 }
 
 class _AppLocalizationsDelegate

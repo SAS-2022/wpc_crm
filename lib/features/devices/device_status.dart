@@ -362,7 +362,7 @@ DateTime? quietReportAt({required DeviceStatus? device, required Presence? prese
 
 /// [device] the phone's last own report, [presence] the tracker's (tracked
 /// roles only), [lastPosition] the newest position (live or recorded). Null
-/// when the phone never reported anything.
+/// when the phone never reported anything or its position is recent.
 bool _presenceNewer(DeviceStatus? device, Presence? presence) =>
     presence != null && (device?.at == null || (presence.lastSeen?.isAfter(device!.at!) ?? false));
 
@@ -379,6 +379,9 @@ QuietReason? quietReason({
 }) {
   if (device == null && presence == null) return null;
   bool fresh(DateTime? t) => t != null && now.difference(t) < stoppedAfter;
+  // Positions are coming: nothing to explain (2026-12-26: everyone live was
+  // counted under "Phone problem" on the People map as "app closed").
+  if (fresh(lastPosition)) return null;
   // The newest of the two reports decides the settings.
   final presenceNewer = _presenceNewer(device, presence);
   final gps = gpsSetting(device: device, presence: presence);
@@ -389,7 +392,7 @@ QuietReason? quietReason({
   if (permission != null && permission != 'always') return QuietReason.noPermission;
   // The phone answers (app open / heartbeat) yet no position came.
   if (fresh(device?.at) || (presence != null && presence.online && fresh(presence.lastSeen))) {
-    if (!fresh(lastPosition)) return QuietReason.notRecording;
+    return QuietReason.notRecording;
   }
   if (device?.network != null && device!.network!.isEmpty) return QuietReason.noInternet;
   return QuietReason.appClosed;

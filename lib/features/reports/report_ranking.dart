@@ -1,29 +1,17 @@
-import 'dart:math' as math;
-
 import '../clients/client.dart';
 import '../home/stats.dart';
 import '../visits/visit.dart';
 import 'report.dart';
 import 'report_sections.dart';
 import 'routing_pace.dart';
+import 'sales_credit.dart';
+import 'score.dart';
 
 // What Reports adds to each person's row for the end-of-month report (user
 // request 2026-10-22): days in the field, client types visited (client
 // tags), first visits vs re-visits, new clients, the average day, whether
-// the target was reached, and a ranking score. Each person's report is also
+// the target was reached, and a ranking score (score.dart). Each person's report is also
 // downloaded as a PDF (report_pdf.dart).
-
-/// What the ranking score is made of; each part gives up to its weight in
-/// points, 100 in all.
-enum ScorePart { target, efficiency, clients, newClients, firstVisits }
-
-const scoreWeights = {
-  ScorePart.target: 35,
-  ScorePart.efficiency: 25,
-  ScorePart.clients: 15,
-  ScorePart.newClients: 15,
-  ScorePart.firstVisits: 10,
-};
 
 /// Visits and distinct clients of one client tag.
 typedef TagCount = ({int clients, int visits});
@@ -60,7 +48,8 @@ class RankedPerson {
     required this.revisitedClients,
     required this.byTag,
     required this.newClientList,
-    required this.scoreParts,
+    required this.scoreLines,
+    this.sales,
     required this.rank,
     this.distance,
   });
@@ -91,9 +80,14 @@ class RankedPerson {
   final List<Client> newClientList;
   int get newClients => newClientList.length;
 
-  /// Points per part of the score.
-  final Map<ScorePart, double> scoreParts;
-  double get score => scoreParts.values.fold(0.0, (s, p) => s + p);
+  /// The parts of the score; without the sales parts when the viewer has no
+  /// access to sales orders ([scoreMax] is then under 100).
+  final Map<ScorePart, ScoreLine> scoreLines;
+  double get score => scoreLines.values.fold(0.0, (s, l) => s + l.points);
+  int get scoreMax => scoreLines.values.fold(0, (s, l) => s + l.max);
+
+  /// Orders of their clients in the period; null = no access to sales.
+  final PersonSales? sales;
 
   /// 1 = best.
   final int rank;
@@ -137,6 +131,11 @@ List<RankedPerson> rankPeople({
   required RoutingReport routing,
   // ('uid', 'yyyy-MM-dd') → a day off for them: not counted in the distance.
   bool Function(String uid, String day)? isOffDay,
+  // A working weekday of theirs (null = every day).
+  bool Function(String uid, DateTime day)? isScheduled,
+  ScoreSettings settings = ScoreSettings.defaults,
+  // Who the period's orders count for; null = no access to sales orders.
+  List<SaleCredit>? credits,
 }) {
   final inRange = visits.where((v) => !v.isCall && v.checkedInAt != null && range.contains(v.checkedInAt!)).toList()
     ..sort((a, b) => a.checkedInAt!.compareTo(b.checkedInAt!));
@@ -187,28 +186,36 @@ List<RankedPerson> rankPeople({
       }(),
   ];
 
-  // Parts that compare people give full marks to the team's best.
-  int best(int Function(_Counts) f) => counts.fold(0, (m, c) => math.max(m, f(c)));
-  final bestContacts = best((c) => c.report.contacts);
-  final bestClients = best((c) => c.report.clientsVisited);
-  final bestNew = best((c) => c.newClients.length);
-  final bestFirst = best((c) => c.first.length);
-  double share(int n, int top) => top == 0 ? 0 : n / top;
-  Map<ScorePart, double> partsOf(_Counts c) {
-    final target = c.report.target;
-    final shares = {
-      // Without a target: compared with the busiest person.
-      ScorePart.target: target > 0 ? math.min(1.0, c.report.contacts / target) : share(c.report.contacts, bestContacts),
-      ScorePart.efficiency: c.routing?.averageRate ?? 0.0,
-      ScorePart.clients: share(c.report.clientsVisited, bestClients),
-      ScorePart.newClients: share(c.newClients.length, bestNew),
-      ScorePart.firstVisits: share(c.first.length, bestFirst),
+  final buyers = {for (final c in credits ?? const <SaleCredit>[]) ?c.client?.id};
+  Map<ScorePart, ScoreLine> linesOf(_Counts c, PersonSales? sales) {
+    final u = c.report.user;
+    final months = monthsWorked(
+      range,
+      scheduled: (d) => isScheduled?.call(u.id, d) ?? true,
+      isOff: (d) => isOffDay?.call(u.id, dayKey(d)) ?? false,
+    );
+    final minutes = (c.routing?.timelines ?? const <DayTimeline>[]).fold(0, (s, t) => s + (t.minutes[TimeKind.client] ?? 0));
+    double done(ScorePart p) => switch (p) {
+          ScorePart.visits => c.report.contacts.toDouble(),
+          ScorePart.time => minutes / 60,
+          ScorePart.newClients => scoredNewClients(newClientsFrom, u.id, range, buyers).length.toDouble(),
+          ScorePart.salesValue => sales?.value ?? 0,
+          ScorePart.orders => (sales?.orders ?? 0).toDouble(),
+        };
+    return {
+      for (final p in ScorePart.values)
+        if (sales != null || !salesParts.contains(p))
+          p: ScoreLine(done: done(p), target: settings.monthlyTarget(u, p) * months, max: settings.weights[p]!),
     };
-    return {for (final p in ScorePart.values) p: scoreWeights[p]! * shares[p]!};
   }
 
-  double total(Map<ScorePart, double> p) => p.values.fold(0.0, (s, x) => s + x);
-  final scored = [for (final c in counts) (c: c, parts: partsOf(c))]..sort((a, b) {
+  double total(Map<ScorePart, ScoreLine> p) => p.values.fold(0.0, (s, l) => s + l.points);
+  final scored = [for (final c in counts)
+      () {
+        final sales = credits == null ? null : salesOf(credits, c.report.user.id);
+        return (c: c, sales: sales, parts: linesOf(c, sales));
+      }(),
+  ]..sort((a, b) {
       final s = total(b.parts).compareTo(total(a.parts));
       if (s != 0) return s;
       final v = b.c.report.contacts.compareTo(a.c.report.contacts);
@@ -232,7 +239,8 @@ List<RankedPerson> rankPeople({
         revisitedClients: s.c.revisited,
         byTag: s.c.byTag,
         newClientList: s.c.newClients,
-        scoreParts: s.parts,
+        scoreLines: s.parts,
+        sales: s.sales,
         rank: ranks[i],
         distance: s.c.routing == null
             ? null
@@ -240,6 +248,22 @@ List<RankedPerson> rankPeople({
       ),
   ];
 }
+
+/// 'yyyy-MM-dd'.
+String dayKey(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// New clients that score: added in the app by [uid] in the period, with a
+/// visit, a call or an order since (a name typed in alone doesn't count).
+List<Client> scoredNewClients(List<Client> clients, String uid, StatsRange range, Set<String> buyers) => [
+      for (final c in clients)
+        if (c.source == 'manual' &&
+            (c.createdBy.isEmpty ? c.assignedTo : c.createdBy) == uid &&
+            c.createdAt != null &&
+            range.contains(c.createdAt!) &&
+            (c.lastVisitAt != null || buyers.contains(c.id)))
+          c,
+    ];
 
 /// A person's counts before scoring.
 class _Counts {

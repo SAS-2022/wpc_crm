@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/ltr_phone.dart';
 import '../../core/app_user.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
@@ -234,7 +235,7 @@ class _OrgChartScreenState extends ConsumerState<OrgChartScreen> {
                 title: Text(u.name, style: Theme.of(sheet).textTheme.titleMedium),
                 subtitle: Text(u.role.label(l10n)),
               ),
-              if (u.phone.isNotEmpty) ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.phone_outlined), title: Text(u.phone)),
+              if (u.phone.isNotEmpty) ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.phone_outlined), title: Text(ltrPhone(u.phone))),
               if (n.children.isNotEmpty)
                 ListTile(
                   contentPadding: EdgeInsets.zero,

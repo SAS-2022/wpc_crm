@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../whatsapp/wa_access.dart';
 import '../announcements/announcement.dart';
 
 import '../attendance/overtime.dart' show canSetOvertimeFor;
@@ -50,6 +51,7 @@ class MoreScreen extends ConsumerWidget {
         if (role.isSales) item(Icons.map, l10n.clientMap, '/map', go: true),
         if (role.isSales) item(Icons.apartment, l10n.projects, '/projects'),
         if (role.isSales) item(Icons.palette_outlined, l10n.products, '/products'),
+        if (seesWhatsapp(me)) item(Icons.chat_outlined, l10n.waTitle, '/whatsapp'),
         if (role.isSupervisor) ...[
           item(Icons.groups, l10n.teamPlans, '/team-plans'),
           item(Icons.table_chart, l10n.reports, '/reports'),

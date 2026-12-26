@@ -1,3 +1,4 @@
+import '../../core/ltr_phone.dart';
 import '../odoo/odoo_test_client.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -342,15 +343,15 @@ class ClientDetailScreen extends ConsumerWidget {
           ),
           section(l10n.contact, [
             row(Icons.person, l10n.contactPerson, client.contactPerson),
-            row(Icons.phone, l10n.phone, client.phone, onTap: () => dial(client.phone)),
-            row(Icons.smartphone, l10n.mobile, client.mobile, onTap: () => dial(client.mobile)),
+            row(Icons.phone, l10n.phone, ltrPhone(client.phone), onTap: () => dial(client.phone)),
+            row(Icons.smartphone, l10n.mobile, ltrPhone(client.mobile), onTap: () => dial(client.mobile)),
             row(Icons.email, l10n.email, client.email, onTap: () => launchUrl(Uri.parse('mailto:${client.email}'))),
             for (final c in client.contacts)
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.person_outline),
                 title: Text(c.name, style: theme.textTheme.bodyLarge),
-                subtitle: Text([c.mobile, c.phone].where((p) => p.isNotEmpty).toSet().join(' · ')),
+                subtitle: Text({for (final p in [c.mobile, c.phone]) if (p.isNotEmpty) ltrPhone(p)}.join(' · ')),
                 trailing: c.mobile.isEmpty && c.phone.isEmpty
                     ? null
                     : Row(mainAxisSize: MainAxisSize.min, children: [

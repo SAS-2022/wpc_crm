@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wpc_crm/features/attendance/attendance_rules.dart';
+import 'package:wpc_crm/features/attendance/overtime_days.dart';
 
 // Overtime on a chosen day (2026-11-08) — same cases as functions/attendance.test.js.
 void main() {
@@ -73,5 +74,44 @@ void main() {
     final came = run([e(AttendanceEventType.in_, t(27, 9)), e(AttendanceEventType.out, t(27, 15))]);
     expect(came.overtimeMin, 300);
     expect(came.countedMin, 300);
+  });
+
+  // Same as attendance.test.js (2026-12-22): Alaa's real 20 Dec evening.
+  test('allowed overtime day: a driver back at the site goes on until leaving', () {
+    DateTime a(int h, int m, [int s = 0]) => DateTime(2026, 12, 20, h, m, s);
+    AttendanceEvent ev(AttendanceEventType type, DateTime at, [String site = 'SC']) => AttendanceEvent(type, at, siteId: site);
+    final events = [
+      ev(AttendanceEventType.in_, a(7, 54, 48)),
+      ev(AttendanceEventType.out, a(16, 0, 40)),
+      ev(AttendanceEventType.in_, a(16, 8, 37), 'WP'),
+      ev(AttendanceEventType.out, a(16, 39, 22), 'WP'),
+      ev(AttendanceEventType.in_, a(17, 1, 10)),
+      ev(AttendanceEventType.out, a(17, 1, 11)),
+      ev(AttendanceEventType.in_, a(17, 10, 29)),
+      ev(AttendanceEventType.checkIn, a(17, 11, 18)),
+      ev(AttendanceEventType.out, a(17, 39, 12)),
+      ev(AttendanceEventType.in_, a(18, 1, 39)),
+      ev(AttendanceEventType.checkIn, a(19, 55, 33)),
+      ev(AttendanceEventType.out, a(20, 18, 45)),
+      ev(AttendanceEventType.out, a(22, 42, 56), 'WP'),
+    ];
+    DayResult run(bool? off) => deriveDay(events,
+        start: a(8, 0),
+        end: a(17, 0),
+        closeAll: a(23, 55),
+        now: a(23, 59),
+        leavesSite: true,
+        overtimeAllowed: true,
+        overtimeMaxMin: 180,
+        overtimeDayOff: off,
+        drive: DriveOvertime(startAt: a(17, 0), endAt: a(17, 10, 8), place: 'site'));
+    expect(run(false).checkOutAt, a(20, 18, 45));
+    expect(run(false).overtimeMin, 176);
+    expect(run(null).overtimeMin, 0);
+  });
+
+  test('the list keeps yesterday on; earlier days are archived', () {
+    expect(overtimeDaysFrom(DateTime(2026, 12, 22, 0, 5)), '2026-12-21');
+    expect(overtimeDaysFrom(DateTime(2027, 1, 1, 12)), '2026-12-31');
   });
 }

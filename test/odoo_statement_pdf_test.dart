@@ -15,6 +15,15 @@ void main() {
     await initializeDateFormatting('ar');
   });
 
+  test('Arabic inside a Latin description stays in reading order', () {
+    final a = mixedRuns('Customer Payment - 18,750.75 - مؤسسة ميلانو الدولية - 09/26');
+    expect(a.rtl, false);
+    expect(a.runs, ['Customer', 'Payment', '-', '18,750.75', '-', 'مؤسسة ميلانو الدولية', '-', '09/26']);
+    final b = mixedRuns('دفعة من Milano Co للفاتورة');
+    expect(b.rtl, true);
+    expect(b.runs, ['دفعة', 'من', 'Milano Co', 'للفاتورة']);
+  });
+
   for (final lang in ['en', 'ar']) {
     test('statement PDF builds, oldest first ($lang)', () async {
       final data = OdooClientData({
@@ -24,7 +33,9 @@ void main() {
             {
               'date': '2026-${(1 + i ~/ 6).toString().padLeft(2, '0')}-${(1 + i % 6 * 4).toString().padLeft(2, '0')}',
               'entry': i.isEven ? 'INV/2026/${1000 + i}' : 'PBNK1/2026/${500 + i}',
-              'label': i.isEven ? 'فاتورة مبيعات' : 'Payment',
+              'label': i.isEven ? 'فاتورة مبيعات' : 'Customer Payment - مؤسسة الاندلس - 09/26',
+              'journal': i.isEven ? 'Customer Invoices' : 'Bank',
+              'company': i < 40 ? 'Wood Panels Co' : 'WPC Service Center',
               'debit': i.isEven ? 1150.0 : 0,
               'credit': i.isEven ? 0 : 1000.0,
               'balance': 150.0 * (i ~/ 2 + 1),

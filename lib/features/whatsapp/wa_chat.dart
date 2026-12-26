@@ -4,9 +4,12 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/ltr_phone.dart';
+import '../../core/providers.dart';
 import '../../core/saving.dart';
 import '../clients/client.dart';
 import '../clients/person_style.dart';
+import 'wa_access.dart';
 
 /// WhatsApp chats stored by the `waWebhook` / `waSend` functions (phase 3,
 /// 2026-12-20). One chat = one business number × one customer:
@@ -32,6 +35,7 @@ class WaChat {
     this.unread = 0,
     this.messageCount = 0,
     this.optedOut = false,
+    this.ownerId,
   });
 
   factory WaChat.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
@@ -49,11 +53,15 @@ class WaChat {
       unread: (m['unread'] as num?)?.toInt() ?? 0,
       messageCount: (m['messageCount'] as num?)?.toInt() ?? 0,
       optedOut: m['optedOut'] == true,
+      ownerId: m['ownerId'] as String?,
     );
   }
 
   final String id;
   final String phoneNumberId;
+
+  /// Who uses the number this chat is on (the one who answers).
+  final String? ownerId;
 
   /// The customer's WhatsApp number, digits only (e.g. 966501234567).
   final String waId;
@@ -71,7 +79,7 @@ class WaChat {
   /// Pressed "Stop updates" (or wrote STOP): no more marketing news.
   final bool optedOut;
 
-  String get phoneText => '+$waId';
+  String get phoneText => ltrPhone('+$waId');
 
   /// When free replies stop; null = the customer never wrote.
   DateTime? get windowEndsAt => lastInAt?.add(waReplyWindow);
@@ -287,15 +295,19 @@ String phoneKey(String s) {
   return d.length <= 9 ? d : d.substring(d.length - 9);
 }
 
-/// Clients having [waId] as a phone, mobile or contact number.
+/// Clients having [waId] as a phone, mobile or contact number. Hidden clients
+/// count only when no visible one has it (2026-12-22: a hidden duplicate took
+/// the chat, and its records were empty).
 List<Client> clientsForWaId(String waId, List<Client> clients) {
   final key = phoneKey(waId);
   if (key.length < 9) return const [];
   bool has(String s) => s.trim().isNotEmpty && phoneKey(s) == key;
-  return [
+  final all = [
     for (final c in clients)
       if (has(c.phone) || has(c.mobile) || c.contacts.any((k) => has(k.phone) || has(k.mobile))) c,
   ];
+  final visible = [for (final c in all) if (!c.hidden) c];
+  return visible.isEmpty ? all : visible;
 }
 
 /// Whose number [waId] is at [client]: the extra contact with it, else the
@@ -323,9 +335,22 @@ List<WaChat> filterChats(List<WaChat> chats, String query, String Function(WaCha
   ];
 }
 
+/// `wa_chats` / `wa_numbers` as far as the person may see them (null = not at
+/// all): managers everything, the sales team what lists them in `viewerIds`.
+Query<Map<String, dynamic>>? waQuery(Ref ref, String collection) {
+  final (uid, all, sees) = ref.watch(currentUserProvider.select((v) {
+    final me = v.value;
+    return (me?.id, managesWhatsapp(me), seesWhatsapp(me));
+  }));
+  if (uid == null || !sees) return null;
+  final col = FirebaseFirestore.instance.collection(collection);
+  return all ? col : col.where('viewerIds', arrayContains: uid);
+}
+
 final waChatsProvider = StreamProvider<List<WaChat>>((ref) {
-  return FirebaseFirestore.instance
-      .collection('wa_chats')
+  final q = waQuery(ref, 'wa_chats');
+  if (q == null) return Stream.value(const []);
+  return q
       .orderBy('lastAt', descending: true)
       .limit(300)
       .snapshots()

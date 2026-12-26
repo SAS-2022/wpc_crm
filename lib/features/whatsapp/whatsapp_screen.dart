@@ -6,11 +6,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../clients/client.dart';
 import '../clients/clients_repository.dart';
 import '../clients/person_style.dart';
 import '../users/users_repository.dart';
+import 'wa_access.dart';
 import 'wa_actions.dart';
 import 'wa_audio.dart';
 import 'wa_bubble.dart';
@@ -21,7 +23,7 @@ import 'wa_numbers.dart';
 
 
 /// /whatsapp: chats of the connected WhatsApp numbers (phase 3, 2026-12-20;
-/// developer only while built). Chat list left, the conversation right (on
+/// since 2026-12-24 also the sales team, see wa_access.dart). Chat list left, the conversation right (on
 /// narrow screens one at a time); replies go out through `waSend`.
 class WhatsappScreen extends ConsumerStatefulWidget {
   const WhatsappScreen({super.key, this.chatId});
@@ -86,6 +88,7 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> with WidgetsBin
   /// (2026-12-22) — but only while the page is really in front.
   void _readOpen(WaChat? open) {
     if (open == null || open.unread == 0 || _marking == open.id) return;
+    if (!readsOnOpen(ref.read(currentUserProvider).value, open.ownerId)) return;
     final state = WidgetsBinding.instance.lifecycleState;
     if (state != null && state != AppLifecycleState.resumed) return;
     _marking = open.id;
@@ -117,6 +120,8 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> with WidgetsBin
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final chatsV = ref.watch(waChatsProvider);
+    final me = ref.watch(currentUserProvider).value;
+    final manager = managesWhatsapp(me);
     final clients = ref.watch(allClientsProvider).value ?? const <Client>[];
     final matches = <String, List<Client>>{};
     List<Client> clientsOf(WaChat c) => matches.putIfAbsent(c.id, () => clientsForWaId(c.waId, clients));
@@ -128,7 +133,8 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> with WidgetsBin
 
     final chats = chatsV.value ?? const <WaChat>[];
     // Number switcher (2026-12-21, user: two numbers connected).
-    final numbers = ref.watch(waNumbersProvider).value ?? const <WaNumber>[];
+    final numbersV = ref.watch(waNumbersProvider);
+    final numbers = numbersV.value ?? const <WaNumber>[];
     final users = ref.watch(usersProvider).value ?? const [];
     String nameOf(String uid) => users.where((u) => u.id == uid).firstOrNull?.name ?? '';
     final number = numbers.any((n) => n.id == _number) ? _number : null;
@@ -139,8 +145,19 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> with WidgetsBin
     // Not while another page or tab covers this one.
     if ((ModalRoute.isCurrentOf(context) ?? true) && TickerMode.valuesOf(context).enabled) _readOpen(open);
 
+    // Beside the page title (2026-12-23, user); phones: over the chat list.
+    final switcher = numbers.length < 2
+        ? null
+        : _NumberSwitcher(numbers: numbers, selected: number, labels: labels, unread: unread, onPick: _pickNumber);
+    final onTop = switcher != null && MediaQuery.sizeOf(context).width >= 700;
+
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.waTitle), actions: [
+      appBar: AppBar(
+        title: onTop
+            ? Row(children: [Text(l10n.waTitle), const SizedBox(width: 16), Expanded(child: switcher)])
+            : Text(l10n.waTitle),
+        // Connecting numbers, templates and news: managers only.
+        actions: !manager ? null : [
         IconButton(
           tooltip: l10n.waNewsTitle,
           icon: const Icon(Icons.campaign_outlined),
@@ -165,15 +182,9 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> with WidgetsBin
           final list = _ChatList(
             chats: shown,
             empty: chats.isEmpty,
-            switcher: numbers.length < 2
-                ? null
-                : _NumberSwitcher(
-                    numbers: numbers,
-                    selected: number,
-                    labels: labels,
-                    unread: unread,
-                    onPick: _pickNumber,
-                  ),
+            emptyText: !manager && numbersV.hasValue && numbers.isEmpty ? l10n.waNoNumberForYou : l10n.waNoChats,
+            canWrite: (c) => writesFromWa(me, c.ownerId),
+            switcher: onTop ? null : switcher,
             numberLabel: numbers.length < 2 || number != null ? null : (c) => labels[c.phoneNumberId] ?? '',
             selectedId: _open,
             clientName: clientName,
@@ -187,14 +198,17 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> with WidgetsBin
           final openClients = open == null ? const <Client>[] : clientsOf(open);
           final roomy = box.maxWidth >= 1200;
           final showPanel = roomy && _panel && openClients.isNotEmpty;
+          final canWrite = open != null && writesFromWa(me, open.ownerId);
+          final panelChat = canWrite ? open : null; // documents only where one may write
           final thread = open == null
               ? Center(child: Text(chats.isEmpty ? '' : l10n.waPickChat))
               : WaDocDropZone(
                   key: ValueKey(open.id),
-                  clients: openClients,
+                  clients: canWrite ? openClients : const [],
                   onDrop: (d) => _drop(d, open),
                   child: _Thread(
                   chat: open,
+                  canWrite: canWrite,
                   clients: openClients,
                   chatTitle: chatTitle,
                   onBack: wide ? null : () => setState(() => _open = null),
@@ -209,7 +223,7 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> with WidgetsBin
                             showDragHandle: true,
                             builder: (sheet) => SizedBox(
                               height: MediaQuery.sizeOf(sheet).height * 0.8,
-                              child: WaClientPanel(clients: openClients, chat: open),
+                              child: WaClientPanel(clients: openClients, chat: panelChat),
                             ),
                           ),
                 ));
@@ -225,7 +239,7 @@ class _WhatsappScreenState extends ConsumerState<WhatsappScreen> with WidgetsBin
                 child: WaClientPanel(
                   key: ValueKey('panel${open!.id}'),
                   clients: openClients,
-                  chat: open,
+                  chat: panelChat,
                   onClose: () => setState(() => _panel = false),
                 ),
               ),
@@ -251,6 +265,8 @@ class _ChatList extends StatelessWidget {
   const _ChatList({
     required this.chats,
     required this.empty,
+    required this.emptyText,
+    required this.canWrite,
     required this.selectedId,
     required this.clientName,
     required this.onQuery,
@@ -269,6 +285,10 @@ class _ChatList extends StatelessWidget {
   final String Function(WaChat)? numberLabel;
   final List<WaChat> chats;
   final bool empty;
+  final String emptyText;
+
+  /// Chats the person answers (a KAM only reads their team's).
+  final bool Function(WaChat) canWrite;
   final String? selectedId;
   final String Function(WaChat) clientName;
   final ValueChanged<String> onQuery;
@@ -284,14 +304,14 @@ class _ChatList extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final now = DateTime.now();
-    final unread = [for (final c in chats) if (c.unread > 0) c];
+    final unread = [for (final c in chats) if (c.unread > 0 && canWrite(c)) c];
     if (empty) {
       return Center(
-        child: Padding(padding: const EdgeInsets.all(24), child: Text(l10n.waNoChats, textAlign: TextAlign.center)),
+        child: Padding(padding: const EdgeInsets.all(24), child: Text(emptyText, textAlign: TextAlign.center)),
       );
     }
     return Column(children: [
-      ?switcher,
+      if (switcher != null) Padding(padding: const EdgeInsets.fromLTRB(8, 8, 8, 0), child: switcher),
       Padding(
         padding: const EdgeInsets.all(8),
         child: TextField(
@@ -329,7 +349,7 @@ class _ChatList extends StatelessWidget {
               c.phoneText,
               if (via.isNotEmpty) '→ $via',
             ].join(' · ');
-            return WaDocDropZone(clients: clientsOf(c), onDrop: (d) => onDrop(d, c), child: ListTile(
+            return WaDocDropZone(clients: canWrite(c) ? clientsOf(c) : const [], onDrop: (d) => onDrop(d, c), child: ListTile(
               selected: c.id == selectedId,
               selectedTileColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
               leading: WaAvatar(chat: c, title: title),
@@ -351,7 +371,9 @@ class _ChatList extends StatelessWidget {
                 children: [
                   Text(_listTime(context, c.lastAt, now), style: theme.textTheme.labelSmall),
                   const SizedBox(height: 4),
-                  if (c.unread > 0)
+                  if (c.unread > 0 && !canWrite(c))
+                    Badge(label: Text('${c.unread}'), backgroundColor: const Color(0xFF25D366))
+                  else if (c.unread > 0)
                     Tooltip(
                       message: l10n.waMarkRead,
                       child: InkWell(
@@ -410,7 +432,6 @@ class _NumberSwitcher extends StatelessWidget {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
       child: Row(children: [
         chip(null, l10n.waAllNumbers, total),
         for (final n in numbers) chip(n.id, labels[n.id] ?? n.id, unread[n.id] ?? 0, tooltip: waNumberPhone(n)),
@@ -424,6 +445,7 @@ class _Thread extends ConsumerStatefulWidget {
     required this.chat,
     required this.clients,
     required this.chatTitle,
+    this.canWrite = true,
     this.onBack,
     this.onPanel,
     this.panelOpen = false,
@@ -432,6 +454,9 @@ class _Thread extends ConsumerStatefulWidget {
   final WaChat chat;
   final List<Client> clients;
   final String Function(WaChat) chatTitle;
+
+  /// False: a KAM reading a team member's chat.
+  final bool canWrite;
   final VoidCallback? onBack;
 
   /// Shows / hides the client panel (null = not a client's number).
@@ -518,7 +543,14 @@ class _ThreadState extends ConsumerState<_Thread> {
     final numbers = ref.watch(waNumbersProvider).value ?? const <WaNumber>[];
     final ourNumber = numbers.length < 2 ? null : numbers.where((n) => n.id == chat.phoneNumberId).firstOrNull;
     final byWamid = {for (final m in messages) if (m.wamid.isNotEmpty) m.wamid: m};
-    final actions = WaMessageActions(chat: chat, onReply: _reply, chatTitle: widget.chatTitle);
+    final me = ref.watch(currentUserProvider).value;
+    final actions = WaMessageActions(
+      chat: chat,
+      onReply: _reply,
+      chatTitle: widget.chatTitle,
+      canReply: widget.canWrite,
+      canDelete: managesWhatsapp(me),
+    );
 
     final header = Material(
       color: theme.colorScheme.surfaceContainer,
@@ -545,7 +577,8 @@ class _ThreadState extends ConsumerState<_Thread> {
                   chat.phoneText,
                   if (widget.clients.length > 1)
                     l10n.waSeveralClients(widget.clients.length)
-                  else if (client == null)
+                  // A sales executive only reads their own clients: can't tell.
+                  else if (client == null && (me?.can.isSupervisor ?? false))
                     l10n.waNotAClient,
                   if (ourNumber != null) l10n.waOnNumber(waNumberLabel(ourNumber, nameOf), waNumberPhone(ourNumber)),
                 ].join(' · '),
@@ -614,7 +647,14 @@ class _ThreadState extends ConsumerState<_Thread> {
         ),
       ),
       const Divider(height: 1),
-      if (!open)
+      if (!widget.canWrite)
+        Container(
+          width: double.infinity,
+          color: theme.colorScheme.surfaceContainerHigh,
+          padding: const EdgeInsets.all(12),
+          child: Text(l10n.waViewOnly(nameOf(chat.ownerId ?? ''))),
+        )
+      else if (!open)
         Container(
           width: double.infinity,
           color: theme.colorScheme.tertiaryContainer,

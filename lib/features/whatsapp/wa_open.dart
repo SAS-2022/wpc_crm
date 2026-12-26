@@ -5,20 +5,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/app_user.dart' show seesOdoo;
 import '../../core/providers.dart';
 import '../clients/client_detail_screen.dart' show whatsAppNumber;
+import 'wa_access.dart';
 import 'wa_chat.dart';
 import 'wa_templates.dart' show waIdFromPhone;
 
 /// WhatsApp for one phone number (2026-12-22): its newest chat in WPC (web,
-/// people who may open WhatsApp there), else WhatsApp itself.
+/// people who may open WhatsApp there, chats they may answer), else WhatsApp itself.
 Future<void> openWhatsappFor(BuildContext context, WidgetRef ref, String phone) async {
   final waId = waIdFromPhone(phone);
-  if (kIsWeb && waId.isNotEmpty && seesOdoo(ref.read(currentUserProvider).value)) {
+  final me = ref.read(currentUserProvider).value;
+  if (kIsWeb && waId.isNotEmpty && seesWhatsapp(me)) {
     try {
-      final q = await FirebaseFirestore.instance.collection('wa_chats').where('waId', isEqualTo: waId).get();
-      final chats = q.docs.map(WaChat.fromDoc).toList()
+      var query = FirebaseFirestore.instance.collection('wa_chats').where('waId', isEqualTo: waId);
+      if (!managesWhatsapp(me)) query = query.where('viewerIds', arrayContains: me!.id);
+      final q = await query.get();
+      final chats = [for (final c in q.docs.map(WaChat.fromDoc)) if (writesFromWa(me, c.ownerId)) c]
         ..sort((a, b) => (b.lastAt ?? DateTime(1900)).compareTo(a.lastAt ?? DateTime(1900)));
       if (chats.isNotEmpty) {
         if (context.mounted) context.push('/whatsapp?chat=${chats.first.id}');

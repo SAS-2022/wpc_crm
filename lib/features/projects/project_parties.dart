@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/ltr_phone.dart';
 import '../../core/search_text.dart';
 import '../../l10n/app_localizations.dart';
 import '../clients/client.dart';
@@ -120,7 +121,7 @@ class _ContactRow extends StatelessWidget {
     return ListTile(
       leading: CircleAvatar(radius: 16, child: Text(c.name.trim().isEmpty ? '?' : c.name.trim().characters.first)),
       title: Text(c.name.isEmpty ? '—' : c.name),
-      subtitle: Text([c.title, c.phone, c.email].where((s) => s.isNotEmpty).join(' · ')),
+      subtitle: Text([c.title, ltrPhone(c.phone), c.email].where((s) => s.isNotEmpty).join(' · ')),
       trailing: Wrap(
         children: [
           if (c.phone.isNotEmpty) ...[
@@ -309,7 +310,7 @@ class PartyEditorCard extends StatelessWidget {
                 contentPadding: const EdgeInsetsDirectional.only(start: 36),
                 leading: const Icon(Icons.person_outline),
                 title: Text(c.name, style: theme.textTheme.bodyLarge),
-                subtitle: Text([c.title, c.phone, c.email].where((s) => s.isNotEmpty).join(' · ')),
+                subtitle: Text([c.title, ltrPhone(c.phone), c.email].where((s) => s.isNotEmpty).join(' · ')),
                 onTap: () async {
                   final edited = await showContactDialog(context, initial: c);
                   if (edited == null) return;

@@ -3861,15 +3861,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrScore => 'Score';
 
   @override
-  String mrHowScored(
-    int target,
-    int efficiency,
-    int clients,
-    int newClients,
-    int first,
-  ) {
-    return 'Score out of 100: target $target points (share reached, up to 100%; without a target compared with the busiest person), efficiency $efficiency, clients visited $clients, new clients $newClients and first visits $first (each compared with the team\'s best).';
-  }
+  String get mrHowScored =>
+      'Score out of 100: each part gives its points × the share of the target reached, up to 100%.';
 
   @override
   String get mrTargetAchieved => 'Target achieved';
@@ -4057,7 +4050,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scoreInfoIntro =>
-      'Each sales executive gets up to 100 points from five parts. The ranking is by score, and equal scores share a rank. KAMs are not ranked.';
+      'Up to 100 points. Each part gives its points × done ÷ target, up to its maximum. Targets are monthly and shrink with shorter periods, holidays and leave. Equal scores share a rank; KAMs are ranked among themselves with their own targets.';
 
   @override
   String get scoreInfoPart => 'Part';
@@ -4072,28 +4065,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scoreInfoPoints => 'Points';
 
   @override
-  String get scorePartTargetHow =>
-      '(Visits + calls) ÷ target, up to 100%. Without a target: compared with the busiest sales executive.';
-
-  @override
-  String get scorePartEfficiencyHow =>
-      'Average efficiency of the days with 2 or more visits (see Routing).';
-
-  @override
-  String get scorePartClientsHow =>
-      'Clients visited or called, compared with the sales executive who reached the most.';
-
-  @override
-  String get scorePartNewHow =>
-      'New clients they added or that were imported for them, compared with the most.';
-
-  @override
-  String get scorePartFirstHow =>
-      'Clients visited for the first time, compared with the most.';
-
-  @override
   String get scoreInfoExample =>
-      'Example: 54 visits + calls with a target of 60 = 90%, so 0.9 × 35 = 31.5 points. With 10 first visits when the best did 20: 0.5 × 10 = 5 points.';
+      'Example: 216 visits + calls with a target of 240 = 90%, so 0.9 × 30 = 27 points. The points and targets are set in App settings → Score.';
 
   @override
   String scoreFor(String name, String points) {
@@ -4108,7 +4081,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kamSectionNote =>
-      'Ranked among the KAMs with the same score as the sales executives (their own visits and calls). Visits with their team and Team (their sales executives\' visits + calls) are shown but not scored.';
+      'Ranked among the KAMs with the same score as the sales executives (their own visits, calls and sales) and their own targets. Visits with their team and Team (their sales executives\' visits + calls) are shown but not scored.';
 
   @override
   String get kamVisitsWithTeam => 'Visits with their team';
@@ -6787,6 +6760,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get overtimeDays => 'Overtime on a day';
+
+  @override
+  String get overtimeDaysArchived => 'Archived';
+
+  @override
+  String get overtimeDaysArchivedHelp =>
+      'Overtime days move here by themselves one day after the day has passed.';
+
+  @override
+  String get overtimeDaysArchivedNone => 'Nothing archived yet.';
+
+  @override
+  String get overtimeDaysOlder => 'Show older';
 
   @override
   String get overtimeDaysHelp =>
@@ -9545,6 +9531,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get odooStatementPdf => 'Statement PDF';
+
+  @override
+  String get odooStJournal => 'Journal';
+
+  @override
+  String get odooStDueDate => 'Due date';
+
+  @override
+  String get odooStMatching => 'Matching';
+
+  @override
+  String get odooStTaxId => 'VAT No.';
+
+  @override
+  String get odooStPartner => 'Partner';
+
+  @override
+  String get odooStPeriod => 'Period';
+
+  @override
+  String get odooStCurrency => 'Currency';
 
   @override
   String get odooStatementTitle => 'Statement of account';
@@ -14390,4 +14397,160 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pmOpenGoogleMaps => 'Google Maps';
+
+  @override
+  String get waNoNumberForYou =>
+      'No company WhatsApp number is connected for you yet. Ask your manager to connect it.';
+
+  @override
+  String waViewOnly(String name) {
+    return 'You can read this chat. Only $name answers from this number.';
+  }
+
+  @override
+  String get scoreTime => 'Time with clients';
+
+  @override
+  String get scoreSalesValue => 'Sales value';
+
+  @override
+  String get scoreOrders => 'Sales orders';
+
+  @override
+  String get scoreVisitsHow =>
+      'Visits + calls ÷ target. A target on the person\'s user form wins.';
+
+  @override
+  String get scoreTimeHow => 'Hours at clients measured by GPS ÷ target.';
+
+  @override
+  String get scoreNewClientsHow =>
+      'Clients they added that have had a visit, a call or an order ÷ target.';
+
+  @override
+  String get scoreSalesValueHow =>
+      'Confirmed orders of their clients in SAR, before VAT ÷ target.';
+
+  @override
+  String get scoreOrdersHow =>
+      'Number of confirmed orders of their clients ÷ target.';
+
+  @override
+  String get scoreTimeHours => 'Time with clients (hours)';
+
+  @override
+  String get scoreSalesValueSar => 'Sales value (SAR before VAT)';
+
+  @override
+  String get scoreSettings => 'Score';
+
+  @override
+  String get scoreSettingsSubtitle =>
+      'Points and monthly targets of the Reports score';
+
+  @override
+  String get scorePoints => 'Points';
+
+  @override
+  String get scorePointsHelp =>
+      'The points of each part when its target is reached. They must add up to 100; 0 leaves a part out.';
+
+  @override
+  String scorePointsTotal(int n) {
+    return 'Total: $n of 100';
+  }
+
+  @override
+  String get scoreTargets => 'Monthly targets';
+
+  @override
+  String get scoreTargetsHelp =>
+      'What a full month of work needs for all the points. Shorter periods, holidays and leave lower the targets.';
+
+  @override
+  String get scorePersonSales => 'Sales target per person';
+
+  @override
+  String get scorePersonSalesHelp =>
+      'SAR a month before VAT. Empty = the monthly target above.';
+
+  @override
+  String get scoreDoneTarget => 'Done / target';
+
+  @override
+  String scoreNoSales(int max) {
+    return 'You have no access to sales orders, so the score is out of $max.';
+  }
+
+  @override
+  String get rsTitle => 'Sales orders by salesperson';
+
+  @override
+  String get rsHelp =>
+      'A sale counts for the client\'s salesperson in WPC CRM on the day of the order, whoever is on it in Odoo.';
+
+  @override
+  String get rsCrmSalesperson => 'Salesperson in WPC';
+
+  @override
+  String get rsOdooSalesperson => 'Salesperson in Odoo';
+
+  @override
+  String get rsNobody => 'Nobody';
+
+  @override
+  String get rsSame => 'Same';
+
+  @override
+  String get rsDifferent => 'Different in Odoo';
+
+  @override
+  String get rsNoOwner => 'Client has no salesperson';
+
+  @override
+  String get rsNoClient => 'Not linked to a WPC client';
+
+  @override
+  String rsIssuesCount(int n) {
+    return 'To check ($n)';
+  }
+
+  @override
+  String get rsNoAccess => 'You have no access to sales orders.';
+
+  @override
+  String rsWarning(int n, String value) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n orders are',
+      one: '1 order is',
+    );
+    return '$_temp0 under another name in Odoo (SAR $value)';
+  }
+
+  @override
+  String rsUnassigned(int n, String value) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n orders count',
+      one: '1 order counts',
+    );
+    return '$_temp0 for nobody (SAR $value)';
+  }
+
+  @override
+  String rsOrdersShort(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n orders',
+      one: '1 order',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rsColumn => 'Sales (SAR)';
 }

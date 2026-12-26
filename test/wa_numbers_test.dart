@@ -58,7 +58,7 @@ void main() {
     expect(waNumberLabel(const WaNumber(id: 'a', ownerId: 'u1', verifiedName: 'X', displayText: '+966 50'), nameOf), 'Wissam');
     expect(waNumberLabel(const WaNumber(id: 'a', ownerId: 'u1', label: 'Showroom'), nameOf), 'Showroom');
     expect(waNumberLabel(const WaNumber(id: 'a', verifiedName: 'Wood Panels', displayText: '+966 50'), nameOf), 'Wood Panels');
-    expect(waNumberLabel(const WaNumber(id: 'b', display: '15556332498'), nameOf), '+15556332498');
+    expect(waNumberLabel(const WaNumber(id: 'b', display: '15556332498'), nameOf), '\u200E+15556332498\u200E');
     expect(waUnreadByNumber([(phoneNumberId: 'a', unread: 2), (phoneNumberId: 'b', unread: 0), (phoneNumberId: 'a', unread: 3)]),
         {'a': 5, 'b': 0});
   });

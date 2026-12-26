@@ -114,10 +114,16 @@ service firebase.storage {
         && request.resource.size < 10 * 1024 * 1024;
     }
     // WhatsApp media (2026-12-21): written by the waMediaFetch function only,
-    // deleted after 90 days by waCleanup; developer only while built.
+    // deleted after 90 days by waCleanup. Read by whoever reads the chat
+    // (`waSees` in firestore.rules).
     match /wa_media/{chatId}/{fileName} {
+      function waSales() {
+        return profile().role in ['sales_exec', 'kam'] || profile().get('extraRoles', []).hasAny(['sales_exec', 'kam']);
+      }
       allow read: if request.auth != null && profile().active == true
-        && (request.auth.token.email == 'wissam.b@woodpanelsco.com' || isGm());
+        && (request.auth.token.email == 'wissam.b@woodpanelsco.com' || isGm()
+            || (waSales() && request.auth.uid in
+                firestore.get(/databases/(default)/documents/wa_chats/$(chatId)).data.get('viewerIds', [])));
       allow write: if false;
     }
     match /erp_receive_photos/{uid}/{fileName} {

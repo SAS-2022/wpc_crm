@@ -290,11 +290,20 @@ DayResult deriveDay(
   // Overtime started ("Start overtime") / declined.
   DateTime? confirmedAt;
   var declined = false;
+  // Overtime day allowed by a manager and the drive ended at a work site
+  // (2026-12-22): they work on there, so the day goes on from the arrival.
+  final driven = drive;
+  final resumeAt = otDay && driven != null && driven.place == 'site' ? driven.endAt : null;
+  if (resumeAt != null) {
+    drive = null;
+    events = [...events, AttendanceEvent(AttendanceEventType.in_, resumeAt)];
+  }
   final sorted = [
     for (final e in events)
       // Driving overtime: only a check-out counts after it started.
-      if (drive == null ||
-          !e.at.isAfter(drive.startAt) ||
+      if (driven == null ||
+          !e.at.isAfter(driven.startAt) ||
+          (resumeAt != null && !e.at.isBefore(resumeAt)) ||
           e.type == AttendanceEventType.checkOut ||
           e.type == AttendanceEventType.hrOut)
         e,
@@ -326,7 +335,8 @@ DayResult deriveDay(
           // end after being checked out for leaving the site.
           final back = e.type != AttendanceEventType.in_ ||
               (outType == 'leftSite' && e.at.isBefore(end)) ||
-              (otDayOff && outType == 'left');
+              // Overtime day allowed: coming back to a site goes on with it.
+              (otDay && const ['left', 'leftSite', 'endOfDay'].contains(outType));
           if (!back) {
             inside = true;
             enter(e);

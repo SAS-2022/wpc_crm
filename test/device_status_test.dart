@@ -204,6 +204,11 @@ void main() {
       expect(r(dev(ago: 3), pointAgo: 120), QuietReason.notRecording);
       expect(r(dev(ago: 3)), QuietReason.notRecording);
     });
+    test('positions are coming: no reason (People map counted everyone live as a problem)', () {
+      expect(r(dev(ago: 1), pointAgo: 1), isNull);
+      expect(r(dev(ago: 120), pointAgo: 14), isNull);
+      expect(r(dev(ago: 120), pointAgo: 15), QuietReason.appClosed);
+    });
     test('phone silent', () {
       expect(r(dev(ago: 115), pointAgo: 113), QuietReason.appClosed);
       expect(r(dev(ago: 115, network: const []), pointAgo: 113), QuietReason.noInternet);

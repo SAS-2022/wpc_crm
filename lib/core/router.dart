@@ -44,6 +44,7 @@ import '../features/erp/people/odoo_users_screen.dart';
 import '../features/whatsapp/wa_news_screen.dart';
 import '../features/whatsapp/wa_numbers_screen.dart';
 import '../features/whatsapp/wa_templates_screen.dart';
+import '../features/whatsapp/wa_access.dart';
 import '../features/whatsapp/whatsapp_screen.dart';
 import '../features/odoo/odoo_client_screen.dart';
 import '../features/odoo/odoo_screen.dart';
@@ -69,7 +70,10 @@ import '../features/notifications/notifications_screen.dart';
 import '../features/plan/plan_map_screen.dart';
 import '../features/plan/plan_screen.dart';
 import '../features/plan/team_plans_screen.dart';
+import '../features/home/stats.dart' show StatsRange;
+import '../features/reports/report_sales_screen.dart';
 import '../features/reports/reports_screen.dart';
+import '../features/reports/score_settings_screen.dart';
 import '../features/tracking/people_map_screen.dart';
 import '../features/tracking/work_hours_screen.dart';
 import '../features/visits/add_visit_screen.dart';
@@ -173,8 +177,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (loc == '/announcements' && !canSendAnnouncements(me)) return '/';
       // Odoo (2026-12-13): read-only matching report, developer account only.
       if ((loc == '/odoo' || (loc.startsWith('/clients/') && loc.endsWith('/odoo'))) && !seesOdoo(me)) return '/';
-      // WhatsApp (phase 3, 2026-12-20): developer only while built.
-      if (loc.startsWith('/whatsapp') && !seesOdoo(me)) return '/';
+      // WhatsApp: chats for the sales team too (2026-12-24); numbers,
+      // templates and news for managers.
+      if (loc.startsWith('/whatsapp') && !seesWhatsapp(me)) return '/';
+      if (loc.startsWith('/whatsapp/') && !managesWhatsapp(me)) return '/whatsapp';
       // ERP workspaces + Analytics (step 8, 2026-12-15): by the person's ERP
       // access (Settings → ERP access); the developer account sees everything.
       if (erpAllowsLocation(me, erpAccessOf(me), loc) == false) return '/';
@@ -188,7 +194,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!myLeaveEnabled && (loc == '/leave' || loc == '/leave/new')) return '/';
       if (loc.startsWith('/users') && !me.can.managesUsers) return '/';
       if ((loc.startsWith('/import') || loc == '/visit-rules' || loc == '/given-items' || loc == '/client-tags' || loc == '/location-types' || loc == '/work-hours' || loc == '/work-sites' || loc == '/companies' || loc.startsWith('/settings')) && !me.can.isAdmin) return '/';
-      if (const ['/reports', '/team-plans', '/team-plans/map', '/transfers', '/catalogs'].contains(loc) &&
+      if (const ['/reports', '/reports/sales', '/team-plans', '/team-plans/map', '/transfers', '/catalogs'].contains(loc) &&
           !me.can.isSupervisor) {
         return '/';
       }
@@ -418,7 +424,21 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
               ],
             ),
-            GoRoute(path: '/reports', builder: (_, _) => const ReportsScreen()),
+            GoRoute(
+              path: '/reports',
+              builder: (_, _) => const ReportsScreen(),
+              routes: [
+                GoRoute(path: 'sales', builder: (_, state) {
+                  final q = state.uri.queryParameters;
+                  final from = DateTime.tryParse(q['from'] ?? ''), to = DateTime.tryParse(q['to'] ?? '');
+                  return ReportSalesScreen(
+                    key: ValueKey('${state.uri}'),
+                    range: from == null || to == null ? StatsRange.month(DateTime.now()) : StatsRange(from, to),
+                    who: q['who'],
+                  );
+                }),
+              ],
+            ),
             GoRoute(path: '/transfers', builder: (_, _) => const TransfersScreen()),
             GoRoute(path: '/catalogs', builder: (_, _) => const CatalogsScreen()),
             GoRoute(
@@ -450,6 +470,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               builder: (_, _) => const AppSettingsScreen(),
               routes: [
                 GoRoute(path: 'tracking-schedules', builder: (_, _) => const TrackingSchedulesScreen()),
+                GoRoute(path: 'score', builder: (_, _) => const ScoreSettingsScreen()),
                 GoRoute(path: 'page-access', builder: (_, _) => const PageAccessScreen()),
               ],
             ),

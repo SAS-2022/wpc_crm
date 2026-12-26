@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/ltr_phone.dart';
 import '../../core/search_text.dart';
 import '../../l10n/app_localizations.dart';
 import '../clients/client.dart';
@@ -47,7 +48,7 @@ List<WaNewsPick> waNewsPeople({required List<Client> clients, required List<WaCh
   }
   for (final c in chats) {
     if (!seen.add(c.waId)) continue;
-    final name = c.profileName.isNotEmpty ? c.profileName : c.phoneText;
+    final name = c.profileName.isNotEmpty ? c.profileName : '+${c.waId}'; // goes out in the message
     out.add(WaNewsPick(waId: c.waId, name: name, lang: guessWaLang(name), optedOut: c.optedOut));
   }
   out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
@@ -331,10 +332,10 @@ class _WaNewsScreenState extends ConsumerState<WaNewsScreen> {
               onChanged: p.optedOut || _sending
                   ? null
                   : (v) => setState(() => v == true ? _picked.add(p.waId) : _picked.remove(p.waId)),
-              title: Text(p.name, overflow: TextOverflow.ellipsis),
+              title: Text(p.name.startsWith('+') ? ltrPhone(p.name) : p.name, overflow: TextOverflow.ellipsis),
               subtitle: Text(
                 [
-                  '+${p.waId}',
+                  ltrPhone('+${p.waId}'),
                   if (p.city.isNotEmpty) p.city,
                   if (p.clientId == null) l10n.waNewsChatOnly,
                   if (p.optedOut) l10n.waNewsOptedOut,

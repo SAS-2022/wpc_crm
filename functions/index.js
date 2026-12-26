@@ -5710,6 +5710,7 @@ const WA_APP_SECRET = defineSecret('WA_APP_SECRET');
 const WA_VERIFY_TOKEN = defineSecret('WA_VERIFY_TOKEN');
 const wa = require('./whatsapp');
 const waT = require('./waTemplates');
+const waA = require('./waAccess');
 
 const waMsgId = (wamid) => String(wamid).replace(/\//g, '_');
 const waTs = (msOrNull) => admin.firestore.Timestamp.fromMillis(msOrNull || Date.now());
@@ -5723,14 +5724,17 @@ async function storeWhatsapp(parsed) {
   // Messages, chat by chat (the function runs one request at a time, so no races).
   const byChat = new Map();
   for (const m of parsed.messages) byChat.set(m.key, [...(byChat.get(m.key) || []), m]);
+  const access = new Map(); // who sees the chats of each number (waAccess.js)
   for (const [key, list] of byChat) {
     const chatRef = db.doc(`wa_chats/${key}`);
+    const numberId = list[0].phoneNumberId;
+    if (!access.has(numberId)) access.set(numberId, waA.chatAccess((await db.doc(`wa_numbers/${numberId}`).get()).data()));
     const refs = list.map((m) => chatRef.collection('messages').doc(waMsgId(m.wamid)));
     const [chat, ...existing] = await db.getAll(chatRef, ...refs);
     const c = chat.exists ? chat.data() : {};
     let lastAtMs = c.lastAt?.toMillis?.() ?? 0;
     const upd = {
-      phoneNumberId: list[0].phoneNumberId, waId: list[0].waId, updatedAt: now,
+      phoneNumberId: numberId, waId: list[0].waId, updatedAt: now, ...access.get(numberId),
       ...(chat.exists ? {} : { firstAt: waTs(Math.min(...list.map((m) => m.at || Date.now()))), unread: 0, messageCount: 0 }),
     };
     let added = 0, unread = 0;
@@ -5831,13 +5835,73 @@ const WA_TOKEN = defineSecret('WA_TOKEN');
 const WA_GRAPH = 'https://graph.facebook.com/v27.0';
 const WA_WINDOW_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * Who calls: {uid, manager, sales}. Managers (the developer account, GMs) use
+ * every number; since 2026-12-24 (user) sales executives and KAMs use WhatsApp
+ * too: their own number, and a KAM reads their team's (waAccess.js).
+ */
 async function requireWaUser(req) {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first');
   const me = await admin.firestore().doc(`users/${req.auth.uid}`).get();
-  if (!odooViewerDoc(me, req.auth.token.email)) {
-    throw new HttpsError('permission-denied', 'WhatsApp is not open to you yet');
+  const who = { uid: req.auth.uid, manager: odooViewerDoc(me, req.auth.token.email), sales: waA.isWaSales(me.data()) };
+  if (!who.manager && !who.sales) throw new HttpsError('permission-denied', 'WhatsApp is not open to you');
+  return who;
+}
+
+/** Connecting numbers, templates, news, deleting messages: managers only. */
+async function requireWaManager(req) {
+  const who = await requireWaUser(req);
+  if (!who.manager) throw new HttpsError('permission-denied', 'Only the management can do this');
+  return who;
+}
+
+const waNumberData = async (phoneNumberId) => (phoneNumberId
+  ? (await admin.firestore().doc(`wa_numbers/${phoneNumberId}`).get()).data() : undefined);
+
+async function requireWaWrite(who, phoneNumberId) {
+  if (who.manager) return;
+  if (!waA.mayWrite(who, await waNumberData(phoneNumberId))) {
+    throw new HttpsError('permission-denied', 'Only the person who uses this WhatsApp number writes from it');
   }
 }
+
+/**
+ * Writes ownerId / viewerIds on the numbers and their chats where they differ.
+ * [onlyId] = one number; [allChats] = check the chats of unchanged numbers too.
+ */
+async function refreshWaAccess({ onlyId = null, allChats = false } = {}) {
+  const db = admin.firestore();
+  const [numbers, usersSnap] = await Promise.all([
+    onlyId ? db.doc(`wa_numbers/${onlyId}`).get().then((d) => (d.exists ? [d] : [])) : db.collection('wa_numbers').get().then((s) => s.docs),
+    db.collection('users').select('role', 'extraRoles', 'active', 'kamId').get(),
+  ]);
+  const users = Object.fromEntries(usersSnap.docs.map((d) => [d.id, d.data()]));
+  let changed = 0;
+  for (const n of numbers) {
+    const want = waA.waAccess(n.get('ownerId') || null, users);
+    const same = waA.sameAccess(n.data(), want);
+    if (same && !allChats && !onlyId) continue;
+    if (!same) await n.ref.set(want, { merge: true });
+    const chats = await db.collection('wa_chats').where('phoneNumberId', '==', n.id).select('ownerId', 'viewerIds').get();
+    const stale = chats.docs.filter((c) => !waA.sameAccess(c.data(), want));
+    for (let i = 0; i < stale.length; i += 400) {
+      const batch = db.batch();
+      for (const c of stale.slice(i, i + 400)) batch.update(c.ref, want);
+      await batch.commit();
+    }
+    changed += stale.length;
+  }
+  return changed;
+}
+
+/** A person's KAM, role or active switch changed (or they were deleted). */
+exports.waAccessOnUser = onDocumentWritten({ document: 'users/{uid}', maxInstances: 1, timeoutSeconds: 300 }, async (event) => {
+  const b = event.data?.before?.exists ? event.data.before.data() : null;
+  const a = event.data?.after?.exists ? event.data.after.data() : null;
+  if (!waA.userAffectsWa(b, a)) return;
+  const n = await refreshWaAccess();
+  if (n) console.log('wa access', event.params.uid, n);
+});
 
 async function waGraph(path, body, token) {
   const res = await fetch(`${WA_GRAPH}/${path}`, {
@@ -5855,7 +5919,7 @@ async function waGraph(path, body, token) {
 }
 
 exports.waSend = onCall({ maxInstances: 5, secrets: [WA_TOKEN] }, async (req) => {
-  await requireWaUser(req);
+  const who = await requireWaUser(req);
   const chatId = String(req.data?.chatId || '');
   const text = String(req.data?.text || '').trim();
   if (!text) throw new HttpsError('invalid-argument', 'Write a message first');
@@ -5864,6 +5928,7 @@ exports.waSend = onCall({ maxInstances: 5, secrets: [WA_TOKEN] }, async (req) =>
   const chatRef = db.doc(`wa_chats/${chatId}`);
   const chat = await chatRef.get();
   if (!chat.exists) throw new HttpsError('not-found', 'Chat not found');
+  await requireWaWrite(who, chat.get('phoneNumberId'));
   const lastIn = chat.get('lastInAt')?.toMillis?.() ?? 0;
   if (Date.now() - lastIn > WA_WINDOW_MS) {
     throw new HttpsError('failed-precondition', 'window', { window: true });
@@ -5933,7 +5998,7 @@ async function waGraphGet(path, query) {
 
 /** {appId, configId} for the browser's pop-up; a developer may save a new configId. */
 exports.waSignupConfig = onCall({ maxInstances: 2, secrets: [WA_APP_ID] }, async (req) => {
-  await requireWaUser(req);
+  await requireWaManager(req);
   const ref = admin.firestore().doc('wa_settings/signup');
   const configId = req.data?.configId == null ? null : String(req.data.configId).trim();
   if (configId !== null) {
@@ -5948,7 +6013,7 @@ exports.waSignupConfig = onCall({ maxInstances: 2, secrets: [WA_APP_ID] }, async
 exports.waConnect = onCall(
   { maxInstances: 2, timeoutSeconds: 120, secrets: [WA_APP_ID, WA_APP_SECRET] },
   async (req) => {
-    await requireWaUser(req);
+    await requireWaManager(req);
     const d = req.data || {};
     const code = String(d.code || '');
     if (!code) throw new HttpsError('invalid-argument', 'The sign-up gave no code. Please try again.');
@@ -6017,13 +6082,14 @@ exports.waConnect = onCall(
       ownerId, connectedBy: req.auth.uid, connectedAt: now, connectSteps: steps,
       ...(coexistence ? { historyRequestedAt: now } : {}),
     }, { merge: true });
+    await refreshWaAccess({ onlyId: phoneNumberId });
     return { phoneNumberId, wabaId, display: fields.displayText || fields.display || '', verifiedName: fields.verifiedName || '', steps };
   },
 );
 
 /** Who uses a connected number (their chats are theirs). */
 exports.waSetNumberOwner = onCall({ maxInstances: 2 }, async (req) => {
-  await requireWaUser(req);
+  await requireWaManager(req);
   // Also the number's own name (`label`) and the ONE number that sends
   // news (`broadcast`), 2026-12-21 (user). Each key only when sent.
   const db = admin.firestore();
@@ -6050,6 +6116,7 @@ exports.waSetNumberOwner = onCall({ maxInstances: 2 }, async (req) => {
   if (!Object.keys(upd).length) return { ok: true };
   batch.update(ref, upd);
   await batch.commit();
+  if ('ownerId' in d) await refreshWaAccess({ onlyId: id });
   return { ok: true };
 });
 
@@ -6216,6 +6283,7 @@ exports.waCleanup = onSchedule(
       await batch.commit();
       events += snap.size;
     }
+    await refreshWaAccess({ allChats: true }); // puts right whatever a failed run left
     console.log('waCleanup', { messages, chats, events });
   },
 );
@@ -6241,7 +6309,7 @@ async function waUploadMedia(phoneNumberId, buf, mime, filename, token) {
 }
 
 exports.waForward = onCall({ maxInstances: 3, timeoutSeconds: 300, memory: '1GiB', secrets: [WA_TOKEN] }, async (req) => {
-  await requireWaUser(req);
+  const who = await requireWaUser(req);
   const db = admin.firestore();
   const bucket = admin.storage().bucket();
   const fromChatId = String(req.data?.chatId || '');
@@ -6249,6 +6317,9 @@ exports.waForward = onCall({ maxInstances: 3, timeoutSeconds: 300, memory: '1GiB
   const toIds = (Array.isArray(req.data?.toChatIds) ? req.data.toChatIds : []).map(String).slice(0, 20);
   const src = await db.doc(`wa_chats/${fromChatId}/messages/${msgId}`).get();
   if (!src.exists || src.get('deleted')) throw new HttpsError('not-found', 'Message not found');
+  if (!who.manager && !waA.mayRead(who, await waNumberData(fromChatId.split('_')[0]))) {
+    throw new HttpsError('permission-denied', 'This chat is not yours');
+  }
   const m = src.data();
   const media = m.media || null;
   const as = media ? wa.sendAs(m.type, media.savedMime || media.mime) : 'text';
@@ -6256,6 +6327,7 @@ exports.waForward = onCall({ maxInstances: 3, timeoutSeconds: 300, memory: '1GiB
   if (!media && !String(m.text || '').trim()) throw new HttpsError('failed-precondition', 'Only text, photos, videos, voice notes and documents can be forwarded');
 
   const snaps = toIds.length ? await db.getAll(...toIds.map((id) => db.doc(`wa_chats/${id}`))) : [];
+  for (const id of new Set(snaps.filter((c) => c.exists).map((c) => c.get('phoneNumberId')))) await requireWaWrite(who, id);
   const chats = {};
   snaps.forEach((c) => { if (c.exists) chats[c.id] = { ...c.data(), lastInAtMs: c.get('lastInAt')?.toMillis?.() ?? 0 }; });
   const t = wa.forwardTargets(fromChatId, toIds, chats, Date.now(), WA_WINDOW_MS);
@@ -6317,7 +6389,7 @@ exports.waForward = onCall({ maxInstances: 3, timeoutSeconds: 300, memory: '1GiB
 // the Cloud API can't take back a message on the customer's phone. A line
 // "deleted by … at …" stays in the chat so management sees something was removed.
 exports.waDeleteMessage = onCall({ maxInstances: 3 }, async (req) => {
-  await requireWaUser(req);
+  await requireWaManager(req);
   const db = admin.firestore();
   const chatId = String(req.data?.chatId || '');
   const ref = db.doc(`wa_chats/${chatId}/messages/${String(req.data?.msgId || '')}`);
@@ -6386,14 +6458,25 @@ async function waTemplateStatuses(wabaId, token) {
  * first makes the missing ones). Answers definitions + statuses + numbers.
  */
 exports.waTemplates = onCall({ maxInstances: 2, timeoutSeconds: 300, secrets: [WA_TOKEN, WA_APP_ID] }, async (req) => {
-  await requireWaUser(req);
+  const who = await requireWaUser(req);
   const db = admin.firestore();
-  const { numbers, accounts } = await waAccounts();
+  const { numbers: allNumbers, accounts } = await waAccounts();
   const create = req.data?.action === 'create';
+  if (create && !who.manager) throw new HttpsError('permission-denied', 'Only the management can do this');
+  // The sales team: only the numbers they send from, with the saved statuses
+  // (kept fresh by the webhook) instead of asking Meta.
+  const numbers = allNumbers.filter((n) => waA.mayWrite(who, n));
   const byWaba = {};
   const errors = [];
   let sampleImage = null;
-  for (const [wabaId, own] of Object.entries(accounts)) {
+  if (!who.manager) {
+    const saved = (await db.doc('wa_settings/templates').get()).get('byWaba') || {};
+    for (const { wabaId } of numbers) {
+      byWaba[wabaId] = Object.fromEntries(Object.entries(saved[wabaId] || {})
+        .map(([k, v]) => [k, { id: v.id ?? null, status: v.status ?? '', reason: v.reason ?? null }]));
+    }
+  }
+  for (const [wabaId, own] of who.manager ? Object.entries(accounts) : []) {
     const token = own || WA_TOKEN.value();
     try {
       let st = await waTemplateStatuses(wabaId, token);
@@ -6418,7 +6501,7 @@ exports.waTemplates = onCall({ maxInstances: 2, timeoutSeconds: 300, secrets: [W
     }
   }
   const now = admin.firestore.Timestamp.now();
-  if (Object.keys(byWaba).length) await db.doc('wa_settings/templates').set({ byWaba, at: now }, { merge: false });
+  if (who.manager && Object.keys(byWaba).length) await db.doc('wa_settings/templates').set({ byWaba, at: now }, { merge: false });
   return {
     templates: Object.entries(waT.TEMPLATES).map(([key, d]) => ({
       key, name: d.name, category: d.category, header: d.header, params: d.params, text: d.text, footer: waT.FOOTER,
@@ -6481,7 +6564,7 @@ async function waDeliver({ phoneNumberId, token, to, key, lang, params, file, by
     stub: admin.firestore.FieldValue.delete(), stubAt: admin.firestore.FieldValue.delete(),
   }, { merge: true });
   await chatRef.set({
-    phoneNumberId, waId: to, updatedAt: now, lastAt: now, lastText: wa.previewOf({ type, text }), lastDir: 'out', lastVia: 'crm',
+    phoneNumberId, waId: to, updatedAt: now, ...waA.chatAccess(await waNumberData(phoneNumberId)), lastAt: now, lastText: wa.previewOf({ type, text }), lastDir: 'out', lastVia: 'crm',
     messageCount: admin.firestore.FieldValue.increment(1),
     ...(chat.exists ? {} : { firstAt: now, unread: 0 }),
   }, { merge: true });
@@ -6503,7 +6586,7 @@ function waFileFrom(data, allowed) {
  * params, file {base64, mime 'application/pdf', name}, clientId?}.
  */
 exports.waSendTemplate = onCall({ maxInstances: 3, timeoutSeconds: 120, memory: '512MiB', secrets: [WA_TOKEN] }, async (req) => {
-  await requireWaUser(req);
+  const who = await requireWaUser(req);
   const d = req.data || {};
   const key = String(d.key || '');
   const def = waT.TEMPLATES[key];
@@ -6516,6 +6599,7 @@ exports.waSendTemplate = onCall({ maxInstances: 3, timeoutSeconds: 120, memory: 
   if (!to) throw new HttpsError('invalid-argument', 'That phone number has no WhatsApp form (mobile numbers with the country code)');
   const phoneNumberId = String(d.phoneNumberId || '');
   if (!(await admin.firestore().doc(`wa_numbers/${phoneNumberId}`).get()).exists) throw new HttpsError('not-found', 'That WhatsApp number is not connected');
+  await requireWaWrite(who, phoneNumberId);
   const file = waFileFrom(d.file, ['application/pdf']);
   const token = await waTokenFor(phoneNumberId);
   file.mediaId = await waUploadMedia(phoneNumberId, file.buf, file.mime, file.name, token);
@@ -6528,7 +6612,7 @@ exports.waSendTemplate = onCall({ maxInstances: 3, timeoutSeconds: 120, memory: 
  * in batches). Chats that pressed "Stop updates" are skipped.
  */
 exports.waSendNews = onCall({ maxInstances: 2, timeoutSeconds: 540, memory: '512MiB', secrets: [WA_TOKEN] }, async (req) => {
-  await requireWaUser(req);
+  await requireWaManager(req);
   const d = req.data || {};
   const phoneNumberId = String(d.phoneNumberId || '');
   if (!(await admin.firestore().doc(`wa_numbers/${phoneNumberId}`).get()).exists) throw new HttpsError('not-found', 'That WhatsApp number is not connected');
@@ -6562,15 +6646,20 @@ exports.waSendNews = onCall({ maxInstances: 2, timeoutSeconds: 540, memory: '512
 
 /** Opening a chat in WPC clears its unread count (no read receipt to the customer yet). */
 exports.waMarkRead = onCall({ maxInstances: 5 }, async (req) => {
-  await requireWaUser(req);
+  const who = await requireWaUser(req);
   // One chat, or several ("Mark all as read", 2026-12-22).
   const ids = [...new Set((Array.isArray(req.data?.chatIds) ? req.data.chatIds : [req.data?.chatId]).map((x) => String(x || '')))]
     .filter((id) => id && !id.includes('/')).slice(0, 300);
   if (!ids.length) throw new HttpsError('invalid-argument', 'chatId');
   const db = admin.firestore();
   const snaps = await db.getAll(...ids.map((id) => db.doc(`wa_chats/${id}`)));
+  // A KAM looking at a team member's chat never clears that person's badge.
+  const own = new Map();
+  for (const id of new Set(snaps.filter((c) => c.exists).map((c) => c.get('phoneNumberId')))) {
+    own.set(id, who.manager || waA.mayWrite(who, await waNumberData(id)));
+  }
   const batch = db.batch();
-  for (const d of snaps) if (d.get('unread')) batch.update(d.ref, { unread: 0 });
+  for (const d of snaps) if (d.get('unread') && own.get(d.get('phoneNumberId'))) batch.update(d.ref, { unread: 0 });
   await batch.commit();
   return { ok: true };
 });

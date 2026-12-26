@@ -3867,15 +3867,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mrScore => 'النقاط';
 
   @override
-  String mrHowScored(
-    int target,
-    int efficiency,
-    int clients,
-    int newClients,
-    int first,
-  ) {
-    return 'النقاط من 100: الهدف $target نقطة (النسبة المحققة حتى 100%؛ بدون هدف يُقارن بالأكثر نشاطًا)، الكفاءة $efficiency، العملاء الذين زارهم $clients، العملاء الجدد $newClients والزيارات الأولى $first (كل منها مقارنة بالأفضل في الفريق).';
-  }
+  String get mrHowScored =>
+      'النقاط من 100: كل جزء يعطي نقاطه × نسبة تحقيق الهدف، حتى 100%.';
 
   @override
   String get mrTargetAchieved => 'تحقق الهدف';
@@ -4063,7 +4056,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get scoreInfoIntro =>
-      'يحصل كل مندوب مبيعات على 100 نقطة كحد أقصى من خمسة أجزاء. الترتيب حسب النقاط، والنقاط المتساوية تتشارك المرتبة. مدراء الحسابات لا يدخلون الترتيب.';
+      'حتى 100 نقطة. كل جزء يعطي نقاطه × المحقق ÷ الهدف، حتى حده الأقصى. الأهداف شهرية وتنخفض مع الفترات الأقصر والعطل والإجازات. النقاط المتساوية تتشارك المرتبة، ومدراء الحسابات مرتبون فيما بينهم بأهدافهم الخاصة.';
 
   @override
   String get scoreInfoPart => 'الجزء';
@@ -4078,28 +4071,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get scoreInfoPoints => 'النقاط';
 
   @override
-  String get scorePartTargetHow =>
-      '(الزيارات + المكالمات) ÷ الهدف، حتى 100%. بدون هدف: مقارنة بأكثر مندوب نشاطًا.';
-
-  @override
-  String get scorePartEfficiencyHow =>
-      'متوسط كفاءة الأيام التي فيها زيارتان أو أكثر (انظر المسارات).';
-
-  @override
-  String get scorePartClientsHow =>
-      'العملاء الذين تمت زيارتهم أو الاتصال بهم، مقارنة بالمندوب الأعلى.';
-
-  @override
-  String get scorePartNewHow =>
-      'العملاء الجدد الذين أضافهم أو استُوردوا له، مقارنة بالأعلى.';
-
-  @override
-  String get scorePartFirstHow =>
-      'العملاء الذين زيروا لأول مرة، مقارنة بالأعلى.';
-
-  @override
   String get scoreInfoExample =>
-      'مثال: 54 زيارة ومكالمة مع هدف 60 = 90%، أي 0.9 × 35 = 31.5 نقطة. و10 زيارات أولى بينما الأفضل 20: 0.5 × 10 = 5 نقاط.';
+      'مثال: 216 زيارة ومكالمة مع هدف 240 = 90%، أي 0.9 × 30 = 27 نقطة. تُحدد النقاط والأهداف في إعدادات التطبيق ← النقاط.';
 
   @override
   String scoreFor(String name, String points) {
@@ -4114,7 +4087,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get kamSectionNote =>
-      'مرتبون فيما بينهم بنفس نقاط مندوبي المبيعات (زياراتهم ومكالماتهم الخاصة). الزيارات مع فريقهم والفريق (زيارات ومكالمات مندوبيهم) معروضة ولا تدخل في النقاط.';
+      'مرتبون فيما بينهم بنفس نقاط مندوبي المبيعات (زياراتهم ومكالماتهم ومبيعاتهم الخاصة) وبأهدافهم الخاصة. الزيارات مع فريقهم والفريق (زيارات ومكالمات مندوبيهم) معروضة ولا تدخل في النقاط.';
 
   @override
   String get kamVisitsWithTeam => 'زيارات مع فريقه';
@@ -6798,6 +6771,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get overtimeDays => 'عمل إضافي في يوم محدد';
+
+  @override
+  String get overtimeDaysArchived => 'المؤرشفة';
+
+  @override
+  String get overtimeDaysArchivedHelp =>
+      'تنتقل أيام العمل الإضافي إلى هنا تلقائيًا بعد يوم واحد من انتهائها.';
+
+  @override
+  String get overtimeDaysArchivedNone => 'لا يوجد شيء مؤرشف بعد.';
+
+  @override
+  String get overtimeDaysOlder => 'عرض الأقدم';
 
   @override
   String get overtimeDaysHelp =>
@@ -9547,6 +9533,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get odooStatementPdf => 'كشف الحساب PDF';
+
+  @override
+  String get odooStJournal => 'دفتر اليومية';
+
+  @override
+  String get odooStDueDate => 'تاريخ الاستحقاق';
+
+  @override
+  String get odooStMatching => 'المطابقة';
+
+  @override
+  String get odooStTaxId => 'الرقم الضريبي';
+
+  @override
+  String get odooStPartner => 'الشريك';
+
+  @override
+  String get odooStPeriod => 'الفترة';
+
+  @override
+  String get odooStCurrency => 'العملة';
 
   @override
   String get odooStatementTitle => 'كشف حساب';
@@ -14397,4 +14404,158 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pmOpenGoogleMaps => 'خرائط Google';
+
+  @override
+  String get waNoNumberForYou =>
+      'لم يُربط لك رقم واتساب تابع للشركة بعد. اطلب من مديرك ربطه.';
+
+  @override
+  String waViewOnly(String name) {
+    return 'يمكنك قراءة هذه المحادثة فقط. الرد من هذا الرقم متاح لمستخدمه: $name.';
+  }
+
+  @override
+  String get scoreTime => 'الوقت مع العملاء';
+
+  @override
+  String get scoreSalesValue => 'قيمة المبيعات';
+
+  @override
+  String get scoreOrders => 'أوامر البيع';
+
+  @override
+  String get scoreVisitsHow =>
+      'الزيارات + المكالمات ÷ الهدف. الهدف المحدد في صفحة المستخدم له الأولوية.';
+
+  @override
+  String get scoreTimeHow => 'الساعات لدى العملاء حسب GPS ÷ الهدف.';
+
+  @override
+  String get scoreNewClientsHow =>
+      'العملاء الذين أضافهم ولهم زيارة أو مكالمة أو طلب ÷ الهدف.';
+
+  @override
+  String get scoreSalesValueHow =>
+      'الطلبات المؤكدة لعملائه بالريال قبل الضريبة ÷ الهدف.';
+
+  @override
+  String get scoreOrdersHow => 'عدد الطلبات المؤكدة لعملائه ÷ الهدف.';
+
+  @override
+  String get scoreTimeHours => 'الوقت مع العملاء (ساعات)';
+
+  @override
+  String get scoreSalesValueSar => 'قيمة المبيعات (ريال قبل الضريبة)';
+
+  @override
+  String get scoreSettings => 'النقاط';
+
+  @override
+  String get scoreSettingsSubtitle => 'نقاط التقارير وأهدافها الشهرية';
+
+  @override
+  String get scorePoints => 'النقاط';
+
+  @override
+  String get scorePointsHelp =>
+      'نقاط كل جزء عند تحقيق هدفه. يجب أن يكون المجموع 100؛ و0 يلغي الجزء.';
+
+  @override
+  String scorePointsTotal(int n) {
+    return 'المجموع: $n من 100';
+  }
+
+  @override
+  String get scoreTargets => 'الأهداف الشهرية';
+
+  @override
+  String get scoreTargetsHelp =>
+      'المطلوب في شهر عمل كامل للحصول على كل النقاط. الفترات الأقصر والعطل والإجازات تخفض الأهداف.';
+
+  @override
+  String get scorePersonSales => 'هدف المبيعات لكل شخص';
+
+  @override
+  String get scorePersonSalesHelp =>
+      'ريال شهريًا قبل الضريبة. فارغ = الهدف الشهري أعلاه.';
+
+  @override
+  String get scoreDoneTarget => 'المحقق / الهدف';
+
+  @override
+  String scoreNoSales(int max) {
+    return 'ليس لديك صلاحية على أوامر البيع، لذلك النقاط من $max.';
+  }
+
+  @override
+  String get rsTitle => 'أوامر البيع حسب المندوب';
+
+  @override
+  String get rsHelp =>
+      'يُحتسب البيع لمندوب العميل في WPC CRM يوم الطلب، أيًا كان الاسم في أودو.';
+
+  @override
+  String get rsCrmSalesperson => 'المندوب في WPC';
+
+  @override
+  String get rsOdooSalesperson => 'المندوب في أودو';
+
+  @override
+  String get rsNobody => 'لا أحد';
+
+  @override
+  String get rsSame => 'متطابق';
+
+  @override
+  String get rsDifferent => 'مختلف في أودو';
+
+  @override
+  String get rsNoOwner => 'العميل بلا مندوب';
+
+  @override
+  String get rsNoClient => 'غير مرتبط بعميل في WPC';
+
+  @override
+  String rsIssuesCount(int n) {
+    return 'للمراجعة ($n)';
+  }
+
+  @override
+  String get rsNoAccess => 'ليس لديك صلاحية على أوامر البيع.';
+
+  @override
+  String rsWarning(int n, String value) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n طلبات',
+      one: 'طلب واحد',
+    );
+    return '$_temp0 باسم آخر في أودو ($value ريال)';
+  }
+
+  @override
+  String rsUnassigned(int n, String value) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n طلبات',
+      one: 'طلب واحد',
+    );
+    return '$_temp0 لا تُحتسب لأحد ($value ريال)';
+  }
+
+  @override
+  String rsOrdersShort(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n طلبات',
+      one: 'طلب واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rsColumn => 'المبيعات (ريال)';
 }

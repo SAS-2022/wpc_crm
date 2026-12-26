@@ -4,7 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/ltr_phone.dart';
 import '../../core/saving.dart';
+import 'wa_chat.dart' show waQuery;
 import 'wa_signup.dart';
 
 /// WhatsApp numbers connected to WPC (2026-12-20): `wa_numbers/{phoneNumberId}`,
@@ -94,7 +96,9 @@ class WaConnectStep {
 
 /// Numbers with a number first sorted by what's shown.
 final waNumbersProvider = StreamProvider<List<WaNumber>>((ref) {
-  return FirebaseFirestore.instance.collection('wa_numbers').snapshots().map((s) {
+  final q = waQuery(ref, 'wa_numbers');
+  if (q == null) return Stream.value(const []);
+  return q.snapshots().map((s) {
     final list = [for (final d in s.docs) WaNumber.fromMap(d.id, d.data())];
     list.sort((a, b) => a.shownNumber.compareTo(b.shownNumber));
     return list;
@@ -235,7 +239,7 @@ String waNumberLabel(WaNumber n, String Function(String uid) nameOf) {
 
 /// The number as written (+966 50 …), else '+' and the digits.
 String waNumberPhone(WaNumber n) =>
-    n.displayText.isNotEmpty ? n.displayText : (n.display.isNotEmpty ? '+${n.display}' : n.id);
+    ltrPhone(n.shownNumber);
 
 /// Unread messages per number (chat list switcher badges).
 Map<String, int> waUnreadByNumber(Iterable<({String phoneNumberId, int unread})> chats) {

@@ -6,12 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
-import '../../core/app_user.dart';
+import '../../core/ltr_phone.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../clients/client.dart';
 import '../clients/clients_repository.dart';
+import 'wa_access.dart';
 import 'wa_chat.dart';
+import 'wa_numbers.dart' show waNumbersProvider;
 import 'wa_templates.dart';
 
 /// "Send on WhatsApp" for a quotation, invoice or statement (2026-12-21).
@@ -46,7 +48,7 @@ String waMoney(double v, String currency) =>
 String waDay(DateTime? d) =>
     d == null ? '' : '${'${d.day}'.padLeft(2, '0')}/${'${d.month}'.padLeft(2, '0')}/${d.year}';
 
-/// The button; shown only to whoever may use WhatsApp (the developer for now).
+/// The button; shown to whoever has a WhatsApp number to send from.
 class WaSendDocButton extends ConsumerWidget {
   const WaSendDocButton({super.key, required this.request, this.enabled = true});
 
@@ -55,7 +57,11 @@ class WaSendDocButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!seesOdoo(ref.watch(currentUserProvider).value)) return const SizedBox.shrink();
+    final me = ref.watch(currentUserProvider).value;
+    if (!managesWhatsapp(me) &&
+        !(ref.watch(waNumbersProvider).value ?? const []).any((n) => writesFromWa(me, n.ownerId))) {
+      return const SizedBox.shrink();
+    }
     final l10n = AppLocalizations.of(context);
     return OutlinedButton.icon(
       onPressed: enabled ? () => showWaSendDocDialog(context, request()) : null,
@@ -126,7 +132,7 @@ class _SendDocDialogState extends ConsumerState<_SendDocDialog> {
     final known = client == null ? const <({String waId, String label})>[] : clientWaNumbers(client);
     final numbers = [
       // The chat's number, also when the client has it written another way.
-      if (chatTo != null && !known.any((n) => n.waId == chatTo)) (waId: chatTo, label: '+$chatTo'),
+      if (chatTo != null && !known.any((n) => n.waId == chatTo)) (waId: chatTo, label: ltrPhone('+$chatTo')),
       ...known,
     ];
     _to ??= numbers.isEmpty ? '' : numbers.first.waId;

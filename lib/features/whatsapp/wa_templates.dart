@@ -5,6 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 
+import '../../core/ltr_phone.dart';
 import '../../core/saving.dart';
 import '../clients/client.dart';
 
@@ -104,7 +105,7 @@ class WaNumberInfo {
 
   String get label => [
         if (name.isNotEmpty) name else if (verifiedName.isNotEmpty) verifiedName,
-        '+$display',
+        ltrPhone('+$display'),
       ].join(' · ');
 }
 
@@ -191,7 +192,7 @@ List<({String waId, String label})> clientWaNumbers(Client c) {
   final seen = <String>{};
   void add(String raw, String who) {
     final id = waIdFromPhone(raw);
-    if (id.isNotEmpty && seen.add(id)) out.add((waId: id, label: who.isEmpty ? '+$id' : '$who · +$id'));
+    if (id.isNotEmpty && seen.add(id)) out.add((waId: id, label: who.isEmpty ? ltrPhone('+$id') : '$who · ${ltrPhone('+$id')}'));
   }
 
   add(c.mobile, c.contactPerson);
@@ -304,7 +305,7 @@ Future<WaNewsResult> sendWaNews({
         out.notApproved++;
       } else {
         out.failed++;
-        out.errors.add('+${m['to']}: ${m['error']}');
+        out.errors.add('${ltrPhone('+${m['to']}')}: ${m['error']}');
       }
     }
     onProgress?.call(i + batch.length);

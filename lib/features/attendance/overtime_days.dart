@@ -56,16 +56,30 @@ class OvertimeDay {
 
 final _days = FirebaseFirestore.instance.collection('overtime_days');
 
-/// Overtime days from 30 days ago on (managers / HR; the screen keeps
+/// The first day still on the "Overtime on a day" list: yesterday. Earlier
+/// ones are archived by themselves (2026-12-22, user: one day after the
+/// overtime was done), nothing is moved or deleted.
+String overtimeDaysFrom(DateTime now) => attendanceDay(DateTime(now.year, now.month, now.day - 1));
+
+/// Overtime days from yesterday on (managers / HR; the screen keeps
 /// the people the viewer may set overtime for).
 final overtimeDaysProvider = StreamProvider<List<OvertimeDay>>((ref) {
-  final from = attendanceDay(DateTime.now().subtract(const Duration(days: 30)));
+  final from = overtimeDaysFrom(DateTime.now());
   return _days
       .where('date', isGreaterThanOrEqualTo: from)
       .orderBy('date')
       .snapshots()
       .map((s) => s.docs.map(OvertimeDay.fromDoc).toList());
 });
+
+/// Archived overtime days, latest first; the argument = how many to read.
+/// Read only while the archive is open.
+final archivedOvertimeDaysProvider = StreamProvider.autoDispose.family<List<OvertimeDay>, int>((ref, limit) => _days
+    .where('date', isLessThan: overtimeDaysFrom(DateTime.now()))
+    .orderBy('date', descending: true)
+    .limit(limit)
+    .snapshots()
+    .map((s) => s.docs.map(OvertimeDay.fromDoc).toList()));
 
 /// The signed-in person's overtime day for today, if a manager allowed one.
 final myOvertimeDayTodayProvider = StreamProvider<OvertimeDay?>((ref) {

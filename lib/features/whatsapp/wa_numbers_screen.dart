@@ -389,7 +389,7 @@ class _NumberCard extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (n.label.isNotEmpty) Text(n.label, style: theme.textTheme.titleMedium),
                 Text(
-                  [n.shownNumber, n.verifiedName].where((s) => s.isNotEmpty).join(' · '),
+                  [waNumberPhone(n), n.verifiedName].where((s) => s.isNotEmpty).join(' · '),
                   style: n.label.isNotEmpty ? theme.textTheme.bodyMedium : theme.textTheme.titleMedium,
                 ),
               ]),

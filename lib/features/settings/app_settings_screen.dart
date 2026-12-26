@@ -56,6 +56,7 @@ class AppSettingsScreen extends ConsumerWidget {
           number(Icons.portable_wifi_off, AppSetting.offlineAlertMin),
           header(l10n.settingsSectionClients),
           page(Icons.timelapse, l10n.visitFrequency, '/visit-rules'),
+          page(Icons.emoji_events_outlined, l10n.scoreSettings, '/settings/score', subtitle: l10n.scoreSettingsSubtitle),
           page(Icons.menu_book_outlined, l10n.givenItemsSettings, '/given-items'),
           page(Icons.sell_outlined, l10n.clientTags, '/client-tags'),
           page(Icons.place_outlined, l10n.locationTypes, '/location-types'),

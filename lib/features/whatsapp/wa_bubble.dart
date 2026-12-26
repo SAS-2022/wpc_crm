@@ -65,16 +65,18 @@ class _WaBubbleState extends State<WaBubble> {
       value: v,
       child: ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: Icon(i), title: Text(t)),
     );
+    final items = [
+      if (widget.actions.canReply) item('reply', Icons.reply, l10n.waReply),
+      if (m.forwardable) item('forward', Icons.forward, l10n.waForward),
+      if (m.text.isNotEmpty) item('copy', Icons.copy, l10n.waCopy),
+      if (m.mediaPath.isNotEmpty) item('download', Icons.download, l10n.waDownload),
+      if (widget.actions.canDelete) item('delete', Icons.delete_outline, l10n.waDelete),
+    ];
+    if (items.isEmpty) return; // showMenu needs at least one
     final pick = await showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(p.dx, p.dy, overlay.size.width - p.dx, overlay.size.height - p.dy),
-      items: [
-        item('reply', Icons.reply, l10n.waReply),
-        if (m.forwardable) item('forward', Icons.forward, l10n.waForward),
-        if (m.text.isNotEmpty) item('copy', Icons.copy, l10n.waCopy),
-        if (m.mediaPath.isNotEmpty) item('download', Icons.download, l10n.waDownload),
-        item('delete', Icons.delete_outline, l10n.waDelete),
-      ],
+      items: items,
     );
     if (!mounted) return;
     switch (pick) {

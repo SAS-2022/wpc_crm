@@ -10,6 +10,8 @@ import '../clients/client.dart';
 import '../home/stats_widgets.dart';
 import 'report_pdf.dart';
 import 'report_ranking.dart';
+import 'score.dart';
+import 'score_widgets.dart';
 import 'report_sections_view.dart' show ReportCard;
 
 /// Rank badge: gold, silver, bronze, then plain.
@@ -252,16 +254,10 @@ Widget targetVerdict(BuildContext context, RankedPerson p) {
 }
 
 /// How the score is made; with [person], their points per part too.
-Future<void> showScoreInfo(BuildContext context, {RankedPerson? person}) {
+Future<void> showScoreInfo(BuildContext context, {RankedPerson? person, required ScoreSettings settings}) {
   final l10n = AppLocalizations.of(context);
   final theme = Theme.of(context);
-  final parts = [
-    (ScorePart.target, l10n.target, l10n.scorePartTargetHow),
-    (ScorePart.efficiency, l10n.efficiency, l10n.scorePartEfficiencyHow),
-    (ScorePart.clients, l10n.mrClientsVisited, l10n.scorePartClientsHow),
-    (ScorePart.newClients, l10n.mrNewClients, l10n.scorePartNewHow),
-    (ScorePart.firstVisits, l10n.mrFirstVisits, l10n.scorePartFirstHow),
-  ];
+  final parts = person?.scoreLines.keys ?? ScorePart.values;
   Widget cell(String text, {bool bold = false, TextAlign? align}) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         child: Text(text, textAlign: align, style: bold ? const TextStyle(fontWeight: FontWeight.w600) : null),
@@ -271,7 +267,7 @@ Future<void> showScoreInfo(BuildContext context, {RankedPerson? person}) {
     builder: (context) => AlertDialog(
       title: Text(l10n.scoreInfoTitle),
       content: SizedBox(
-        width: 560,
+        width: 680,
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             if (person != null) ...[
@@ -294,7 +290,7 @@ Future<void> showScoreInfo(BuildContext context, {RankedPerson? person}) {
                 0: const IntrinsicColumnWidth(),
                 1: const IntrinsicColumnWidth(),
                 2: const FlexColumnWidth(),
-                if (person != null) 3: const IntrinsicColumnWidth(),
+                if (person != null) ...{3: const IntrinsicColumnWidth(), 4: const IntrinsicColumnWidth()},
               },
               defaultVerticalAlignment: TableCellVerticalAlignment.middle,
               border: TableBorder(horizontalInside: BorderSide(color: theme.dividerColor)),
@@ -305,19 +301,26 @@ Future<void> showScoreInfo(BuildContext context, {RankedPerson? person}) {
                     cell(l10n.scoreInfoPart, bold: true),
                     cell(l10n.scoreInfoMax, bold: true, align: TextAlign.center),
                     cell(l10n.scoreInfoHow, bold: true),
-                    if (person != null) cell(l10n.scoreInfoPoints, bold: true, align: TextAlign.center),
+                    if (person != null) ...[
+                      cell(l10n.scoreDoneTarget, bold: true, align: TextAlign.center),
+                      cell(l10n.scoreInfoPoints, bold: true, align: TextAlign.center),
+                    ],
                   ],
                 ),
-                for (final (part, label, how) in parts)
+                for (final part in parts)
                   TableRow(children: [
-                    cell(label, bold: true),
-                    cell('${scoreWeights[part]}', align: TextAlign.center),
-                    cell(how),
-                    if (person != null) cell(person.scoreParts[part]!.toStringAsFixed(1), bold: true, align: TextAlign.center),
+                    cell(scorePartLabel(l10n, part), bold: true),
+                    cell('${settings.weights[part]}', align: TextAlign.center),
+                    cell(scorePartHow(l10n, part)),
+                    if (person != null) ...[
+                      cell(scoreDoneOfTarget(part, person.scoreLines[part]!), align: TextAlign.center),
+                      cell(person.scoreLines[part]!.points.toStringAsFixed(1), bold: true, align: TextAlign.center),
+                    ],
                   ]),
               ],
             ),
             const SizedBox(height: 12),
+            if (person != null && person.sales == null) Text(l10n.scoreNoSales(person.scoreMax)),
             Text(l10n.scoreInfoExample, style: theme.textTheme.bodySmall),
           ]),
         ),

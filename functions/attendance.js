@@ -199,12 +199,18 @@ function deriveDay(events, o) {
   // Not allowed to leave, left before the end and away longer than the grace time at [t].
   const awayTooLong = (t) => !o.leavesSite && s.checkInAt !== null && !s.closed && !s.inside
     && s.lastExitAt !== null && s.lastExitAt < o.endMs && t >= fromStart(s.lastExitAt) + graceMs + allowanceMs;
-  const drive = o.drive && typeof o.drive.startAt === 'number' ? o.drive : null;
+  const driven = o.drive && typeof o.drive.startAt === 'number' ? o.drive : null;
+  // Overtime day allowed by a manager and the drive ended at a work site
+  // (2026-12-22, Alaa 20 Dec: back at 17:10, stayed until 20:18, got 10 min):
+  // they work on there, so the day goes on from the arrival like anyone's.
+  const resumeAt = otDay && driven && driven.place === 'site' && typeof driven.endAt === 'number' ? driven.endAt : null;
+  const drive = resumeAt === null ? driven : null;
+  if (resumeAt !== null) events = [...events, { type: 'in', at: resumeAt, siteId: null }];
   // Overtime started ("Start overtime") / declined.
   let confirmedAt = null, declined = false;
   const sorted = [...events].filter((e) => typeof e.at === 'number')
     // Driving overtime: only a check-out counts after it started.
-    .filter((e) => !drive || e.at <= drive.startAt || e.type === 'checkOut' || e.type === 'hrOut')
+    .filter((e) => !driven || e.at <= driven.startAt || (resumeAt !== null && e.at >= resumeAt) || e.type === 'checkOut' || e.type === 'hrOut')
     .sort((a, b) => a.at - b.at);
   for (const e of sorted) {
     if (awayTooLong(e.at)) { close(s.lastExitAt, 'leftSite'); outSince = null; }
@@ -224,7 +230,8 @@ function deriveDay(events, o) {
         // Back after the day closed: a manual check-in opens it again, and so
         // does arriving before the end after being checked out for leaving.
         const back = e.type !== 'in' || (s.checkOutType === 'leftSite' && e.at < o.endMs)
-          || (otDayOff && s.checkOutType === 'left');
+          // Overtime day allowed: coming back to a site goes on with it.
+          || (otDay !== null && ['left', 'leftSite', 'endOfDay'].includes(s.checkOutType));
         if (!back) { s.inside = true; enter(e); continue; }
         reopen(e.at);
       }

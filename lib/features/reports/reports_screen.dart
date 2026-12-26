@@ -28,7 +28,10 @@ import 'report_pdf.dart';
 import 'report_ranking.dart';
 import 'report_ranking_view.dart';
 import 'report_sections_view.dart';
+import 'report_sales_screen.dart';
 import 'reports_data.dart';
+import 'sales_credit.dart';
+import 'score.dart';
 
 enum _Period { thisMonth, lastMonth, custom }
 
@@ -176,11 +179,28 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     bool isOffDay(String uid, String day) {
       final date = DateTime.tryParse(day);
       if (date == null) return false;
+      // Days before they joined aren't theirs to work (score targets).
+      final joined = teamById[uid]?.joiningDate;
+      if (joined != null && day.compareTo(joined) < 0) return true;
       final days = (teamById[uid]?.scheduleOr(workHours) ?? workHours).days;
       return !days.contains(date.weekday) || holidays.contains(day) || (leaveDays[uid]?.contains(day) ?? false);
     }
 
-    List<RankedPerson>? rank(List<PersonReport> reports) => before.value == null
+    bool isScheduled(String uid, DateTime day) =>
+        (teamById[uid]?.scheduleOr(workHours) ?? workHours).days.contains(day.weekday);
+
+    // Sales orders count for the client's salesperson in WPC (user
+    // 2026-12-26), within the viewer's Sales access.
+    final settings = ref.watch(scoreSettingsProvider).value ?? ScoreSettings.defaults;
+    final salesVisible = ref.watch(reportSalesVisibleProvider);
+    final orders = ref.watch(reportOrdersProvider(_range.months.join(',')));
+    final credits = !salesVisible || orders.hasError
+        ? null
+        : creditSales(orders: orders.value ?? const [], clients: clientsById.values, users: users, range: _range);
+    final waiting = before.value == null || (salesVisible && !orders.hasValue && !orders.hasError);
+    final nobody = credits == null ? const PersonSales() : salesOf(credits, null);
+
+    List<RankedPerson>? rank(List<PersonReport> reports) => waiting
         ? null
         : rankPeople(
             reports: reports,
@@ -191,6 +211,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             newClientsFrom: clients,
             routing: teamRouting,
             isOffDay: isOffDay,
+            isScheduled: isScheduled,
+            settings: settings,
+            credits: credits,
           );
     final ranked = rank(teamReports);
     final shown = ranked?.where((p) => ids.contains(p.report.user.id)).toList();
@@ -254,6 +277,20 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           ask: ask,
         );
 
+    final scoreButtons = Row(mainAxisSize: MainAxisSize.min, children: [
+      IconButton(
+        tooltip: l10n.scoreInfoTitle,
+        icon: const Icon(Icons.info_outline),
+        onPressed: () => showScoreInfo(context, settings: settings),
+      ),
+      if (me.can.isAdmin)
+        IconButton(
+          tooltip: l10n.scoreSettings,
+          icon: const Icon(Icons.tune),
+          onPressed: () => context.push('/settings/score'),
+        ),
+    ]);
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.reports), actions: [
         TextButton.icon(
@@ -299,20 +336,28 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           const SizedBox(height: 4),
           Text(rangeLabel, style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           const SizedBox(height: 12),
+          if (orders.hasError)
+            Text(l10n.errorWithMessage('${orders.error}'), style: TextStyle(color: theme.colorScheme.error)),
+          if (nobody.orders > 0 && _person == null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                icon: Icon(Icons.warning_amber_rounded, color: Colors.orange.shade800),
+                label: Text(l10n.rsUnassigned(nobody.orders, _whole(nobody.value))),
+                onPressed: () => context.push(reportSalesPath(_range, who: noOneSales)),
+              ),
+            ),
           if (shown == null || shown.isNotEmpty || !hasKams)
             _Section(
               title: l10n.salesExecutivesSection,
               icon: Icons.groups,
-              trailing: IconButton(
-                tooltip: l10n.scoreInfoTitle,
-                icon: const Icon(Icons.info_outline),
-                onPressed: () => showScoreInfo(context),
-              ),
+              trailing: scoreButtons,
               child: shown == null
                   ? const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
                   : _TeamTable(
                       people: shown,
                       range: _range,
+                      settings: settings,
                       onSelect: (id) => setState(() => _person = id),
                       onPdf: (p) => download([p], ask: false),
                     ),
@@ -322,11 +367,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             _Section(
               title: l10n.kamSection,
               icon: Icons.supervisor_account,
-              trailing: IconButton(
-                tooltip: l10n.scoreInfoTitle,
-                icon: const Icon(Icons.info_outline),
-                onPressed: () => showScoreInfo(context),
-              ),
+              trailing: scoreButtons,
               child: shownKams == null
                   ? const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
                   : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -338,6 +379,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       _TeamTable(
                         people: shownKams,
                         range: _range,
+                        settings: settings,
                         kamTeams: kamTeams,
                         onSelect: (id) => setState(() => _person = id),
                         onPdf: (p) => download([p], ask: false),
@@ -466,8 +508,8 @@ Widget _twoLines(BuildContext context, Widget main, String? detail) {
   ]);
 }
 
-/// Whole km with thousands separators.
-String _km(double km) => NumberFormat.decimalPattern().format(km.round());
+/// A whole number (km, SAR) with thousands separators.
+String _whole(double km) => NumberFormat.decimalPattern().format(km.round());
 
 /// A column heading that wraps onto two lines instead of widening the table.
 DataColumn _column(String label, double width, void Function(int, bool)? onSort, {bool numeric = true}) => DataColumn(
@@ -479,7 +521,7 @@ DataColumn _column(String label, double width, void Function(int, bool)? onSort,
 /// Sales executives, ranked, sortable by any column, with a total row.
 /// Related numbers share a cell so it fits a screen without scrolling.
 class _TeamTable extends StatefulWidget {
-  const _TeamTable({required this.people, required this.range, required this.onSelect, required this.onPdf, this.kamTeams});
+  const _TeamTable({required this.people, required this.range, required this.settings, required this.onSelect, required this.onPdf, this.kamTeams});
 
   final List<RankedPerson> people;
 
@@ -487,6 +529,7 @@ class _TeamTable extends StatefulWidget {
   /// team, plus a Team column (members, their visits + calls).
   final Map<String, KamTeamNumbers>? kamTeams;
   final StatsRange range;
+  final ScoreSettings settings;
   final ValueChanged<String> onSelect;
   final ValueChanged<RankedPerson> onPdf;
 
@@ -504,6 +547,7 @@ class _TeamTableState extends State<_TeamTable> {
   late final _sortKeys = <Comparable<Object> Function(RankedPerson)>[
     (p) => p.rank,
     (p) => p.score,
+    (p) => p.sales?.value ?? -1,
     (p) => p.report.contacts,
     (p) => p.workDays,
     (p) => p.report.clientsVisited,
@@ -538,6 +582,7 @@ class _TeamTableState extends State<_TeamTable> {
       });
     int sum(int Function(RankedPerson) f) => rows.fold(0, (s, r) => s + f(r));
     final target = rows.fold<double>(0, (s, r) => s + r.report.target);
+    final warned = rows.any((p) => (p.sales?.otherOrders ?? 0) > 0);
     final bold = theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold);
 
     void sort(int column, bool ascending) => setState(() {
@@ -583,6 +628,7 @@ class _TeamTableState extends State<_TeamTable> {
             columns: [
               _column(l10n.person, 150, sort, numeric: false),
               _column(l10n.mrScore, 48, sort),
+              _column(l10n.rsColumn, 84, sort),
               _column(l10n.visitsPlusCalls, 92, sort),
               _column(l10n.mrWorkDays, 56, sort),
               _column(l10n.clientsVisitedColumn, 120, sort),
@@ -601,6 +647,19 @@ class _TeamTableState extends State<_TeamTable> {
                   onSelectChanged: (_) => widget.onSelect(p.report.user.id),
                   cells: [
                     DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
+                      // Orders of their clients under another name in Odoo.
+                      if (warned)
+                        SizedBox(
+                          width: 32,
+                          child: (p.sales?.otherOrders ?? 0) == 0
+                              ? null
+                              : IconButton(
+                                  padding: EdgeInsets.zero,
+                                  tooltip: l10n.rsWarning(p.sales!.otherOrders, _whole(p.sales!.otherValue)),
+                                  icon: Icon(Icons.warning_amber_rounded, size: 20, color: Colors.orange.shade800),
+                                  onPressed: () => context.push(reportSalesPath(widget.range, who: p.report.user.id)),
+                                ),
+                        ),
                       RankBadge(p.rank, size: 24),
                       const SizedBox(width: 8),
                       ConstrainedBox(
@@ -618,8 +677,11 @@ class _TeamTableState extends State<_TeamTable> {
                           decorationStyle: TextDecorationStyle.dotted,
                         ),
                       ),
-                      onTap: () => showScoreInfo(context, person: p),
+                      onTap: () => showScoreInfo(context, person: p, settings: widget.settings),
                     ),
+                    DataCell(p.sales == null
+                        ? const Text('–')
+                        : _twoLines(context, Text(_whole(p.sales!.value)), l10n.rsOrdersShort(p.sales!.orders))),
                     DataCell(visitsCell(p)),
                     DataCell(Text('${p.workDays}')),
                     DataCell(_twoLines(
@@ -644,7 +706,7 @@ class _TeamTableState extends State<_TeamTable> {
                     ),
                     DataCell(_twoLines(
                       context,
-                      Text(p.distanceKm == null ? '–' : l10n.mrKm(_km(p.distanceKm!))),
+                      Text(p.distanceKm == null ? '–' : l10n.mrKm(_whole(p.distanceKm!))),
                       p.gpsDays == 0 ? null : l10n.mrGpsDays(p.gpsDays),
                     )),
                     DataCell(_twoLines(
@@ -684,6 +746,13 @@ class _TeamTableState extends State<_TeamTable> {
                 DataRow(cells: [
                   DataCell(Text(l10n.everyone, style: bold)),
                   const DataCell(SizedBox.shrink()),
+                  DataCell(rows.first.sales == null
+                      ? const Text('–')
+                      : _twoLines(
+                          context,
+                          Text(_whole(rows.fold(0.0, (s, r) => s + r.sales!.value)), style: bold),
+                          l10n.rsOrdersShort(sum((p) => p.sales!.orders)),
+                        )),
                   DataCell(Text(
                     [
                       visitsAndCallsText(sum((p) => p.report.visits), sum((p) => p.report.calls)),
@@ -698,7 +767,7 @@ class _TeamTableState extends State<_TeamTable> {
                     l10n.firstAndRevisitedShort(sum((p) => p.firstClients.length), sum((p) => p.revisitedClients.length)),
                   )),
                   DataCell(Text('${sum((p) => p.newClients)}', style: bold)),
-                  DataCell(Text(l10n.mrKm(_km(rows.fold(0.0, (s, r) => s + (r.distanceKm ?? 0)))), style: bold)),
+                  DataCell(Text(l10n.mrKm(_whole(rows.fold(0.0, (s, r) => s + (r.distanceKm ?? 0)))), style: bold)),
                   DataCell(Text(_ratio(sum((p) => p.report.assignedVisited), sum((p) => p.report.assigned)), style: bold)),
                   DataCell(Text(_ratio(sum((p) => p.report.tasksDone), sum((p) => p.report.tasksApproved)), style: bold)),
                   DataCell(Text('${sum((p) => kam ? _team(p).withTeam : p.report.withKam)}', style: bold)),

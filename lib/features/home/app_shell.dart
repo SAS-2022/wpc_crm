@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../whatsapp/wa_access.dart';
 import '../../core/app_user.dart';
 import '../../core/erp_access.dart';
 import '../erp/erp_access_providers.dart' show canSetErpAccess;
@@ -208,30 +209,30 @@ List<Workspace> webWorkspaces(WidgetRef ref, AppUser me, AppLocalizations l10n) 
           MenuPage(path: '/announcements', icon: Icons.campaign_outlined, selected: Icons.campaign, label: l10n.announcements),
       ],
     ),
-    // WhatsApp chats (phase 3, 2026-12-20; developer only while built).
+    // WhatsApp chats (phase 3, 2026-12-20; the sales team since 2026-12-24).
     Workspace(
       id: 'messages',
       icon: Icons.chat_outlined,
       selected: Icons.chat,
       label: l10n.waTitle,
       pages: [
-        if (seesOdoo(me))
+        if (seesWhatsapp(me))
           MenuPage(path: '/whatsapp', icon: Icons.chat_outlined, selected: Icons.chat, label: l10n.waTitle),
-        if (seesOdoo(me))
+        if (managesWhatsapp(me))
           MenuPage(
             path: '/whatsapp/numbers',
             icon: Icons.phone_android_outlined,
             selected: Icons.phone_android,
             label: l10n.waNumbersTitle,
           ),
-        if (seesOdoo(me))
+        if (managesWhatsapp(me))
           MenuPage(
             path: '/whatsapp/templates',
             icon: Icons.description_outlined,
             selected: Icons.description,
             label: l10n.waTemplatesTitle,
           ),
-        if (seesOdoo(me))
+        if (managesWhatsapp(me))
           MenuPage(path: '/whatsapp/news', icon: Icons.campaign_outlined, selected: Icons.campaign, label: l10n.waNewsTitle),
       ],
     ),

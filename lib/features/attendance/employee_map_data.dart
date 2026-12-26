@@ -226,6 +226,7 @@ List<EmployeeOnMap> employeePeople(WidgetRef ref, DateTime now) {
                   company,
                   driver: u.role.isDriver,
                   recordOnly: u.recordsGps,
+                  officeHours: u.role.tracksOfficeHours,
                   days: u.workSchedule?.days,
                 ),
             now: now,

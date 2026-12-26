@@ -9,6 +9,7 @@ import 'package:wpc_crm/features/reports/report_pdf.dart';
 import 'package:wpc_crm/features/reports/report_ranking.dart';
 import 'package:wpc_crm/features/reports/report_sections.dart';
 import 'package:wpc_crm/features/reports/routing_pace.dart';
+import 'package:wpc_crm/features/reports/score.dart';
 import 'package:wpc_crm/features/visits/visit.dart';
 import 'package:wpc_crm/l10n/app_localizations_ar.dart';
 import 'package:wpc_crm/l10n/app_localizations_en.dart';
@@ -142,7 +143,8 @@ void main() {
     expect(rows.map((r) => r.report.user.id), ['sami', 'eddy']);
     expect(rows.first.rank, 1);
     expect(rows.first.newClients, 1);
-    expect(rows.first.scoreParts[ScorePart.target], closeTo(scoreWeights[ScorePart.target]!, 1e-9));
+    expect(rows.first.scoreLines[ScorePart.visits]!.points, closeTo(30, 1e-9)); // 4 of 4
+    expect(rows.first.scoreMax, 65, reason: 'no access to sales orders');
     expect(rows.first.score, lessThanOrEqualTo(100));
 
     final tied = build(const [], people: [eddy, user('ali')]);

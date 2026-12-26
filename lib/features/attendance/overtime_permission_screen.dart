@@ -118,9 +118,10 @@ class _OvertimePermissionScreenState extends ConsumerState<OvertimePermissionScr
   }
 }
 
-/// Overtime on a chosen day (2026-11-08): who is allowed on which date
-/// (from 30 days ago), with "Allow overtime on a day".
-class _OvertimeDaysCard extends ConsumerWidget {
+/// Overtime on a chosen day (2026-11-08): who is allowed on which date, with
+/// "Allow overtime on a day". Coming days, today and yesterday; earlier ones
+/// are under "Archived" (2026-12-22, user), read when it's opened.
+class _OvertimeDaysCard extends ConsumerStatefulWidget {
   const _OvertimeDaysCard({required this.me, required this.people});
 
   final AppUser me;
@@ -129,29 +130,88 @@ class _OvertimeDaysCard extends ConsumerWidget {
   final List<AppUser> people;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_OvertimeDaysCard> createState() => _OvertimeDaysCardState();
+}
+
+class _OvertimeDaysCardState extends ConsumerState<_OvertimeDaysCard> {
+  static const _page = 100;
+  bool _archive = false;
+  int _limit = _page;
+
+  Future<void> _remove(OvertimeDay d, String name, DateFormat f) async {
+    final l10n = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l10n.removeOvertimeDayQ(name, f.format(DateTime.parse(d.date)))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l10n.delete)),
+        ],
+      ),
+    );
+    if (ok == true) await ref.read(overtimeDaysRepositoryProvider).remove(d.id);
+  }
+
+  /// A heading per date (in the order given) with its people.
+  List<Widget> _rows(List<OvertimeDay> days, String today) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).toString();
     final byId = {for (final u in ref.watch(usersProvider).value ?? const <AppUser>[]) u.id: u};
-    final mine = {for (final u in people) u.id};
+    final f = DateFormat.yMMMEd(Localizations.localeOf(context).toString());
+    return [
+      for (final (i, d) in days.indexed) ...[
+        if (i == 0 || days[i - 1].date != d.date)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Text(
+              '${f.format(DateTime.parse(d.date))}${d.date == today ? ' · ${l10n.today}' : ''}',
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(color: d.date.compareTo(today) < 0 ? theme.colorScheme.onSurfaceVariant : null),
+            ),
+          ),
+        ListTile(
+          dense: true,
+          title: Text(byId[d.uid]?.name ?? '?'),
+          subtitle: Text([
+            if (d.assignedMin != null) l10n.overtimeAssignedHours(formatMinutes(d.assignedMin!)),
+            if (d.note.isNotEmpty) d.note,
+            l10n.allowedBy(byId[d.byId]?.name ?? ''),
+          ].join(' · ')),
+          trailing: IconButton(
+            tooltip: l10n.delete,
+            icon: const Icon(Icons.close),
+            onPressed: () => _remove(d, byId[d.uid]?.name ?? '', f),
+          ),
+        ),
+      ],
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final mine = {for (final u in widget.people) u.id};
+    final today = attendanceDay(DateTime.now());
+    final from = overtimeDaysFrom(DateTime.now());
+    // Today and the coming days (soonest on top), then yesterday.
     final days = [
       for (final d in ref.watch(overtimeDaysProvider).value ?? const <OvertimeDay>[])
+        if (mine.contains(d.uid) && d.date.compareTo(from) >= 0) d,
+    ];
+    final current = [
+      for (final d in days)
+        if (d.date.compareTo(today) >= 0) d,
+      for (final d in days)
+        if (d.date.compareTo(today) < 0) d,
+    ];
+    final archive = _archive ? ref.watch(archivedOvertimeDaysProvider(_limit)) : null;
+    final read = archive?.value;
+    final archived = [
+      for (final d in read ?? const <OvertimeDay>[])
         if (mine.contains(d.uid)) d,
     ];
-    final byDate = <String, List<OvertimeDay>>{};
-    for (final d in days) {
-      (byDate[d.date] ??= []).add(d);
-    }
-    final today = attendanceDay(DateTime.now());
-    // Coming days first (soonest on top), then the past ones (latest first).
-    final dates = byDate.keys.toList()
-      ..sort((a, b) {
-        final pa = a.compareTo(today) < 0, pb = b.compareTo(today) < 0;
-        if (pa != pb) return pa ? 1 : -1;
-        return pa ? b.compareTo(a) : a.compareTo(b);
-      });
-    final f = DateFormat.yMMMEd(locale);
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Padding(
@@ -173,47 +233,34 @@ class _OvertimeDaysCard extends ConsumerWidget {
                   label: Text(l10n.allowOvertimeDay),
                   onPressed: () => showDialog<void>(
                     context: context,
-                    builder: (_) => _OvertimeDayDialog(me: me, people: people),
+                    builder: (_) => _OvertimeDayDialog(me: widget.me, people: widget.people),
                   ),
                 ),
               ),
             ),
-            for (final date in dates) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Text(
-                  '${f.format(DateTime.parse(date))}${date == today ? ' · ${l10n.today}' : ''}',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                      color: date.compareTo(today) < 0 ? theme.colorScheme.onSurfaceVariant : null),
-                ),
-              ),
-              for (final d in byDate[date]!)
-                ListTile(
-                  dense: true,
-                  title: Text(byId[d.uid]?.name ?? '?'),
-                  subtitle: Text([
-                    if (d.assignedMin != null) l10n.overtimeAssignedHours(formatMinutes(d.assignedMin!)),
-                    if (d.note.isNotEmpty) d.note,
-                    l10n.allowedBy(byId[d.byId]?.name ?? ''),
-                  ].join(' · ')),
-                  trailing: IconButton(
-                    tooltip: l10n.delete,
-                    icon: const Icon(Icons.close),
-                    onPressed: () async {
-                      final ok = await showDialog<bool>(
-                        context: context,
-                        builder: (c) => AlertDialog(
-                          title: Text(l10n.removeOvertimeDayQ(byId[d.uid]?.name ?? '', f.format(DateTime.parse(d.date)))),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l10n.cancel)),
-                            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l10n.delete)),
-                          ],
-                        ),
-                      );
-                      if (ok == true) await ref.read(overtimeDaysRepositoryProvider).remove(d.id);
-                    },
-                  ),
-                ),
+            ..._rows(current, today),
+            const Divider(height: 24),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.inventory_2_outlined),
+              title: Text(l10n.overtimeDaysArchived),
+              subtitle: Text(l10n.overtimeDaysArchivedHelp),
+              trailing: Icon(_archive ? Icons.expand_less : Icons.expand_more),
+              onTap: () => setState(() {
+                _archive = !_archive;
+                _limit = _page;
+              }),
+            ),
+            if (archive != null) ...[
+              if (archive.hasError)
+                Padding(padding: const EdgeInsets.all(16), child: Text(l10n.errorWithMessage('${archive.error}')))
+              else if (read == null)
+                const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
+              else if (archived.isEmpty && read.length < _limit)
+                Padding(padding: const EdgeInsets.all(16), child: Text(l10n.overtimeDaysArchivedNone)),
+              ..._rows(archived, today),
+              if (read != null && read.length >= _limit)
+                TextButton(onPressed: () => setState(() => _limit += _page), child: Text(l10n.overtimeDaysOlder)),
             ],
           ],
         ),

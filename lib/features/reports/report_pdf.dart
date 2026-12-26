@@ -12,6 +12,7 @@ import '../clients/given_items_widgets.dart' show givenItemLabel;
 import 'report_ranking.dart';
 import 'report_sections.dart';
 import 'routing_pace.dart';
+import 'score_widgets.dart';
 import 'timeline_widgets.dart';
 
 // One salesperson's report as a PDF, downloaded from Reports (one file per
@@ -290,6 +291,10 @@ Future<Uint8List> buildPersonPdf(RankedPerson p, ReportPdfContext x) async {
         tile(l10n.mrFirstVisits, '${p.firstClients.length}', color: _good),
         tile(l10n.mrRevisited, '${p.revisitedClients.length}'),
         tile(l10n.mrNewClients, '${p.newClients}'),
+        if (p.sales != null) ...[
+          tile(l10n.rsColumn, NumberFormat('#,##0', 'en').format(p.sales!.value)),
+          tile(l10n.scoreOrders, '${p.sales!.orders}'),
+        ],
         tile(l10n.mrDistance, p.distanceKm == null ? '–' : l10n.mrKm(p.distanceKm!.round().toString())),
         tile(l10n.ownClientsVisited, ratio(r.assignedVisited, r.assigned)),
         tile(l10n.onSchedule, ratio(r.onSchedule, r.assigned)),
@@ -333,32 +338,17 @@ Future<Uint8List> buildPersonPdf(RankedPerson p, ReportPdfContext x) async {
 
       heading(l10n.scoreBreakdown),
       table(
-        [l10n.mrScore, ''],
+        [l10n.mrScore, l10n.scoreDoneTarget, l10n.scoreInfoPoints],
         [
-          for (final (part, label) in [
-            (ScorePart.target, l10n.target),
-            (ScorePart.efficiency, l10n.efficiency),
-            (ScorePart.clients, l10n.mrClientsVisited),
-            (ScorePart.newClients, l10n.mrNewClients),
-            (ScorePart.firstVisits, l10n.mrFirstVisits),
-          ])
-            [label, '${p.scoreParts[part]!.toStringAsFixed(1)} / ${scoreWeights[part]}'],
-          [l10n.reportTotal, l10n.mrPoints(p.score.toStringAsFixed(1))],
+          for (final MapEntry(key: part, value: line) in p.scoreLines.entries)
+            [scorePartLabel(l10n, part), scoreDoneOfTarget(part, line), '${line.points.toStringAsFixed(1)} / ${line.max}'],
+          [l10n.reportTotal, '', '${p.score.toStringAsFixed(1)} / ${p.scoreMax}'],
         ],
-        widths: const {0: pw.FlexColumnWidth(3), 1: pw.FlexColumnWidth(2)},
+        widths: const {0: pw.FlexColumnWidth(3), 1: pw.FlexColumnWidth(2.5), 2: pw.FlexColumnWidth(1.5)},
       ),
       pw.SizedBox(height: 4),
-      text(
-        l10n.mrHowScored(
-          scoreWeights[ScorePart.target]!,
-          scoreWeights[ScorePart.efficiency]!,
-          scoreWeights[ScorePart.clients]!,
-          scoreWeights[ScorePart.newClients]!,
-          scoreWeights[ScorePart.firstVisits]!,
-        ),
-        size: 8,
-        color: _muted,
-      ),
+      text(l10n.mrHowScored, size: 8, color: _muted),
+      if (p.sales == null) text(l10n.scoreNoSales(p.scoreMax), size: 8, color: _muted),
 
       for (final (title, ids) in [
         (l10n.mrFirstVisitList(p.firstClients.length), p.firstClients),

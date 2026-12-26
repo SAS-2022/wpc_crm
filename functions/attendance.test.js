@@ -556,3 +556,28 @@ test('assigned overtime counts without a check-in; the day closes at 23:55', () 
   assert.equal(came.overtimeMin, 300);
   assert.equal(came.countedMin, 300);
 });
+
+// Overtime day allowed for a driver (2026-12-22): Alaa's real 20 Dec evening.
+test('allowed overtime day: a driver back at the site goes on until leaving', () => {
+  const T = (h, m, sec = 0) => Date.UTC(2026, 11, 20, h - 3, m, sec);
+  const ev = (type, at, siteId = 'SC', more = {}) => ({ type, at, siteId, ...more });
+  const events = [
+    ev('in', T(7, 54, 48)), ev('out', T(16, 0, 40), 'SC', { source: 'gps' }), ev('in', T(16, 8, 37), 'WP'), ev('out', T(16, 39, 22), 'WP'),
+    ev('in', T(17, 1, 10)), ev('out', T(17, 1, 11), 'SC', { source: 'gps' }), ev('in', T(17, 10, 29)), ev('checkIn', T(17, 11, 18)),
+    ev('out', T(17, 39, 12)), ev('in', T(18, 1, 39)), ev('checkIn', T(19, 55, 33)), ev('in', T(20, 7, 57)),
+    ev('out', T(20, 18, 45)), ev('out', T(22, 42, 56), 'WP'),
+  ];
+  const run = (more, now = T(23, 59)) => deriveDay(events.filter((e) => e.at <= now), {
+    startMs: T(8, 0), endMs: T(17, 0), closeAllMs: T(23, 55), now, leavesSite: true, overtimeAllowed: true, overtimeMaxMin: 180,
+    drive: { startAt: T(17, 0), endAt: T(17, 10, 8), place: 'site' }, ...more,
+  });
+  const d = run({ overtimeDay: { dayOff: false } });
+  assert.equal(d.checkOutAt, T(20, 18, 45));
+  assert.equal(d.checkOutType, 'left');
+  assert.equal(d.overtimeMin, 176); // 17:00 to 20:18 without 17:39 to 18:01
+  // Still there at 19:00: open.
+  assert.equal(run({ overtimeDay: { dayOff: false } }, T(19, 0)).closed, false);
+  // Without a manager's permission, or arrived home: as before.
+  assert.equal(run({ overtimeDay: null }).overtimeMin, 0);
+  assert.equal(run({ overtimeDay: { dayOff: false }, drive: { startAt: T(17, 0), endAt: T(18, 0), place: 'home' } }).checkOutType, 'arrivedHome');
+});

@@ -986,17 +986,24 @@ service cloud.firestore {
     // CRM client → Odoo customer on the TEST copy (2026-12-18): the link /
     // sync state per client, written by functions only.
     // WhatsApp (phase 3, 2026-12-20): chats of the connected numbers, written by
-    // functions only (waWebhook / waSend); developer only while built.
+    // functions only. Read by the developer account and GMs (all), and since
+    // 2026-12-24 (user) by sales executives (their own number) and KAMs (their
+    // own + their team's) = `viewerIds` on the number and its chats, kept by
+    // functions/waAccess.js. Lists must query `viewerIds` array-contains.
+    function waSees(data) {
+      return odooViewer()
+        || (active() && hasRole(['sales_exec', 'kam']) && request.auth.uid in data.get('viewerIds', []));
+    }
     match /wa_chats/{id} {
-      allow read: if odooViewer();
+      allow read: if waSees(resource.data);
       allow write: if false;
       match /messages/{m} {
-        allow read: if odooViewer();
+        allow read: if waSees(get(/databases/$(database)/documents/wa_chats/$(id)).data);
         allow write: if false;
       }
     }
     match /wa_numbers/{id} {
-      allow read: if odooViewer();
+      allow read: if waSees(resource.data);
       allow write: if false;
     }
     match /odoo_test_links/{id} {

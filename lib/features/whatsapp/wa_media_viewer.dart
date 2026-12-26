@@ -80,7 +80,7 @@ class _ViewerState extends ConsumerState<_Viewer> {
               IconButton(tooltip: l10n.waZoomIn, color: white, icon: const Icon(Icons.zoom_in), onPressed: () => zoom.step(1.5)),
               const SizedBox(width: 8),
             ],
-            IconButton(
+            if (actions.canReply) IconButton(
               tooltip: l10n.waReply,
               color: white,
               icon: const Icon(Icons.reply),
@@ -102,7 +102,7 @@ class _ViewerState extends ConsumerState<_Viewer> {
               icon: const Icon(Icons.download),
               onPressed: () => runWaDownload(context, m),
             ),
-            IconButton(
+            if (actions.canDelete) IconButton(
               tooltip: l10n.waDelete,
               color: white,
               icon: const Icon(Icons.delete_outline),

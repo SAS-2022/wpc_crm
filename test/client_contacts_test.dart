@@ -37,6 +37,16 @@ void main() {
     expect(waPersonOf('966500000000', c), '');
   });
 
+  test('a hidden client takes a chat only when no visible one has the number', () {
+    Client c(String id, {bool hidden = false}) => Client(
+          id: id, name: id, vat: '', nameKey: '', aliases: const [], phone: '', mobile: '', address: '', city: '', tags: '',
+          odooSalesperson: '', googlePin: '', lat: null, lng: null, assignedTo: null, category: 'B', lastVisitAt: null,
+          contacts: const [ali], hidden: hidden,
+        );
+    expect([for (final x in clientsForWaId('966501234567', [c('old', hidden: true), c('new')])) x.id], ['new']);
+    expect([for (final x in clientsForWaId('966501234567', [c('old', hidden: true)])) x.id], ['old']);
+  });
+
   testWidgets('add two contacts, name and number required, remove one', (tester) async {
     await tester.binding.setSurfaceSize(const Size(500, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
